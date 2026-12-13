@@ -1,0 +1,100 @@
+/* Öğretici tur: SVG örtü (delikli), yüzen kart, hap ve karşılama/bitiş diyalogları. */
+
+/* --- örtü ve delik --- */
+.tur-root{position:fixed;inset:0;z-index:90;pointer-events:none}
+.tur-root[hidden],.tur-hap[hidden],.tur-scrim[hidden]{display:none!important}
+.tur-svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:hidden;pointer-events:auto}
+.tur-root.tur-eylem .tur-svg{pointer-events:none}
+.tur-fill{fill:rgba(0,0,0,.5)}
+.tur-root.tur-eylem .tur-fill{fill:rgba(0,0,0,.35)}
+.tur-ring{fill:none;stroke:var(--acc);stroke-width:2}
+
+/* --- kart (masaüstü) --- */
+.tur-card{position:fixed;width:340px;padding:16px;background:var(--ovl);border-radius:12px;box-shadow:var(--shadow);z-index:2;pointer-events:auto;visibility:hidden;transition:opacity .1s ease-out}
+.tur-card.tur-yerlendi{visibility:visible}
+.tur-root.tur-menu-acik .tur-svg{display:none}
+.tur-root.tur-menu-acik .tur-card{opacity:0;pointer-events:none}
+.tur-card.tur-anim{animation:turIn .18s cubic-bezier(.16,1,.3,1)}
+.tur-card.tur-korner{width:300px}
+@keyframes turIn{from{opacity:0;transform:scale(.96)}}
+.tur-ikonlar{position:absolute;top:8px;right:8px;display:flex;gap:2px;z-index:3}
+.tur-row{display:flex;gap:12px;align-items:flex-start;padding-right:52px}
+.tur-maskot{width:56px;height:56px;flex:none}
+.tur-maskot svg{width:100%;height:100%;display:block}
+.tur-maskot-yer{display:block;border-radius:50%;background:var(--rai);box-shadow:inset 0 0 0 1px var(--line2)}
+.tur-speaker{font-size:13px;font-weight:600;line-height:18px;color:var(--t1);border-radius:6px}
+.tur-speaker:focus{outline:2px solid var(--acc);outline-offset:2px}
+.tur-speaker:focus:not(:focus-visible){outline:none}
+.tur-text{font-size:14px;line-height:1.5;color:var(--t1);margin-top:2px}
+.tur-ipucu{display:flex;gap:8px;align-items:flex-start;margin-top:12px;color:var(--t2);font-size:12px;line-height:16px}
+.tur-ipucu .tur-maskot{width:28px;height:28px}
+.tur-ipucu .tur-maskot-yer{width:28px!important;height:28px!important}
+.tur-gorev{margin-top:12px;background:var(--rai);border-radius:8px;padding:8px 10px;display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:18px;color:var(--t1)}
+.tur-gorev .tur-gorev-ic{flex:none;display:inline-flex;margin-top:1px;color:var(--t2)}
+.tur-gorev.tur-ok{color:var(--ok)}
+.tur-gorev.tur-ok .tur-gorev-ic{color:var(--ok)}
+.tur-yok{margin-top:12px;display:flex;align-items:center;gap:8px;color:var(--t2);font-size:12.5px;line-height:17px}
+.tur-yok span{flex:1}
+.tur-foot{display:flex;align-items:center;gap:8px;margin-top:14px}
+.tur-prog{font-size:12px;line-height:16px;color:var(--t3);font-variant-numeric:tabular-nums;display:flex;gap:6px;align-items:center}
+.tur-prog .tur-bolum{color:var(--t3)}
+.tur-foot .tur-sp{flex:1}
+.tur-card [hidden]{display:none!important}
+
+/* --- küçültme hapı --- */
+.tur-hap{position:fixed;left:12px;z-index:95;display:flex;align-items:center;gap:8px;background:var(--ovl);box-shadow:var(--shadow);border-radius:999px;padding:5px 6px 5px 10px;font-size:12.5px;color:var(--t1)}
+.tur-hap .tur-maskot{width:24px;height:24px}
+.tur-hap .tur-maskot svg{width:100%;height:100%;display:block}
+.tur-hap .tur-maskot-yer{width:24px!important;height:24px!important}
+.tur-hap .tur-hap-metin{font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* --- diyaloglar (karşılama, onay, bitiş) --- */
+.tur-scrim{position:fixed;inset:0;z-index:130;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto;animation:turFade .15s ease-out}
+@keyframes turFade{from{opacity:0}}
+.tur-dlg{background:var(--ovl);border-radius:12px;box-shadow:var(--shadow);width:min(480px,100%);padding:20px;animation:turIn .18s cubic-bezier(.16,1,.3,1)}
+.tur-dlg.tur-dlg-kucuk{width:min(360px,100%)}
+.tur-dlg-baslik{font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.01em;margin:0 0 8px;color:var(--t1);text-align:center}
+.tur-dlg-baslik-sol{font-size:15px;line-height:22px;text-align:left}
+.tur-dlg-metin{font-size:14px;line-height:20px;color:var(--t2);margin:0;text-align:center}
+.tur-dlg-metin-sol{text-align:left;font-size:13px;line-height:19px}
+.tur-iki-maskot{display:flex;gap:16px;justify-content:center;margin-bottom:14px}
+.tur-iki-maskot .tur-maskot{width:112px;height:112px}
+.tur-iki-maskot .tur-maskot svg{width:100%;height:100%;display:block}
+.tur-iki-maskot .tur-maskot-yer{width:112px!important;height:112px!important}
+.tur-dlg-btnler{margin-top:18px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.tur-dlg-btnler-sag{justify-content:flex-end}
+.tur-ogrenilenler{margin:16px auto 0;max-width:280px;display:flex;flex-direction:column;gap:7px;font-size:13px;line-height:18px;color:var(--t1)}
+.tur-ogrenilenler .tur-og-row{display:flex;gap:8px;align-items:center}
+.tur-ogrenilenler .tur-og-ic{color:var(--ok);display:inline-flex;flex:none}
+.tur-dlg-ipucu{display:flex;gap:8px;align-items:flex-start;margin:16px auto 0;max-width:360px;color:var(--t2);font-size:12px;line-height:16px;text-align:left}
+.tur-dlg-ipucu .tur-maskot{width:28px;height:28px}
+.tur-dlg-ipucu .tur-maskot-yer{width:28px!important;height:28px!important}
+
+/* --- canlı duyuru bölgesi --- */
+.tur-live{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* --- telefon (≤760px): alttan ya da üstten sayfa --- */
+@media (max-width:760px){
+  .tur-card{left:8px;right:8px;width:auto}
+  .tur-card.tur-korner{width:auto}
+  .tur-card.tur-p-alt{bottom:calc(8px + env(safe-area-inset-bottom));top:auto}
+  .tur-card.tur-p-ust{top:calc(8px + env(safe-area-inset-top));bottom:auto}
+  .tur-maskot{width:40px;height:40px}
+  .tur-ipucu .tur-maskot{width:28px;height:28px}
+  .tur-text{font-size:15px}
+  .tur-card .b{min-height:44px}
+  .tur-card .ib{width:44px;height:44px}
+  .tur-hap{left:8px}
+  .tur-hap .b{min-height:44px}
+  .tur-scrim{align-items:flex-end;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+  .tur-dlg{width:100%}
+  .tur-dlg .b{min-height:44px}
+  .tur-iki-maskot .tur-maskot{width:84px;height:84px}
+  .tur-iki-maskot .tur-maskot-yer{width:84px!important;height:84px!important}
+}
+@media (prefers-reduced-motion:reduce){
+  .tur-card.tur-anim,.tur-dlg,.tur-scrim{animation:none!important}
+  .tur-card{transition:none}
+}
+html.reduce-motion .tur-card.tur-anim,html.reduce-motion .tur-dlg,html.reduce-motion .tur-scrim{animation:none!important}
+html.reduce-motion .tur-card{transition:none}

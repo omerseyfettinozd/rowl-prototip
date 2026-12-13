@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rowl — Özellik haritası</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="paneller3.css">
+</head>
+<body class="hm-page">
+<header class="hm-top">
+  <div class="hm-l">
+    <svg width="22" height="22" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="var(--t1)"/><circle cx="9" cy="12" r="3.6" fill="var(--win)"/><circle cx="17" cy="12" r="3.6" fill="var(--win)"/><circle cx="9.8" cy="11.4" r="1.1" fill="var(--t1)"/><circle cx="17.8" cy="11.4" r="1.1" fill="var(--t1)"/><path d="M11.6 17.2l1.4 1.6 1.4-1.6z" fill="var(--win)"/></svg>
+    <span style="font-weight:600;font-size:14px">Özellik haritası</span>
+    <a class="b ghost" href="index.html#yaz" style="text-decoration:none;color:var(--t2)">Editöre dön</a>
+    <a class="b ghost hide-sm" href="cihazlar.html" style="text-decoration:none;color:var(--t2)">Cihaz görünümleri</a>
+  </div>
+  <div class="hm-r">
+    <button class="b sec" id="hm-theme">Tema</button>
+  </div>
+</header>
+
+<main class="hm-wrap">
+  <section class="isl hm-ctrl">
+    <div class="hm-ctrl-row">
+      <div class="search" style="margin:0;flex:1;min-width:220px">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
+        <input id="hm-q" placeholder="Özellik, kip, panel veya menü ara" aria-label="Özellik ara">
+      </div>
+      <div class="p2-pills" id="hm-status-pills" role="group" aria-label="Durum filtresi"></div>
+    </div>
+    <div class="hm-counts" id="hm-counts"></div>
+    <div class="p2-pills" id="hm-cat-pills" role="group" aria-label="Kategori filtresi"></div>
+  </section>
+
+  <div id="hm-list" style="display:flex;flex-direction:column;gap:14px"></div>
+</main>
+
+<script src="icons.js"></script>
+<script>
+(function () {
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const STATUS_META = {
+    calisiyor: { label: 'Çalışıyor', cls: 'hm-st-ok' },
+    gorunum: { label: 'Yalnız görünüm', cls: 'hm-st-view' },
+    yertutucu: { label: 'Yer tutucu', cls: 'hm-st-ph' },
+    yok: { label: 'Yok', cls: 'hm-st-no' },
+  };
+
+  /* Kod tabanındaki gerçek durumun envanteri */
+  const DATA = [
+    {
+      cat: 'Pencere sistemi',
+      items: [
+        { name: 'İkili bölme ağacı ve sekme grupları', where: 'Yaz / Akış / Sahne › Çalışma alanı', status: 'calisiyor', href: 'index.html#yaz' },
+        { name: 'Sürükle-bırak yerleştirme (5 yönlü pusula ve yazılı etiket)', where: 'Her kip › Sekme çubuğu', status: 'calisiyor', href: 'index.html#yaz' },
+        { name: 'Yüzen pencere ve köşeden boyutlama', where: 'Sekme ⋯ › Yüzen pencere yap', status: 'calisiyor', href: 'index.html#yaz' },
+        { name: 'Bağımsız tarayıcı penceresinde aç (popout)', where: 'Sekme ⋯ › Bağımsız pencerede aç', status: 'calisiyor', href: 'index.html#yaz' },
+        { name: 'Panel büyütme, daraltma, sabitleme ve kenar aç-kapa', where: 'Sekme ⋯ · Durum çubuğu kenar düğmeleri', status: 'calisiyor', href: 'index.html#yaz' },
+        { name: 'İsimli yerleşimler (Varsayılan / Oyun Testi / Sahne Odağı / Özel)', where: 'Üst çubuk › Pencereler menüsü', status: 'calisiyor', href: 'index.html#yaz' },
+        { name: 'Kipe göre ayrı yerleşim veya tek ortak yerleşim', where: 'Editör ayarları › Görünüm', status: 'calisiyor', href: 'index.html?dlg=ayarlar&tab=gorunum#yaz' },
+        { name: 'Boş grup panel seçici (+ sekme ve ızgara)', where: 'Herhangi boş panel grubu', status: 'calisiyor', href: 'index.html#yaz' },
+        { name: 'Komut paleti (Her şeyi bul)', where: 'Üst çubuk · Ctrl K', status: 'calisiyor', href: 'index.html#yaz' },
+      ],
+    },
+    {
+      cat: 'Yazma',
+      items: [
+        { name: 'Doğrudan metin düzenleme (anlatım, konuşma, seçim, geçiş, koşul)', where: 'Yaz › Ana alan', status: 'calisiyor', href: 'index.html#yaz' },
+        { name: '/ ile blok ekleme menüsü', where: 'Yaz › Yeni satır girişi', status: 'calisiyor', href: 'index.html#yaz' },
+        { name: 'Satır denetçisi (konuşan, yüz ifadesi, animasyon, yer)', where: 'Yaz › Denetçi', status: 'calisiyor', href: 'index.html?panel=denetci#yaz' },
+        { name: 'Sahneler ve bölüm ağacı (arama + yeni sahne)', where: 'Yaz / Akış / Sahne › Sahneler', status: 'calisiyor', href: 'index.html?panel=sahneler#yaz' },
+        { name: 'Diyalog geçmişi paneli (seçili satıra kadar)', where: 'Her kip › Diyalog geçmişi', status: 'calisiyor', href: 'index.html?panel=gecmis#yaz' },
+        { name: 'Okuma yüzeyi (Koyu / Kâğıt + Literata)', where: 'Editör ayarları › Görünüm', status: 'calisiyor', href: 'index.html?dlg=ayarlar&tab=gorunum#yaz' },
+        { name: 'Satır içi efektler ve gelişmiş ses/bekleme bileşenleri', where: 'Yaz › Denetçi › Efekt / Ses', status: 'gorunum', href: 'index.html?panel=denetci#yaz' },
+        { name: 'Zengin metin biçimlendirme (renk, hız etiketi, yakut)', where: 'Yaz › Metin araç çubuğu', status: 'yok', href: '' },
+      ],
+    },
+    {
+      cat: 'Akış',
+      items: [
+        { name: 'Sahne düğümleri, küçük önizleme ve bağlantı telleri', where: 'Akış › Ana alan', status: 'calisiyor', href: 'index.html#akis' },
+        { name: 'Tuval kaydırma, yakınlaştırma ve hepsini sığdır', where: 'Akış › Ana alan', status: 'calisiyor', href: 'index.html#akis' },
+        { name: 'Düğüm sürükleyip konumlandırma ve çift tıkla Yaz kipine geçme', where: 'Akış › Ana alan', status: 'calisiyor', href: 'index.html#akis' },
+        { name: 'Düğüm kitaplığı (tıkla veya tuvale sürükle)', where: 'Akış / Yaz › Düğüm kitaplığı', status: 'calisiyor', href: 'index.html?panel=dugum#akis' },
+        { name: 'Ulaşılamayan sahne algılama ve Sorunlar bağlantısı', where: 'Akış · Sorunlar paneli', status: 'calisiyor', href: 'index.html?panel=sorunlar#akis' },
+        { name: 'Porttan porta sürükleyip bağlantı kurma', where: 'Akış › Düğüm portları', status: 'yok', href: '' },
+      ],
+    },
+    {
+      cat: 'Sahne',
+      items: [
+        { name: 'Nesne hiyerarşisi (iç içe gruplama, görünürlük, kilit, sürükle-sırala)', where: 'Sahne › Nesneler', status: 'calisiyor', href: 'index.html?panel=nesneler#sahne' },
+        { name: 'Sahnede doğrudan taşıma, boyutlama ve ok tuşlarıyla kaydırma', where: 'Sahne › Ana alan', status: 'calisiyor', href: 'index.html#sahne' },
+        { name: 'Görünürlük zamanı (sahne boyunca / N. satırdan / N. satıra kadar)', where: 'Sahne › Denetçi', status: 'calisiyor', href: 'index.html?panel=denetci#sahne' },
+        { name: 'Temel bileşenler (Resim, Karakter, Metin, Ses, Animasyon, Tıklanınca, Kutu)', where: 'Sahne › Denetçi', status: 'calisiyor', href: 'index.html?panel=denetci#sahne' },
+        { name: 'Denetçi bileşenleri: Kamera, Geçiş, Ses, Betik, Efekt', where: 'Sahne / Yaz › Denetçi › Bileşen ekle', status: 'gorunum', href: 'index.html?panel=denetci#sahne' },
+        { name: 'Tuval içi Düzenle | Oyna geçişi', where: 'Sahne › Tuval üst çubuğu', status: 'calisiyor', href: 'index.html#sahne' },
+        { name: 'Hizalama kılavuzları ve ızgaraya yapışma', where: 'Sahne › Ana alan', status: 'yok', href: '' },
+      ],
+    },
+    {
+      cat: 'Karakter',
+      items: [
+        { name: 'Karakter listesi ve hızlı karakter ekleme', where: 'Üst çubuk › Karakterler · Karakterler paneli', status: 'calisiyor', href: 'index.html#karakter' },
+        { name: 'Sınırsız yüz ifadesi, gruplama, arama ve toplu resim yükleme', where: 'Karakter › İfadeler', status: 'calisiyor', href: 'index.html#karakter' },
+        { name: 'Canlı karakter önizlemesi (Boşta / Konuşurken)', where: 'Karakter › Önizleme', status: 'calisiyor', href: 'index.html#karakter' },
+        { name: 'Karakterin kullanıldığı yerler penceresi', where: 'Karakterler paneli › ⋯ › Kullanıldığı yerler', status: 'calisiyor', href: 'index.html?panel=karakterler#yaz' },
+        { name: 'Katmanlı yüz/kıyafet birleştirme (PSD/katmanlı)', where: 'Karakter › İfade denetçisi', status: 'yok', href: '' },
+      ],
+    },
+    {
+      cat: 'Animasyon',
+      items: [
+        { name: 'Zaman çizelgesi, oynatma çizgisi ve kare kare gezinme', where: 'Karakter / Sahne › Animasyon düzenleyici', status: 'calisiyor', href: 'index.html#animasyon' },
+        { name: 'Kare dizisi, ölçek, döndürme, konum, saydamlık ve ses olayı izleri', where: 'Animasyon › Zaman çizelgesi', status: 'calisiyor', href: 'index.html#animasyon' },
+        { name: 'Kural tabanlı oynatma (Boşta, Konuşurken, Rastgele, Satırdan çağrılınca)', where: 'Animasyon › Denetçi', status: 'calisiyor', href: 'index.html#animasyon' },
+        { name: 'İskelet animasyonu (Spine / DragonBones) içe aktarma', where: 'Animasyon › Denetçi notu', status: 'yok', href: '' },
+      ],
+    },
+    {
+      cat: 'Varlıklar',
+      items: [
+        { name: 'Tam ekran varlık kitaplığı (Proje ve Genel koleksiyon, klasörler, sürükle-taşı)', where: 'Üst çubuk › Varlıklar', status: 'calisiyor', href: 'index.html#varliklar' },
+        { name: 'Yerel resim ve ses dosyalarını sürükle-bırak içe aktarma', where: 'Varlıklar › İçe aktar', status: 'calisiyor', href: 'index.html#varliklar' },
+        { name: 'Varlıklar dock paneli (ızgara/liste, kategori filtreleri, kullanıldığı yerler)', where: 'Her kip › Varlıklar paneli', status: 'calisiyor', href: 'index.html?panel=varliklar#yaz' },
+        { name: 'Varlık mağazası paneli', where: 'Her kip › Varlık mağazası', status: 'yertutucu', href: 'index.html?panel=magaza#yaz' },
+      ],
+    },
+    {
+      cat: 'Mantık ve betik',
+      items: [
+        { name: 'Değişkenler paneli (Sayı, Evet/Hayır, Metin; ekle, düzenle, kullanıldığı yerler)', where: 'Her kip › Değişkenler', status: 'calisiyor', href: 'index.html?panel=degiskenler#yaz' },
+        { name: 'Seçeneklerde değişken değiştirme ve Önizlemede canlı izleme', where: 'Önizleme › Değişkenler', status: 'calisiyor', href: 'index.html#onizleme' },
+        { name: 'Lua betik düzenleyici (söz dizimi vurgulu, çoklu dosya)', where: 'Her kip › Betik', status: 'gorunum', href: 'index.html?panel=betik#yaz' },
+        { name: 'Gerçek Lua betik yürütücüsü ve hata ayıklayıcı', where: 'Betik paneli', status: 'yok', href: '' },
+        { name: 'Galeri (CG) kilidi ve Başarımlar (koşul = değişken)', where: 'Her kip › Galeri ve başarımlar', status: 'gorunum', href: 'index.html?panel=galeri#yaz' },
+      ],
+    },
+    {
+      cat: 'Ses',
+      items: [
+        { name: 'Sahne müziği ve ses bileşeni atama (döngü, ses düzeyi)', where: 'Sahne › Denetçi › Ses', status: 'calisiyor', href: 'index.html#sahne' },
+        { name: 'Ses mikseri (Müzik, Ses efekti, Seslendirme, Ortam kanalları)', where: 'Her kip › Ses mikseri', status: 'gorunum', href: 'index.html?panel=mikser#yaz' },
+        { name: 'Seslendirme satır listesi ve kayıt durumu', where: 'Her kip › Seslendirme', status: 'yertutucu', href: 'index.html?panel=seslendirme#yaz' },
+        { name: 'Gerçek zamanlı ses oynatma ve mikrofon kaydı', where: 'Ses mikseri · Seslendirme', status: 'yok', href: '' },
+      ],
+    },
+    {
+      cat: 'Oyuncu arayüzü',
+      items: [
+        { name: '8 oyuncu ekranı önizlemesi (Başlık, Duraklat, Kaydet/Yükle, Ayarlar, Geçmiş, HUD, Galeri, Bildirim)', where: '⋯ menüsü › Oyuncu arayüzü', status: 'calisiyor', href: 'index.html#oyuncu-arayuzu' },
+        { name: 'Proje teması ve ekrana özel geçersiz kılma anahtarı', where: 'Oyuncu arayüzü › Üst araç çubuğu', status: 'calisiyor', href: 'index.html#oyuncu-arayuzu' },
+        { name: 'Çerçeve resmi, 9-dilim kenar boşlukları ve gerilme/döşeme', where: 'Oyuncu arayüzü › Denetçi › Görsel', status: 'calisiyor', href: 'index.html#oyuncu-arayuzu' },
+        { name: 'Yerleşim, düzenlenebilir metinler, sesler ve özel düğme ekleme/kaldırma', where: 'Oyuncu arayüzü › Denetçi', status: 'calisiyor', href: 'index.html#oyuncu-arayuzu' },
+      ],
+    },
+    {
+      cat: 'Test ve oynatma',
+      items: [
+        { name: 'Tam ekran etkileşimli önizleme (yazı efekti, seçimler, geri al, atla, otomatik)', where: 'Üst çubuk › Oyna (P)', status: 'calisiyor', href: 'index.html#onizleme' },
+        { name: 'Cihaz çerçeveleri (16:9, 21:9, 4:3, Tablet, Telefon), döndürme ve güvenli alan', where: 'Önizleme › Cihaz seçici', status: 'calisiyor', href: 'index.html#onizleme' },
+        { name: 'Küçük Önizleme paneli (satır satır tıklayarak ilerleme)', where: 'Her kip › Önizleme paneli', status: 'calisiyor', href: 'index.html?panel=onizleme#yaz' },
+        { name: 'Kayıt yuvaları paneli (6 yuva, sahneyi kaydetme)', where: 'Her kip › Kayıt yuvaları', status: 'gorunum', href: 'index.html?panel=kayit#yaz' },
+        { name: 'Konsol günlüğü ve Sorunlar paneli (tıklayınca ilgili yere gitme)', where: 'Durum çubuğu › Sorunlar · Konsol', status: 'calisiyor', href: 'index.html?panel=konsol#yaz' },
+        { name: 'Canlı eşleme (telefonda anında dene / QR)', where: 'Editör ayarları › Canlı eşleme', status: 'yertutucu', href: 'index.html?dlg=ayarlar&tab=esleme#yaz' },
+      ],
+    },
+    {
+      cat: 'Çeviri',
+      items: [
+        { name: 'Çeviri masası (anahtar, kaynak, çeviri, durum, ilerleme ve eksikler filtresi)', where: 'Her kip › Çeviri masası', status: 'calisiyor', href: 'index.html?panel=ceviri#yaz' },
+        { name: 'CSV / PO dışa ve içe aktarma', where: 'Çeviri masası', status: 'yok', href: '' },
+      ],
+    },
+    {
+      cat: 'Dışa aktarma',
+      items: [
+        { name: 'Dışa aktar / Derle diyaloğu (Bilgisayar, Android APK, Web, .rowlpkg)', where: 'Üst çubuk › Dışa aktar', status: 'yertutucu', href: 'index.html?dlg=disa-aktar#yaz' },
+        { name: 'Derleme öncesi sorun kontrolü ve sağ alt işlem durumu kartı', where: 'Üst çubuk › Dışa aktar › Derle', status: 'yertutucu', href: 'index.html?dlg=disa-aktar#yaz' },
+        { name: 'Derleme geçmişi paneli', where: 'Her kip › Derleme', status: 'yertutucu', href: 'index.html?panel=derleme#yaz' },
+        { name: 'Gerçek derleyici ve APK / masaüstü paketleme hattı', where: 'Masaüstü Rowl motoru', status: 'yok', href: '' },
+      ],
+    },
+    {
+      cat: 'Proje ve güvenlik',
+      items: [
+        { name: 'Proje merkezi (proje kartları, yeniden adlandır, kopyala, sil)', where: 'Projeler ekranı', status: 'calisiyor', href: 'index.html#projeler' },
+        { name: 'Yeni proje diyaloğu (şablonlar, yön, klasör)', where: 'Projeler › Yeni proje', status: 'gorunum', href: 'index.html?dlg=yeni-proje#projeler' },
+        { name: 'Kurtarma kartı (beklenmedik kapanma kopyası)', where: 'Projeler ekranı üstü', status: 'yertutucu', href: 'index.html#projeler' },
+        { name: 'Kaydedilmemiş değişiklik diyaloğu (Kaydet / Kaydetme / Vazgeç)', where: 'Proje menüsü › Projeler', status: 'calisiyor', href: 'index.html#yaz' },
+        { name: 'Geri alma geçmişi paneli (adım listesi ve noktaya dönüş)', where: 'Her kip › Geri alma geçmişi', status: 'calisiyor', href: 'index.html?panel=geri-alma#yaz' },
+        { name: 'Sürümler paneli (otomatik yedek anlık görüntüleri)', where: 'Her kip › Sürümler', status: 'yertutucu', href: 'index.html?panel=surumler#yaz' },
+        { name: 'Yardım paneli ve ilk açılış turu', where: '⋯ menüsü › Yardım', status: 'calisiyor', href: 'index.html?panel=yardim#yaz' },
+        { name: 'Gerçek disk kaydı ve proje dosyası açma', where: 'Masaüstü Rowl uygulaması', status: 'yok', href: '' },
+      ],
+    },
+    {
+      cat: 'Ayarlar',
+      items: [
+        { name: 'Proje ekran ayarları (yön, çözünürlük, farklı oran uyumu, bant rengi, güvenli alan)', where: 'Proje menüsü › Proje ayarları', status: 'calisiyor', href: 'index.html?dlg=proje-ayarlari#yaz' },
+        { name: 'Editör ayarları: Genel (dil, otomatik kayıt, son proje)', where: '⋯ menüsü › Editör ayarları (Ctrl ,)', status: 'gorunum', href: 'index.html?dlg=ayarlar&tab=genel#yaz' },
+        { name: 'Editör ayarları: Görünüm (tema, yazı boyutu, okuma yüzeyi, kip ipucu, yerleşim)', where: 'Editör ayarları › Görünüm', status: 'calisiyor', href: 'index.html?dlg=ayarlar&tab=gorunum#yaz' },
+        { name: 'Editör ayarları: Kısayollar tablosu (düzenlenebilir görünüm)', where: 'Editör ayarları › Kısayollar', status: 'gorunum', href: 'index.html?dlg=ayarlar&tab=kisayollar#yaz' },
+        { name: 'Editör ayarları: Eklentiler (boş durum + klasör aç)', where: 'Editör ayarları › Eklentiler', status: 'yertutucu', href: 'index.html?dlg=ayarlar&tab=eklentiler#yaz' },
+      ],
+    },
+    {
+      cat: 'Telefon ve tablet',
+      items: [
+        { name: 'Tablet sol ikon rayı ve yüzen çekmece', where: '761–1180px kırılımı · Cihaz görünümleri', status: 'calisiyor', href: 'cihazlar.html' },
+        { name: 'Telefon dikey ve yatay tek panel + sekme çubuğu', where: '≤760px kırılımı · Cihaz görünümleri', status: 'calisiyor', href: 'cihazlar.html' },
+        { name: 'Cihaz görünümleri çoklu önizleme sayfası', where: '⋯ menüsü › Cihaz görünümleri', status: 'calisiyor', href: 'cihazlar.html' },
+        { name: 'Telefon alt sayfa (bottom sheet + tutamaç)', where: 'Telefon görünümü › İkincil paneller', status: 'gorunum', href: 'cihazlar.html' },
+        { name: 'Bağlamsal eylem şeridi (seçime göre en çok 5 öğe)', where: 'Telefon / tablet › Alt çubuk', status: 'gorunum', href: 'cihazlar.html' },
+        { name: 'Başparmak kadranı (sayı ve zaman ayarı)', where: 'Telefon / tablet › Denetçi alanları', status: 'gorunum', href: 'cihazlar.html' },
+        { name: 'Klavye üstü hızlı ekleme şeridi (Karakter / İfade / Seçim / Komut)', where: 'Telefon › Yaz kipi', status: 'gorunum', href: 'cihazlar.html' },
+      ],
+    },
+    {
+      cat: 'Veri',
+      items: [
+        { name: 'Geliştirme etkinlik verisi / telemetri tercihi ve toplananlar listesi', where: 'Editör ayarları › Veri', status: 'gorunum', href: 'index.html?dlg=ayarlar&tab=veri#yaz' },
+        { name: 'Etkinlik verisi paneli (oturum, en çok kullanılan paneller, hatalar)', where: 'Her kip › Etkinlik verisi', status: 'yertutucu', href: 'index.html?panel=etkinlik#yaz' },
+        { name: 'Sunucuya anonim telemetri gönderimi', where: 'Veri toplama servisi', status: 'yok', href: '' },
+      ],
+    },
+  ];
+
+  const st = { q: '', status: 'all', cat: 'all' };
+
+  try {
+    const savedTheme = localStorage.getItem('rowl-theme');
+    if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+  } catch (e) { }
+
+  const allItems = DATA.flatMap(g => g.items.map(it => ({ ...it, cat: g.cat })));
+
+  function renderCounts() {
+    const cnt = { all: allItems.length, calisiyor: 0, gorunum: 0, yertutucu: 0, yok: 0 };
+    allItems.forEach(it => { cnt[it.status]++; });
+    document.getElementById('hm-counts').innerHTML = [
+      ['Toplam', cnt.all, 'var(--t1)'],
+      ['Çalışıyor', cnt.calisiyor, 'var(--ok)'],
+      ['Yalnız görünüm', cnt.gorunum, 'var(--acc-t)'],
+      ['Yer tutucu', cnt.yertutucu, 'var(--warn)'],
+      ['Yok', cnt.yok, 'var(--t3)'],
+    ].map(([lab, n, col]) => `<div class="hm-cnt"><span class="cap">${lab}</span><b class="num" style="color:${col}">${n}</b></div>`).join('');
+
+    const pills = [
+      ['all', `Tümü (${cnt.all})`],
+      ['calisiyor', `Çalışıyor (${cnt.calisiyor})`],
+      ['gorunum', `Yalnız görünüm (${cnt.gorunum})`],
+      ['yertutucu', `Yer tutucu (${cnt.yertutucu})`],
+      ['yok', `Yok (${cnt.yok})`],
+    ];
+    document.getElementById('hm-status-pills').innerHTML = pills
+      .map(([k, lab]) => `<button class="p2-pill ${st.status === k ? 'on' : ''}" data-st="${k}">${lab}</button>`).join('');
+
+    document.getElementById('hm-cat-pills').innerHTML =
+      `<button class="p2-pill ${st.cat === 'all' ? 'on' : ''}" data-cat="all">Tüm kategoriler (${DATA.length})</button>` +
+      DATA.map(g => `<button class="p2-pill ${st.cat === g.cat ? 'on' : ''}" data-cat="${esc(g.cat)}">${esc(g.cat)}</button>`).join('');
+  }
+
+  function renderList() {
+    const q = st.q.trim().toLocaleLowerCase('tr');
+    const blocks = [];
+    DATA.forEach(g => {
+      if (st.cat !== 'all' && st.cat !== g.cat) return;
+      const rows = g.items.filter(it =>
+        (st.status === 'all' || it.status === st.status) &&
+        (!q || it.name.toLocaleLowerCase('tr').includes(q) || it.where.toLocaleLowerCase('tr').includes(q) || g.cat.toLocaleLowerCase('tr').includes(q))
+      );
+      if (!rows.length) return;
+      blocks.push(`<section class="isl hm-cat">
+        <div class="hm-cat-hd">
+          <h2 style="margin:0;font-size:14px;font-weight:600">${esc(g.cat)}</h2>
+          <span class="cap num">${rows.length} özellik</span>
+        </div>
+        <table class="hm-tbl">
+          <thead><tr><th>Özellik</th><th style="width:32%">Nerede (kip › panel/menü)</th><th style="width:140px">Durum</th><th style="width:74px;text-align:right">Git</th></tr></thead>
+          <tbody>${rows.map(it => {
+            const sm = STATUS_META[it.status] || STATUS_META.yok;
+            const link = it.href
+              ? `<a class="b sec" href="${esc(it.href)}" style="height:24px;padding:0 10px;font-size:12px;text-decoration:none">Git</a>`
+              : '<span class="cap">—</span>';
+            return `<tr>
+              <td style="font-weight:500">${esc(it.name)}</td>
+              <td style="color:var(--t2)">${esc(it.where)}</td>
+              <td><span class="hm-st ${sm.cls}">${sm.label}</span></td>
+              <td style="text-align:right">${link}</td>
+            </tr>`;
+          }).join('')}</tbody>
+        </table>
+      </section>`);
+    });
+    document.getElementById('hm-list').innerHTML = blocks.length
+      ? blocks.join('')
+      : `<section class="isl hm-cat" style="align-items:center;padding:36px 16px;text-align:center"><div style="font-weight:500">Eşleşen özellik bulunamadı</div><button class="b sec" id="hm-reset" style="margin-top:8px">Filtreleri temizle</button></section>`;
+  }
+
+  function redraw() { renderCounts(); renderList(); }
+
+  document.getElementById('hm-q').addEventListener('input', e => { st.q = e.target.value; renderList(); });
+  document.getElementById('hm-status-pills').addEventListener('click', e => {
+    const b = e.target.closest('[data-st]'); if (!b) return;
+    st.status = b.dataset.st; redraw();
+  });
+  document.getElementById('hm-cat-pills').addEventListener('click', e => {
+    const b = e.target.closest('[data-cat]'); if (!b) return;
+    st.cat = b.dataset.cat; redraw();
+  });
+  document.getElementById('hm-list').addEventListener('click', e => {
+    if (e.target.closest('#hm-reset')) { st.q = ''; st.status = 'all'; st.cat = 'all'; document.getElementById('hm-q').value = ''; redraw(); }
+  });
+  document.getElementById('hm-theme').addEventListener('click', () => {
+    const r = document.documentElement;
+    const cur = r.dataset.theme === 'light' ? 'dark' : 'light';
+    r.dataset.theme = cur;
+    try { localStorage.setItem('rowl-theme', cur); } catch (e) { }
+  });
+
+  redraw();
+})();
+</script>
+</body>
+</html>

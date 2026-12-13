@@ -1,0 +1,164 @@
+/* Rowl Görev 3a stilleri: Dışa aktar, Oyuncu arayüzü, Editör ayarları,
+   Güvenlik, Proje merkezi, Ek paneller ve Özellik haritası. */
+
+/* ---- PROJE MERKEZİ & KURTARMA KARTI ---- */
+.p3-rec{margin-top:20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:10px;background:var(--warn-soft);box-shadow:inset 0 0 0 1px rgba(226,188,120,.26)}
+.p3-rec-ic{width:32px;height:32px;border-radius:8px;background:rgba(226,188,120,.14);display:flex;align-items:center;justify-content:center;flex:none}
+.p3-rec-act{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.p3-tur-card{margin-top:20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 10px 10px 14px;border-radius:10px;background:var(--rai);box-shadow:inset 0 0 0 1px var(--hair)}
+.p3-tur-maskot{display:flex;align-items:flex-end;gap:2px;flex:none}
+.p3-tur-maskot svg{display:block}
+
+.p3-pcard{position:relative}
+.p3-pcard-hit{display:flex;flex-direction:column;gap:12px;text-align:left;width:100%}
+.p3-pcard-meta{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:0 2px;width:100%}
+.p3-pcard-more{position:absolute;top:8px;right:8px;z-index:2;background:rgba(17,18,20,.78);color:#E6E7EA;opacity:0;transition:opacity .12s,background-color .12s}
+.p3-pcard:hover .p3-pcard-more,.p3-pcard-more:focus-visible{opacity:1}
+.p3-pcard-more:hover{background:rgba(17,18,20,.94);color:var(--t1)}
+@media (hover:none){.p3-pcard-more{opacity:1}}
+
+/* yeni proje diyaloğu */
+.p3-np-dlg{width:min(580px,94vw);max-height:88vh;overflow:auto;display:flex;flex-direction:column;gap:14px}
+.p3-tpl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.p3-tpl-card{display:flex;align-items:flex-start;gap:10px;padding:10px;border-radius:9px;background:var(--win);box-shadow:inset 0 0 0 1px var(--line);text-align:left;transition:background-color .12s,box-shadow .12s}
+.p3-tpl-card:hover{background:var(--rai)}
+.p3-tpl-card.on{background:var(--acc-soft);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.p3-tpl-ic{width:32px;height:32px;border-radius:7px;background:var(--isl);display:flex;align-items:center;justify-content:center;color:var(--t2);flex:none}
+.p3-tpl-card.on .p3-tpl-ic{color:var(--acc-t)}
+
+/* ---- DIŞA AKTAR / DERLE DİYALOĞU & DURUM KARTI ---- */
+.p3-exp-dlg{width:min(660px,95vw);max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:14px}
+.p3-exp-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.p3-exp-card{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border-radius:9px;background:var(--win);box-shadow:inset 0 0 0 1px var(--line);text-align:left;transition:background-color .12s,box-shadow .12s}
+.p3-exp-card:hover{background:var(--rai)}
+.p3-exp-card.on{background:var(--acc-soft);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.p3-exp-ic{width:34px;height:34px;border-radius:8px;background:var(--isl);display:flex;align-items:center;justify-content:center;color:var(--t2);flex:none}
+.p3-exp-card.on .p3-exp-ic{color:var(--acc-t)}
+.p3-exp-opts{padding:12px;border-radius:9px;background:var(--can);display:flex;flex-direction:column;gap:10px}
+.p3-exp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.p3-warn-bar{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:8px;background:var(--warn-soft);color:var(--warn);font-size:12.5px}
+
+/* sağ alt işlem durumu kartı */
+.p3-build-card{position:fixed;right:14px;bottom:38px;z-index:55;width:min(360px,calc(100vw - 28px));padding:14px;display:flex;flex-direction:column;gap:10px;animation:up .18s cubic-bezier(.16,1,.3,1)}
+.p3-bbar{height:6px;border-radius:3px;background:var(--win);overflow:hidden}
+.p3-bbar i{display:block;height:100%;width:0;background:var(--acc);border-radius:3px}
+.p3-bsteps{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--t3)}
+.p3-bsteps span{display:inline-flex;align-items:center;gap:4px}
+.p3-bstatus{padding:8px 10px;border-radius:7px;background:var(--win);color:var(--t2);font-size:12px;line-height:17px;display:flex;align-items:flex-start;gap:8px}
+
+/* ---- OYUNCU ARAYÜZÜ DÜZENLEYİCİSİ ---- */
+.p3-ui-work{flex:1;min-height:0;display:flex;gap:8px;padding:0 8px 8px}
+.p3-ui-left{width:236px;flex:none;display:flex;flex-direction:column;overflow:hidden}
+.p3-ui-mid{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.p3-ui-right{width:348px;flex:none;display:flex;flex-direction:column;overflow:hidden}
+.p3-ui-stagewrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--can);position:relative;container-type:size}
+.p3-ui-stage{position:relative;width:min(100%,calc(100cqh * var(--proj-w,16) / var(--proj-h,9)));max-height:100%;aspect-ratio:var(--proj-w,16)/var(--proj-h,9);border-radius:10px;overflow:hidden;background:var(--stage);box-shadow:0 0 0 1px var(--line);container-type:size;user-select:none}
+.p3-ui-dim{position:absolute;inset:0;background:rgba(4,7,14,.58);pointer-events:none}
+.p3-ui-el{position:relative;cursor:pointer;transition:outline-color .1s}
+.p3-ui-el:hover{outline:1px dashed rgba(122,167,247,.65);outline-offset:2px}
+.p3-ui-el.sel{outline:2px solid var(--acc);outline-offset:2px}
+.p3-ui-panel{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;overflow:hidden;max-width:94%;max-height:92%}
+.p3-ui-btn{display:flex;align-items:center;justify-content:center;padding:6px 12px;border-radius:6px;font-weight:500;cursor:pointer;text-align:center;line-height:1.25}
+.p3-ui-qmenu{position:absolute;right:3%;bottom:3%;display:flex;flex-wrap:wrap;gap:4px;z-index:4}
+.p3-ui-qbtn{padding:3px 8px;border-radius:5px;font-size:11px;line-height:15px}
+.p3-ui-nametag{display:inline-flex;align-items:center;padding:3px 10px;border-radius:6px;font-weight:600;margin-bottom:6px;align-self:flex-start}
+.p3-ui-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}
+.p3-ui-slot{border-radius:6px;padding:6px;display:flex;flex-direction:column;gap:4px;font-size:11px}
+.p3-ui-slot-th{position:relative;aspect-ratio:16/9;border-radius:4px;overflow:hidden;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}
+.p3-ui-optrow{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px}
+.p3-ui-bar{flex:1;max-width:130px;height:6px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}
+.p3-ui-bar i{display:block;height:100%;border-radius:3px}
+
+/* denetçi bölümleri ve 9-dilim */
+.p3-det{border-radius:9px;background:var(--rai);box-shadow:inset 0 0 0 1px var(--hair)}
+.p3-det summary{list-style:none;height:36px;padding:0 10px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:500;color:var(--t1);font-size:12.5px}
+.p3-det summary::-webkit-details-marker{display:none}
+.p3-det-body{padding:0 10px 10px;display:flex;flex-direction:column;gap:9px}
+.p3-clr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.p3-clr-item{display:flex;align-items:center;justify-content:space-between;gap:6px;height:32px;padding:0 8px;border-radius:7px;background:var(--win);box-shadow:inset 0 0 0 1px var(--hair);font-size:12px;color:var(--t2)}
+.p3-9grid{display:grid;grid-template-columns:20px 1fr 20px;grid-template-rows:16px 26px 16px;border-radius:6px;overflow:hidden;background:var(--win);box-shadow:inset 0 0 0 1px var(--line)}
+.p3-9grid i{display:block;box-shadow:inset 0 0 0 .5px rgba(122,167,247,.38)}
+.p3-9grid i:nth-child(5){background:var(--acc-soft)}
+.p3-badge-sm{padding:1px 6px;border-radius:4px;font-size:10.5px;background:var(--acc-soft);color:var(--acc-t);font-weight:500;flex:none}
+.p3-badge-mut{padding:1px 6px;border-radius:4px;font-size:10.5px;background:var(--win);color:var(--t3);font-weight:500;flex:none}
+.p3-badge-warn{padding:1px 6px;border-radius:4px;font-size:10.5px;background:var(--warn-soft);color:var(--warn);font-weight:500;flex:none}
+.p3-badge-ok{padding:1px 6px;border-radius:4px;font-size:10.5px;background:rgba(111,191,142,.15);color:var(--ok);font-weight:500;flex:none}
+
+/* ---- EDİTÖR AYARLARI DİYALOĞU ---- */
+.p3-set-dlg{width:min(740px,95vw);height:min(580px,88vh);padding:0;display:flex;flex-direction:column;overflow:hidden}
+.p3-set-hd{height:50px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 18px;box-shadow:inset 0 -1px 0 var(--hair)}
+.p3-set-body{flex:1;min-height:0;display:flex;overflow:hidden}
+.p3-set-nav{width:176px;flex:none;padding:10px 8px;display:flex;flex-direction:column;gap:2px;background:var(--isl);box-shadow:inset -1px 0 0 var(--hair);overflow:auto}
+.p3-set-pane{flex:1;min-width:0;padding:16px 20px;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.p3-set-ft{height:52px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 16px;box-shadow:inset 0 1px 0 var(--hair)}
+.p3-key-tbl{display:flex;flex-direction:column;gap:2px;margin-top:8px}
+.p3-key-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px;padding:4px 8px;border-radius:7px}
+.p3-key-row:hover{background:var(--hair)}
+.p3-key-btn{height:24px;padding:0 8px;border-radius:5px;background:var(--win);box-shadow:inset 0 0 0 1px var(--line2);font-size:11.5px;color:var(--t1);font-variant-numeric:tabular-nums}
+.p3-key-btn.rec{background:var(--acc-soft);box-shadow:inset 0 0 0 1.5px var(--acc);color:var(--acc-t)}
+.p3-qr-box{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:14px;border-radius:10px;background:var(--can)}
+.p3-qr-svg{width:128px;height:128px;padding:10px;border-radius:8px;background:#fff;flex:none;display:flex;align-items:center;justify-content:center}
+.p3-list{margin:4px 0 0;padding-left:18px;color:var(--t2);line-height:20px;font-size:12.5px}
+
+/* ---- EK PANELLER (GALERİ, MİKSER, SESLENDİRME, ETKİNLİK, YARDIM, GEÇMİŞ, SÜRÜMLER) ---- */
+.p3-ch-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.p3-ch-card{padding:10px;border-radius:9px;background:var(--can);display:flex;flex-direction:column;gap:8px}
+.p3-meter{height:6px;border-radius:3px;background:var(--win);overflow:hidden}
+.p3-meter i{display:block;height:100%;background:var(--acc);border-radius:3px;transition:width .1s}
+.p3-ch-card.muted .p3-meter i{background:var(--t4)}
+.p3-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.p3-stat{padding:10px;border-radius:8px;background:var(--can);display:flex;flex-direction:column;gap:3px}
+.p3-stat b{font-size:18px;line-height:22px;font-weight:600}
+.p3-bar-row{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:12.5px}
+.p3-bar-tr{flex:1;height:7px;border-radius:4px;background:var(--win);overflow:hidden}
+.p3-bar-tr i{display:block;height:100%;background:var(--acc);border-radius:4px}
+.p3-help-card{padding:10px 12px;border-radius:9px;background:var(--can);display:flex;flex-direction:column;gap:4px}
+.p3-hist-item{width:100%;min-height:34px;display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:7px;text-align:left;color:var(--t1);transition:background-color .1s}
+.p3-hist-item:hover{background:var(--hair)}
+.p3-hist-item.cur{background:var(--acc-soft);font-weight:500}
+.p3-hist-item.fut{opacity:.55}
+.p3-dot{width:7px;height:7px;border-radius:4px;background:var(--t4);flex:none}
+.p3-hist-item.cur .p3-dot{background:var(--acc)}
+
+/* ilk açılış turu */
+.p3-tour{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);z-index:75;width:min(420px,92vw);padding:16px;display:flex;flex-direction:column;gap:10px;animation:up .18s cubic-bezier(.16,1,.3,1)}
+
+/* ---- ÖZELLİK HARİTASI (harita.html) ---- */
+.hm-page{height:auto;min-height:100%;overflow:auto}
+.hm-top{position:sticky;top:0;z-index:20;height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;background:var(--win);box-shadow:inset 0 -1px 0 var(--hair)}
+.hm-l,.hm-r{display:flex;align-items:center;gap:10px}
+.hm-wrap{max-width:1180px;margin:0 auto;padding:20px 18px 48px;display:flex;flex-direction:column;gap:16px}
+.hm-ctrl{padding:14px;display:flex;flex-direction:column;gap:12px}
+.hm-ctrl-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hm-counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.hm-cnt{padding:10px 12px;border-radius:9px;background:var(--can);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hm-cnt b{font-size:18px;font-weight:600}
+.hm-cat{padding:14px;display:flex;flex-direction:column;gap:8px}
+.hm-cat-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:6px;box-shadow:inset 0 -1px 0 var(--hair)}
+.hm-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.hm-tbl th{text-align:left;padding:6px 8px;color:var(--t3);font-weight:500;font-size:12px;box-shadow:inset 0 -1px 0 var(--hair)}
+.hm-tbl td{padding:8px;vertical-align:middle;box-shadow:inset 0 -1px 0 var(--hair)}
+.hm-tbl tr:last-child td{box-shadow:none}
+.hm-tbl tbody tr:hover td{background:var(--hair)}
+.hm-st{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:11px;font-size:11.5px;font-weight:500;white-space:nowrap}
+.hm-st-ok{background:rgba(111,191,142,.15);color:var(--ok)}
+.hm-st-view{background:var(--acc-soft);color:var(--acc-t)}
+.hm-st-ph{background:var(--warn-soft);color:var(--warn)}
+.hm-st-no{background:var(--win);color:var(--t3);box-shadow:inset 0 0 0 1px var(--line)}
+
+@media (max-width:960px){
+  .p3-ui-work{flex-direction:column;overflow:auto}
+  .p3-ui-left,.p3-ui-right{width:auto;max-height:none}
+  .p3-ui-stagewrap{min-height:280px}
+  .p3-exp-cards,.p3-exp-grid,.p3-tpl-grid{grid-template-columns:1fr}
+  .p3-set-body{flex-direction:column}
+  .p3-set-nav{width:auto;flex-direction:row;box-shadow:inset 0 -1px 0 var(--hair);flex:none}
+  .p3-set-nav .nav{width:auto;white-space:nowrap}
+}
+@media (max-width:760px){
+  .pcard .cv{aspect-ratio:16/9;max-height:168px}
+  .pcard .cv img,.pcard .cv svg{width:100%;height:100%;object-fit:cover}
+  .p3-pcard-more{opacity:1;width:36px;height:36px}
+  .hm-top{height:auto;flex-wrap:wrap;padding:10px 12px}
+  .hm-tbl th:nth-child(2),.hm-tbl td:nth-child(2){display:none}
+}
