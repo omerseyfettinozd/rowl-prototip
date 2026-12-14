@@ -147,11 +147,16 @@
   }
   window.collectIssues = collectIssues;
 
-  // Açılışta projedeki gerçek sorunları konsola bir kez özetle
-  const initIssues = collectIssues();
-  if (initIssues.length && typeof log === 'function') {
-    log(`Projede ${initIssues.length} sorun algılandı (Sorunlar paneline bak)`, 'warn');
-  }
+  // B-03: Açılışta projedeki gerçek sorunları konsola bir kez özetle; proje açılış kancaları
+  // (örnek sahneler) yüklendikten sonra hesaplanır, yoksa bayat SEED sayısı yazılırdı.
+  const ozetle = () => {
+    const initIssues = collectIssues();
+    if (initIssues.length && typeof log === 'function') {
+      log(`Projede ${initIssues.length} sorun algılandı (Sorunlar paneline bak)`, 'warn');
+    }
+  };
+  if (document.readyState === 'complete') ozetle();
+  else addEventListener('load', ozetle, { once: true });
 
   /* ---- ORTAK: KULLANILDIĞI YERLER PENCERESİ ---- */
   function findUsages(kind, id) {
@@ -879,7 +884,7 @@
         <div class="cap" style="padding:4px 10px 6px" data-tur="ceviri-etiket-uyarisi">Zengin metin etiketleri (renk, hız gibi) çevrilirken aynı kalmalı. Dile özel görsel ve sesi sahne denetçisinden ayarlayın. <button class="b ghost" style="height:22px;padding:0 6px;font-size:12px" data-a="p2TrSahneyeGit" data-tur="dil-varlik-sahne-git">Sahneye git</button></div>
         <div class="p2-tr-head"><span></span><span>Anahtar</span><span>Türkçe</span><span>${esc(trDilAdi(aktifDil))}</span><span>Durum</span></div>
         <div class="p2-scroll" id="p2-tr-list">${renderTransBody(allRows)}</div>
-        <div class="p2-foot"><span class="num" id="p2-tr-foot">${allRows.length} satırdan ${selInAll} seçili</span>${selInAll ? `<button class="b ghost" style="height:22px;padding:0 6px;font-size:12px" data-a="p2TrClearSel">Seçimi temizle</button>` : '<span class="cap">Sağ tık: durum değiştir</span>'}</div>
+        <div class="p2-foot"><span class="num" id="p2-tr-foot">${allRows.length} satırdan ${selInAll} seçili</span>${selInAll ? `<button class="b ghost" style="height:22px;padding:0 6px;font-size:12px" data-a="p2TrClearSel">Seçimi temizle</button>` : `<span class="cap">${window.matchMedia && matchMedia('(pointer:coarse)').matches ? 'Duruma dokun: değiştir' : 'Sağ tık: durum değiştir'}</span>`}</div>
       </div>`;
     },
   });

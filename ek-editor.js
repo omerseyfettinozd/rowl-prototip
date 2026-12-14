@@ -378,6 +378,8 @@
     if (typing && !modlu) return;
     if (typing && ['geri', 'yinele'].includes(id)) return;
     if (AKIS_ISTEYEN.has(id) && !akisAcikMi()) return;
+    /* B-09: Oyna paneli seçim gösterirken kip kısayolları (1/2/3) çalışmaz; tuş oyna.js'ye bırakılır */
+    if (['yaz', 'akis', 'sahne'].includes(id)) { try { if (typeof panelGorunur === 'function' && panelGorunur('oyna') && typeof OY !== 'undefined' && OY.st?.choice) return; } catch (err) { } }
     if (['yaz', 'akis', 'sahne', 'oyna', 'slash'].includes(id)) {
       let alanda = false;
       try { alanda = typeof calismaAlaninda === 'function' ? calismaAlaninda(U.view) : false; } catch (err) { }

@@ -66,6 +66,11 @@
 .b1-kip-switch button{height:24px}
 
 @media (max-width:760px){
+  /* C-Phone-16: Basit kipte gizlenen ileri panellerden Betik/Konsol telefonda seçili mobil sahnede çizilir */
+  :root[data-b1kip="basit"] .dk-mstage>[data-dk-panel="betik"],
+  :root[data-b1kip="basit"] .dk-mstage>[data-dk-panel="konsol"]{display:flex!important}
+  :root[data-b1kip="basit"] .dk-mtab.on[data-p="betik"],
+  :root[data-b1kip="basit"] .dk-mtab.on[data-p="konsol"]{display:inline-flex!important}
   .b1-canv-actions .b,.b1-canv-actions .ib{min-width:44px;min-height:44px}
   .b1-minimap{width:128px;height:84px;right:8px;top:8px}
   .b1-canvtop{min-height:44px}

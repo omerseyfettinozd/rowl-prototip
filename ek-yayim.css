@@ -32,6 +32,9 @@
 .at .th .tag.ov-webp{top:8px;left:auto;right:8px;background:rgba(17,18,20,.85);color:#A0A3AB}
 
 @media (max-width:760px){
+  /* C-Phone-14: paylaşım satırlarında düğme sağ kenardan taşmaz, alt satıra sarar */
+  .yayim-row{flex-wrap:wrap;row-gap:8px}
+  .yayim-row>.b,.yayim-row>.sw{margin-left:auto;flex:none}
   .yayim-grid{grid-template-columns:1fr}
   .yayim-box .b,.yayim-box .sw,.yayim-box .seg button{min-height:44px}
   .yayim-box .field{min-height:44px}

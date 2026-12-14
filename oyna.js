@@ -411,6 +411,10 @@ const OY = {
         ${extraObjsHtml}${altHtml}
         ${chrVisible ? `<div class="oy-chr" style="left:${chrLeft}%;width:calc(var(--uw) * ${chrFrac});${showChr !== speaking ? 'filter:brightness(.5)' : showChr.dim ? 'filter:brightness(.45) saturate(.6)' : ''}">${animHtml(showChr.who, showChr.face, { talk: showChr === speaking && animate && this.screen === 'play', elle: showChr === speaking ? showChr.anim : '' })}</div>` : ''}
         <div class="gscrim"></div>
+      </div>
+      <div class="game-ui">
+        ${waitHtml}${ustHtml}
+        ${qmenuHtml}
         ${speaking && !chb ? `<div class="say ${speaking.t === 'narr' ? 'narr' : ''}" id="say">${speaking.t === 'line' ? `<b${typeof charNameColorStyle === 'function' ? charNameColorStyle(ch?.color) : ''}>${esc(ch?.name || '')}</b>` : ''}<p>${window.ROWL ? ROWL.metin(this._metni(speaking), { b: speaking, OY: this, yer: 'oyun' }) : esc(this._metni(speaking))}</p></div>${isPhoneDev && this.devRot === 'dikey' && !matchMedia('(max-width:760px)').matches ? '' : `<div class="hint" id="hint">${matchMedia('(max-width:760px)').matches ? 'Dokun: ilerle' : 'Tıkla ya da boşluk · Esc: menü'}</div>`}` : ''}
         ${chb ? `<div class="opts" role="group" aria-label="Seçimler">${chb.options.map((o, i) => {
           const durum = this.secenekDurumu(o);
@@ -418,11 +422,12 @@ const OY = {
           if (durum === 'kilitli') return `<button class="opt locked${this._secimOdakOpt === i ? ' odak' : ''}" data-a="oyPick" data-i="${i}" disabled aria-disabled="true" style="opacity:.5;cursor:not-allowed"><span class="hide-sm" style="opacity:.5;margin-right:12px;font-family:Inter;font-size:12px">${i + 1}</span>${ic('lock', 12)}${window.ROWL ? ROWL.metin(o.text || 'Seçenek', { b: chb, OY: this, yer: 'secim', baglantiSpan: true }) : esc(o.text || 'Seçenek')}</button>${o.ipucu ? `<div class="opt-ipucu" style="font-size:12px;color:var(--t2);padding:2px 10px 6px">${esc(o.ipucu)}</div>` : ''}`;
           return `<button class="opt${this._secimOdakOpt === i ? ' odak' : ''}" data-a="oyPick" data-i="${i}"><span class="hide-sm" style="opacity:.5;margin-right:12px;font-family:Inter;font-size:12px">${i + 1}</span>${window.ROWL ? ROWL.metin(o.text || 'Seçenek', { b: chb, OY: this, yer: 'secim', baglantiSpan: true }) : esc(o.text || 'Seçenek')}</button>`;
         }).join('')}</div>` : ''}
-        ${waitHtml}${ustHtml}
-        ${qmenuHtml}
         ${st.ended && this.screen === 'play' ? `<div class="end"><div>${!(S.scenes[st.sid]?.blocks?.length) ? 'Bu sahnede henüz satır yok. Yaz kipinde ilk satırını ekle.' : st.unlinked ? 'Bu seçim bir yere bağlanmamış' : 'Hikâye burada bitiyor'}</div>${!(S.scenes[st.sid]?.blocks?.length) ? '' : `<div style="font-family:Inter;font-size:13px;color:#A8A290;max-width:420px;text-align:center;line-height:19px">${st.unlinked ? `“${esc(st.unlinked)}” seçeneğinin hedefi yok. Yaz kipinde seçeneğin yanındaki düğmeden bir sahne seç.` : 'Bu sahneden giden yol yok. Oyuncu burada son ekranı görür.'}</div>`}<div style="display:flex;gap:8px;margin-top:6px"><button class="b sec" data-a="oyRestart">${ic('rewind', 13)}Baştan oyna</button>${this.inline ? `<button class="b pri" data-a="stageEdit">${ic('edit', 13)}Düzenlemeye dön</button>` : `<button class="b pri" data-a="oyEdit">${ic('edit', 13)}Burayı düzenle</button>`}</div></div>` : ''}
         ${overlayHtml}
       </div>`;
+    /* Tıklanabilir alanlar sahne nesneleriyle hizalı kalmalı: kamera katmanına geri taşı */
+    const giEl = g.querySelector(':scope > .game-in');
+    if (giEl) $$('.game-ui .env-area', g).forEach(el => giEl.appendChild(el));
     if (animate && speaking && (this.inline || this.screen === 'play')) this.type(this._metni(speaking));
     else if (this.inline || this.screen === 'play') this.queueAuto();
     this.side();
@@ -600,16 +605,16 @@ function oynaGovde(panel) {
           ${notchHtml}
           ${safeHtml}
         </div>
-        <button class="oy-safe-btn ${sc.safe ? 'on' : ''}" data-a="oySafe" role="switch" aria-checked="${!!sc.safe}">
-          <span>Güvenli alan</span>
-          <span class="sw ${sc.safe ? 'on' : ''}" aria-hidden="true"></span>
-        </button>
-        <button class="b sec oy-tel-rot show-sm" data-a="oyRotate" aria-label="Cihazı döndür">${ic('rotate', 13)}Cihazı döndür</button>
       </div>
       <div class="transport">
         <button class="playbtn" id="oyAuto" data-a="oyAuto" data-tip="Kendiliğinden ilerle" aria-label="Kendiliğinden ilerle">${ic(OY.auto ? 'pause' : 'play', 14)}</button>
         <div class="seg">${[[1, '1×'], [2, '2×'], [4, 'Anında']].map(([v, n]) => `<button class="${OY.speed === v ? 'on' : ''}" data-a="oySpeed" data-v="${v}">${n}</button>`).join('')}</div>
         <button class="b sec" data-a="oySkip" data-tip="Sonraki seçime kadar geç">${ic('speed', 13)}Seçime atla</button>
+        <button class="b sec oy-tel-rot show-sm" data-a="oyRotate" aria-label="Cihazı döndür">${ic('rotate', 13)}<span>Cihazı döndür</span></button>
+        <button class="oy-safe-btn ${sc.safe ? 'on' : ''}" data-a="oySafe" role="switch" aria-checked="${!!sc.safe}">
+          <span>Güvenli alan</span>
+          <span class="sw ${sc.safe ? 'on' : ''}" aria-hidden="true"></span>
+        </button>
         <span style="flex:1"></span>
         <span class="cap hide-sm">Boşluk: ilerle. 1, 2: seç. Sol ok: geri</span>
       </div>
@@ -763,7 +768,7 @@ document.addEventListener('keydown', e => {
   if (e.key === OY._tusAd('hizliKayit')) { e.preventDefault(); if (typeof OY._hizliKaydet === 'function') OY._hizliKaydet(); return; }
   if (e.key === OY._tusAd('hizliYukle')) { e.preventDefault(); if (typeof OY._hizliYukle === 'function') OY._hizliYukle(); return; }
   if (e.key === OY._tusAd('ilerle') || e.key === 'Enter' || e.key === 'ArrowRight') { if (e.target.closest('button') && e.key === 'Enter') return; e.preventDefault(); OY.next(); }
-  else if (/^[1-9]$/.test(e.key) && OY.st?.choice) OY.pick(+e.key - 1);
+  else if (/^[1-9]$/.test(e.key) && OY.st?.choice) { const opt = document.querySelector('.game .opt[data-a="oyPick"][data-i="' + (+e.key - 1) + '"]'); if (opt && !opt.disabled) A.oyPick(opt, e); else if (!opt) A.oyPick({ dataset: { i: String(+e.key - 1) } }, e); }
   else if (e.key === OY._tusAd('geri') || e.key === 'Backspace') { e.preventDefault(); OY.back(); }
   else if (e.key === OY._tusAd('otomatik')) { e.preventDefault(); A.oyAuto && A.oyAuto(null, e); }
   else if (e.key === OY._tusAd('atlaTus')) { e.preventDefault(); OY.skip(); }

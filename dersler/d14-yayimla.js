@@ -165,7 +165,8 @@
         id: 'sorunlar-bilgi', bolum: 'Sorunlar', kim: 'ayaz', poz: 'anlat', tur: 'bilgi',
         hedef: 'sorunlar',
         metin: 'Yayımlamadan önce Sorunlar paneline bakılır. Ulaşılamayan sahne gibi hatalar burada listelenir; kullanılmayan varlık uyarıları derlemeyi durdurmaz.',
-        hazirla: yazHazir
+        /* C-Ders-01: telefonda sorunlar hedefi (statusbar/mobil sekme) gizli kalıyordu; panelin kendisini açınca mobil sekmesi görünür hedef olur. Masaüstü akışı aynı. */
+        hazirla: function () { yazHazir(); if (telefonMu()) { panelAc('sorunlar'); renderle(); } }
       },
       {
         id: 'sorunlar-ac', bolum: 'Sorunlar', kim: 'duman', poz: 'goster', tur: 'eylem',

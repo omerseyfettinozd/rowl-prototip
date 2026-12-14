@@ -576,7 +576,7 @@
               { text: 'Kapıyı zorla', to: 's2' },
             ] },
           ],
-          objs: [...temelObje('town'), { id: 'o9', name: 'Komodin', x: 68, y: 62, w: 18, comps: [{ t: 'tikla', hedef: 's2', esya: 'anahtar' }] }],
+          objs: [...temelObje('town'), { id: 'o9', name: 'Komodin', x: 68, y: 62, w: 18, comps: [{ t: 'tikla', act: 'sahne', to: 's2', item: 'anahtar' }] }],
         },
         s2: {
           title: 'Açılan Kapı', bg: 'town', x: 420, y: 120,

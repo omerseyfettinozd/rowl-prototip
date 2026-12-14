@@ -140,9 +140,9 @@ window.SEED = {
     's7.b12': { en: '', status: 'incelenecek' },
   },
   projects: [
-    { id: 'fener', name: 'Fener Kulesi', meta: '7 sahne, 2 karakter', when: 'Az önce', art: 'cliff', folder: '~/Rowl/Fener-Kulesi', tpl: 'gorsel', orient: 'yatay', playable: true },
-    { id: 'kasaba', name: 'Kıyı Kasabası', meta: '11 sahne, 5 karakter', when: 'Dün', art: 'town', folder: '~/Rowl/Kiyi-Kasabasi', tpl: 'secimli', orient: 'yatay', playable: false },
-    { id: 'vadi', name: 'Sisli Vadi', meta: '2 sahne, taslak', when: '3 gün önce', art: 'hills', folder: '~/Rowl/Sisli-Vadi', tpl: 'bos', orient: 'dikey', playable: false },
+    { id: 'fener', name: 'Fener Kulesi', meta: '16 sahne, 2 karakter', when: 'Az önce', art: 'cliff', folder: '~/Rowl/Fener-Kulesi', tpl: 'gorsel', orient: 'yatay', playable: true },
+    { id: 'kasaba', name: 'Kıyı Kasabası', meta: '1 sahne, 0 karakter', when: 'Dün', art: 'town', folder: '~/Rowl/Kiyi-Kasabasi', tpl: 'secimli', orient: 'yatay', playable: false },
+    { id: 'vadi', name: 'Sisli Vadi', meta: '1 sahne, 0 karakter', when: '3 gün önce', art: 'hills', folder: '~/Rowl/Sisli-Vadi', tpl: 'bos', orient: 'dikey', playable: false },
   ],
   playerUi: {
     projectTheme: {
@@ -221,7 +221,7 @@ window.SEED = {
   },
   builds: [],
   versions: [
-    { id: 'ver4', date: '08.12.2026 00:15', label: 'Otomatik yedek (3 dk önce)', scenes: 7, size: '4,8 MB', auto: true },
+    { id: 'ver4', date: '08.12.2026 00:15', label: 'Otomatik yedek', scenes: 7, size: '4,8 MB', auto: true },
     { id: 'ver3', date: '07.12.2026 22:40', label: 'Lamba Odası seçimleri eklendi', scenes: 7, size: '4,7 MB', auto: false },
     { id: 'ver2', date: '07.12.2026 21:10', label: 'Otomatik yedek', scenes: 6, size: '4,5 MB', auto: true },
     { id: 'ver1', date: '06.12.2026 19:30', label: 'İlk sahne taslağı', scenes: 4, size: '3,9 MB', auto: false },

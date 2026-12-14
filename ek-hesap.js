@@ -514,7 +514,7 @@
   }
   const YAZIM_SOZLUK = [
     ['birşey', 'bir şey'], ['yanlız', 'yalnız'], ['herkez', 'herkes'], ['yapıcaz', 'yapacağız'],
-    ['gelicek', 'gelecek'], ['değilmi', 'değil mi'], ['şöför', 'şoför'], ['sürpriz', 'sürpriz'],
+    ['gelicek', 'gelecek'], ['değilmi', 'değil mi'], ['şöför', 'şoför'], ['süpriz', 'sürpriz'],
   ];
   function yazimDenetimi() {
     const sorunlar = [], duzeltmeler = [];

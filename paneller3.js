@@ -247,7 +247,7 @@
         </div>
 
         <div class="p3-exp-opts">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
             <span style="font-weight:600;font-size:13px">${esc(target.name)} seçenekleri</span>
             <span class="p3-badge-mut">Adımlar: Doğrula · Paketle · Derle · İmzala${paketAdiBul(target.id, opt) ? ' · Paket: ' + esc(paketAdiBul(target.id, opt)) : ''}</span>
           </div>
@@ -1336,11 +1336,14 @@
      4) GÜVENLİK: KURTARMA, KAYDEDİLMEMİŞ DEĞİŞİKLİK, GERİ ALMA, SÜRÜMLER
      ======================================================================== */
   A.p3RecOpen = () => {
+    const recZaman = window._rowlKurtarma?.()?.time;
+    const recYas = window._rowlGoreliZaman ? window._rowlGoreliZaman(recZaman) : 'az önce';
+    const recAlinan = /\d{2}\.\d{2}\.\d{4}/.test(recYas) ? recYas + ' tarihinde alınan' : recYas + ' alınan';
     window._rowlKurtarmaTemizle?.();
     U.recoveryDismissed = true;
     log('Kurtarma kopyası açıldı: ' + S.project.name, 'info');
     go('yaz');
-    toast('3 dk önceki kurtarma kopyası açıldı (prototip örneği)');
+    toast('Kurtarma kopyası açıldı (' + recAlinan + ', prototip örneği)');
   };
   A.p3RecIgnore = () => {
     window._rowlKurtarmaKapat?.();

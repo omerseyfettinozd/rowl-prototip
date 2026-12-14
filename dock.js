@@ -2278,12 +2278,10 @@
   function syncQuickBarPos() {
     if (!qbarEl || !qbarEl.isConnected) return;
     const vv = window.visualViewport;
-    if (vv) {
-      const kb = Math.max(0, innerHeight - vv.height - vv.offsetTop);
-      qbarEl.style.bottom = (kb > 40 ? kb : 0) + 'px';
-    } else {
-      qbarEl.style.bottom = '0px';
-    }
+    const kb = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0;
+    /* C-Phone-11: klavye yokken şerit, eylem+kıp çubuklarının üstünde dursun */
+    const taban = kb > 40 ? kb : (window.matchMedia && matchMedia('(max-width:760px)').matches ? 120 : 0);
+    qbarEl.style.bottom = taban + 'px';
   }
 
   function insertTextAtSaved(txt) {

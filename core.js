@@ -11,6 +11,19 @@ window._rowlKurtarmaYaz = () => { try { localStorage.setItem(RECOVERY_KEY, JSON.
 window._rowlKurtarmaKapat = () => { if (!_kurtarmaBoot) return; _kurtarmaBoot.kapali = true; try { localStorage.setItem(RECOVERY_KAPALI_KEY, String(_kurtarmaBoot.time)); } catch (e) { } };
 window._rowlKurtarmaGeriAl = () => { if (_kurtarmaBoot) _kurtarmaBoot.kapali = false; try { localStorage.removeItem(RECOVERY_KAPALI_KEY); } catch (e) { } };
 window._rowlKurtarmaTemizle = () => { _kurtarmaBoot = null; try { localStorage.removeItem(RECOVERY_KEY); localStorage.removeItem(RECOVERY_KAPALI_KEY); } catch (e) { } };
+/* A-03/B-08: kayıt zaman damgasından göreli süre (az önce / N dk önce / N saat önce / tarih) */
+window._rowlGoreliZaman = (time) => {
+  const t = Number(time);
+  if (!isFinite(t) || !t) return 'az önce';
+  const fark = Date.now() - t;
+  if (fark < 60 * 1000) return 'az önce';
+  const dk = Math.floor(fark / 60000);
+  if (dk < 60) return dk + ' dk önce';
+  const sa = Math.floor(dk / 60);
+  if (sa < 24) return sa + ' saat önce';
+  const d = new Date(t); const p2 = n => String(n).padStart(2, '0');
+  return `${p2(d.getDate())}.${p2(d.getMonth() + 1)}.${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+};
 const V = {}; // görünüm çiziciler
 const A = {}; // eylemler
 const SAYFA = window.SAYFA = window.SAYFA || {}; // D2: sayfa panelleri (DOCK çizim anında okur)
@@ -169,6 +182,7 @@ function mut(label, fn) {
   H.fut = [];
   H.futMeta = [];
   fn();
+  sahneSeciminiDogrula();
   applyProjectScreen();
   saveProjectScreen();
   U.dirty = true;
@@ -179,7 +193,22 @@ function mut(label, fn) {
   log('Değişiklik: ' + label, 'info');
   render();
 }
-function restore(j) { const o = JSON.parse(j); for (const k of SNAP_KEYS) if (!(k in o)) delete S[k]; Object.assign(S, o); uidYukselt(); applyProjectScreen(); saveProjectScreen(); }
+/* A-02: geri al/yinele, sürüm geri yükleme ve mut sonrası U.scene/U.sel silinmiş sahneye/bloka işaret ediyorsa geçerli bir sahneye düşürülür */
+function sahneSeciminiDogrula() {
+  const sahneler = S.scenes || {};
+  if (!sahneler[U.scene]) {
+    const ilk = (S.start && sahneler[S.start]) ? S.start : Object.keys(sahneler)[0];
+    if (ilk) U.scene = ilk;
+  }
+  if (U.sel && U.sel.k === 'scene' && U.sel.id !== U.scene && sahneler[U.scene]) U.sel = { k: 'scene', id: U.scene };
+  else if (U.sel && U.sel.k === 'block') {
+    let varMi = false;
+    for (const sc of Object.values(sahneler)) { if ((sc.blocks || []).some(b => b.id === U.sel.id)) { varMi = true; break; } }
+    if (!varMi && sahneler[U.scene]) U.sel = { k: 'scene', id: U.scene };
+  }
+  if (U.objScene && !sahneler[U.objScene]) { U.objScene = null; U.obj = null; }
+}
+function restore(j) { const o = JSON.parse(j); for (const k of SNAP_KEYS) if (!(k in o)) delete S[k]; Object.assign(S, o); uidYukselt(); sahneSeciminiDogrula(); applyProjectScreen(); saveProjectScreen(); }
 A.undo = () => { if (!H.past.length) return; H.syncMeta(); H.fut.push(snap()); H.futMeta.push(H.meta.pop() || { label: 'Düzenleme', time: logTime() }); restore(H.past.pop()); log('Geri alındı', 'info'); render(); toast('Geri alındı'); };
 A.redo = () => { if (!H.fut.length) return; H.syncMeta(); H.past.push(snap()); H.meta.push(H.futMeta.pop() || { label: 'Düzenleme', time: logTime() }); restore(H.fut.pop()); log('Yinelendi', 'info'); render(); };
 A.saveProj = () => { window._rowlKurtarmaTemizle?.(); U.dirty = false; U.unsaved = false; U.unsavedCount = 0; const e = $('#saved'); if (e) e.textContent = 'Kaydedildi'; log('Proje kaydedildi: ' + (S.project?.name || ''), 'info'); toast('Kaydedildi (bu tarayıcı oturumu)'); };
@@ -383,10 +412,12 @@ function popover(anchor, html, setup, opt = {}) {
   closeMenu();
   const m = document.createElement('div'); m.className = 'fl menu'; m.id = 'menu'; m.style.padding = '8px'; if (opt.w) m.style.width = opt.w + 'px';
   m.innerHTML = html; document.body.append(m); placeFl(m, anchor, opt);
+  setup && setup(m); /* içerik çizildikten sonra gerçek yükseklikle yeniden yerleştir */
+  placeFl(m, anchor, opt);
   m._key = e => { if (e.key === 'Escape') { e.preventDefault(); closeMenu(); } };
   document.addEventListener('keydown', m._key, true);
   setTimeout(() => document.addEventListener('pointerdown', closeOutside, true));
-  setup && setup(m); return m;
+  return m;
 }
 /* yerinde ad değiştirme (prompt yok) */
 function renameInline(el, cur, done) {
@@ -671,13 +702,13 @@ document.addEventListener('keydown', e => {
     e.preventDefault(); A.oyPanelKapat?.(); return;
   }
   if (e.key === 'Escape' && panelGorunur('sahne') && U.stagePlay) { e.preventDefault(); A.stageEdit(); return; }
-  if (calismaAlaninda(U.view) || panelGorunur('yaz') || panelGorunur('akis') || panelGorunur('sahne')) { if (e.key === '1') go('yaz'); if (e.key === '2') go('akis'); if (e.key === '3') go('sahne'); if (e.key === 'F5' || (e.key === 'p' && !mod)) { e.preventDefault(); A.play(); } }
+  if (calismaAlaninda(U.view) || panelGorunur('yaz') || panelGorunur('akis') || panelGorunur('sahne')) { /* B-09: Oyna paneli seçim gösterirken 1/2/3 seçim yapar (oyna.js), editör kipini değiştirmez */ const oySecimi = panelGorunur('oyna') && typeof OY !== 'undefined' && OY.st?.choice; if (!oySecimi) { if (e.key === '1') go('yaz'); if (e.key === '2') go('akis'); if (e.key === '3') go('sahne'); } if (e.key === 'F5' || (e.key === 'p' && !mod)) { e.preventDefault(); A.play(); } }
   if (e.key === 'Escape' && !calismaAlaninda(U.view) && ['onizleme', 'varliklar', 'karakter', 'oyuncu-arayuzu'].includes(U.view)) go(U.back || 'yaz');
   if (e.key === 'Escape' && U.view === 'animasyon' && !calismaAlaninda(U.view)) go(U.animBack || 'karakter');
 });
 
 /* açılış kancaları: kayit.js ve ek modüller core.js'ten sonra yüklenir; kayıtlar hazır olunca bir kez çalışır */
-function rowlAcilisKancalari() { rowlNormalize(); rowlOrnek(); uidYukselt(); }
+function rowlAcilisKancalari() { rowlNormalize(); rowlOrnek(); uidYukselt(); /* B-07: açılış kancaları route()'un ilk çiziminden sonra yük kancasında çalıştığı için bayat (7 sahneli SEED) DOM yeniden çizilir; böylece doğrudan #yaz/F5 açılışı karttan açılışla aynı örnek içeriği gösterir */ try { render(); } catch (e) { } }
 if (window.ROWL) rowlAcilisKancalari(); else addEventListener('load', rowlAcilisKancalari, { once: true });
 
 /* tema */

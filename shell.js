@@ -18,7 +18,7 @@ function topNavHtml(active) {
 }
 function topbar(mode) {
   return `<header class="top" data-mode="${mode}">
-    <div class="l"><button class="proj" data-a="projMenu">${esc(S.project.name)}${ic('down', 12, 'var(--t3)')}</button><span class="vr hide-sm"></span>
+    <div class="l"><button class="proj" data-a="projMenu" title="${esc(S.project.name)}"><span class="proj-name">${esc(S.project.name)}</span>${ic('down', 12, 'var(--t3)')}</button><span class="vr hide-sm"></span>
       <button class="ib hide-sm" data-a="undo" data-tip="Geri al|Ctrl Z" ${H.past.length ? '' : 'disabled'}>${ic('undo', 15)}</button>
       <button class="ib hide-sm" data-a="redo" data-tip="Yinele|Ctrl Shift Z" ${H.fut.length ? '' : 'disabled'} style="transform:scaleX(-1)">${ic('undo', 15)}</button></div>
     ${topNavHtml(mode)}
@@ -470,14 +470,16 @@ V.projeler = app => {
     <button class="ib" data-a="turKartKapat" aria-label="Öğretici kartını kapat">${ic('close', 14)}</button>
   </section>` : '';
   const kurtarma = window._rowlKurtarma ? window._rowlKurtarma() : null;
+  const kurtarmaYas = window._rowlGoreliZaman ? window._rowlGoreliZaman(kurtarma ? kurtarma.time : null) : 'az önce';
+  const kurtarmaAlinan = /\d{2}\.\d{2}\.\d{4}/.test(kurtarmaYas) ? kurtarmaYas + ' tarihinde alınan' : kurtarmaYas + ' alınan';
   const recoveryHtml = kurtarma && !U.recoveryDismissed ? `<section class="p3-rec" role="status">
     <div class="p3-rec-ic">${ic('warn', 16, 'var(--warn)')}</div>
     <div style="flex:1;min-width:200px">
       <div style="font-weight:600;font-size:13.5px;color:var(--t1)">Son oturum beklenmedik kapandı</div>
-      <div class="cap" style="margin-top:2px;color:var(--t2)">${esc(kurtarma.name || S.project.name)} için 3 dk önceki otomatik yedek kopyası hazır.</div>
+      <div class="cap" style="margin-top:2px;color:var(--t2)">${esc(kurtarma.name || S.project.name)} için ${esc(kurtarmaAlinan)} otomatik yedek hazır.</div>
     </div>
     <div class="p3-rec-act">
-      <button class="b sec" data-a="p3RecOpen">3 dk önceki kopyayı aç</button>
+      <button class="b sec" data-a="p3RecOpen">Yedeği aç</button>
       <button class="b sec" data-a="p3RecIgnore">Yok say</button>
     </div>
   </section>` : '';

@@ -170,6 +170,9 @@
   .pg-oyuncu .p3-ui-left{width:auto;flex:none}
   .pg-oyuncu .p3-ui-right{width:auto;flex:none;max-height:42%;overflow:auto}
   .pg-oyuncu .p3-ui-stagewrap{min-height:150px;padding:10px}
+  /* C-Phone-18: ekran seçici şeridi kaydırılabilirliğini fade ile belli et; önizleme hızlı menüsü panel satırıyla çakışmaz */
+  .pg-oyuncu .pg-sol-liste{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
+  .pg-oyuncu .p3-ui-qmenu{top:6px;bottom:auto;right:6px}
 }
 @container (max-width:359px){
   .pg-oyuncu .p3-ui-mid .canvtop .crumb .cap{display:none}

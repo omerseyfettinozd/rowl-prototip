@@ -1214,7 +1214,8 @@
         if (rectEkrandaMi(r2)) { tr = r2; bulundu = true; }
       }
     }
-    var yok = !ozelKorner && !bulundu;
+    /* C-Ders-03: hedefsiz adımda (hAd yok) "yeri görünmüyor" uyarısı çıkmaz; uyarı yalnız hedefi olup bulunamayan adım içindir */
+    var yok = !!hAd && !ozelKorner && !bulundu;
     if (yok !== yokGoster) { yokGoster = yok; el.yok.hidden = !yok; }
     if (!bulundu && !ozelKorner) dispRect = null;
 

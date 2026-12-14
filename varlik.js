@@ -122,6 +122,7 @@ function aFiles(files) {
     log(msg, 'err'); toast(msg);
     if (!fs.length) return;
   }
+  if (!fs.length) return; /* B-04: boş dosya seçimi sessizce çıkılır */
   const before = snap(); let last;
   const donustur = (() => { const cb = document.getElementById('aDonustur'); return cb ? !!cb.checked : !!U.aDonustur; })();
   fs.forEach(({ f, img }) => {

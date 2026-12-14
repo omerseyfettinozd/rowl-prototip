@@ -687,7 +687,7 @@ function inspector() {
   }
   const s = scene();
   return `<div class="insp" data-tur="denetci"><div><h3>${esc(s.title)}</h3><div class="cap" style="margin-top:2px">${esc(S.chapters.find(c => c.scenes.includes(U.scene))?.name || '')} bölümünde, ${s.blocks.length} blok</div></div>
-    <div><span class="lab">Arka plan</span><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px" data-tur="arka-plan-sec">${['cliff', 'town', 'hills'].map(k => `<button data-a="setBg" data-k="${k}" style="position:relative;aspect-ratio:16/10;border-radius:6px;overflow:hidden;${s.bg === k ? 'outline:1.5px solid var(--acc);outline-offset:1px' : 'outline:1px solid var(--line);outline-offset:-1px'}">${ART.scene(k)}</button>`).join('')}</div></div>
+    <div><span class="lab">Arka plan</span><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px" data-tur="arka-plan-sec">${[['cliff', 'Fener, gece'], ['town', 'Kasaba, akşam'], ['hills', 'Vadi, sis']].map(([k, ad]) => `<div style="min-width:0"><button data-a="setBg" data-k="${k}" style="position:relative;width:100%;aspect-ratio:16/10;border-radius:6px;overflow:hidden;${s.bg === k ? 'outline:1.5px solid var(--acc);outline-offset:1px' : 'outline:1px solid var(--line);outline-offset:-1px'}">${ART.scene(k)}</button><span class="cap" style="display:block;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(ad)}</span></div>`).join('')}</div></div>
     <label><span class="lab">Müzik</span><select class="field"><option>${esc(s.music || 'Önceki sahneden devam')}</option><option>Sessizlik</option></select></label>
     ${typeof sceneCompsBlock === 'function' ? sceneCompsBlock() : ''}
     ${hookHtml('sahneDenetci', U.scene)}

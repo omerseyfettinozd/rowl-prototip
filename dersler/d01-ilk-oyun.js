@@ -12,6 +12,17 @@
     return out;
   };
   var pg = function (id) { try { return !!(window.DOCK && window.DOCK.panelGorunur && window.DOCK.panelGorunur(id)); } catch (e) { return false; } };
+  /* C-Ders-02: telefonda motor hedefi görünür alana kaydırınca bu adımın görünürlük-temelli
+     bitti koşulu kendiliğinden sağlanıyordu. Telefonda yalnız kullanıcı bir jest (dokunma,
+     tekerlek, kaydırma dokunuşu, tuş) yaptıktan sonra tamamlanmış sayılır; motorun kendi
+     kaydırması jest değildir. Masaüstü davranışı aynı. */
+  var ornekEtkilesim = false;
+  var ornekEtkilesimDinle = function () { ornekEtkilesim = true; };
+  var ornekEtkilesimKur = function () {
+    if (ornekEtkilesimKur.kuruldu) return; ornekEtkilesimKur.kuruldu = true;
+    ['pointerdown', 'wheel', 'touchmove', 'keydown'].forEach(function (ad) { document.addEventListener(ad, ornekEtkilesimDinle, true); });
+  };
+  var ornekHazirla = function () { ornekEtkilesim = false; ornekEtkilesimKur(); projeleriAc(); };
   var alBas = {};
   var alTaban = function (ad, deger) { if (!Object.prototype.hasOwnProperty.call(alBas, ad)) alBas[ad] = deger; return alBas[ad]; };
   var sablon0 = null;
@@ -123,7 +134,7 @@
     },
     ogrenilenler: ['Proje şablonları ve örnekler', 'Sahne ve anlatım', 'Karakter ve konuşma', 'Seçim ve dallanma', 'Akış ve Sahne kipleri', 'Oynayarak deneme'],
     adimlar: [
-      { id: 'ornekler-bak', bolum: 'Proje', kim: 'ayaz', poz: 'anlat', tur: 'eylem', metin: 'Projeler sayfasında hazır Örnekler de var: Fener Kulesi gibi çalışan hikâyeler tek tıkla açılır. Örnekler bölümüne bak; kendi projen açık kalacak.', gorev: 'Örnekler bölümünü görüntüle', hedef: function () { try { return (isTelefon && isTelefon()) ? 'ornekler' : 'ornekler-girisi'; } catch (e) { return 'ornekler'; } }, ipucu: { kim: 'duman', metin: 'Bir örneği açmak projeni değiştirir; o yüzden şimdi yalnız bakıyoruz.' }, hazirla: projeleriAc, bitti: function () { try { var h = document.querySelector('[data-tur="ornek-fener"]'); if (!h) return false; var r = h.getBoundingClientRect(); return r.bottom > 0 && r.top < window.innerHeight; } catch (e) { return false; } } },
+      { id: 'ornekler-bak', bolum: 'Proje', kim: 'ayaz', poz: 'anlat', tur: 'eylem', metin: 'Projeler sayfasında hazır Örnekler de var: Fener Kulesi gibi çalışan hikâyeler tek tıkla açılır. Örnekler bölümüne bak; kendi projen açık kalacak.', gorev: 'Örnekler bölümünü görüntüle', hedef: function () { try { return (isTelefon && isTelefon()) ? 'ornekler' : 'ornekler-girisi'; } catch (e) { return 'ornekler'; } }, ipucu: { kim: 'duman', metin: 'Bir örneği açmak projeni değiştirir; o yüzden şimdi yalnız bakıyoruz.' }, hazirla: ornekHazirla, bitti: function () { try { if (isTelefon && isTelefon() && !ornekEtkilesim) return false; var h = document.querySelector('[data-tur="ornek-fener"]'); if (!h) return false; var r = h.getBoundingClientRect(); return r.bottom > 0 && r.top < window.innerHeight; } catch (e) { return false; } } },
       { id: 'yeni-proje-sablon', bolum: 'Proje', kim: 'duman', poz: 'goster', tur: 'eylem', metin: 'Yeni proje açarken bir şablon seçersin: Boş, Görsel roman, Sesli kitap ya da Seçimli hikâye. Bir şablon kartına dokun; sonra Vazgeç ile çıkacağız, projen aynı kalacak.', gorev: 'Bir şablon seç', hedef: 'css:[data-np-tpl="bos"]', ipucu: { kim: 'duman', metin: 'Vazgeç pencereyi kapatır, projen silinmez.' }, hazirla: sablonHazirla, bitti: function () { try { var d = document.querySelector('.p3-np-dlg'); if (!d) return false; var s = d.querySelector('[data-np-tpl].on'); return !!(s && sablon0 !== null && s.getAttribute('data-np-tpl') !== sablon0); } catch (e) { return false; } } },
       { id: 'kipler', bolum: 'Yaz', kim: 'ayaz', poz: 'anlat', hedef: 'kipler', tur: 'bilgi', metin: "Burası editör. Üç çalışma kipin var: Yaz'da metni yazarsın, Akış'ta dalları görürsün, Sahne'de ekranı düzenlersin. Soldaki liste sahnelerin; oyunun her bölümü bir sahne.", telefonMetin: 'Kendi oyununu yazdığın yerdesin. Sahnelerin bu panelde; oyunun her bölümü bir sahne.', hazirla: kiplerHazirla },
       { id: 'sahne-adi', bolum: 'Yaz', kim: 'ayaz', poz: 'goster', hedef: 'sahne-adi', tur: 'eylem', metin: 'Önce sahnene bir ad ver. Başlığa tıkla ve yaz.', gorev: 'Sahnenin adını değiştir (ör. Terk edilmiş istasyon)', gosterim: { eylem: 'yaz', metin: 'Terk edilmiş istasyon' }, bitti: function () { var s = bs(); return !!(s && s.title && s.title.trim() && s.title !== 'Başlangıç'); } },

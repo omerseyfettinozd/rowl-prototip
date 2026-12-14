@@ -687,6 +687,13 @@
     if (!Array.isArray(S.esyalar)) S.esyalar = [];
     if (!Array.isArray(S.haritalar)) S.haritalar = [];
     S.haritalar.forEach(h => { if (!Array.isArray(h.pins)) h.pins = []; h.pins.forEach(p => { if (p.x === undefined) p.x = 50; if (p.y === undefined) p.y = 50; }); });
+    /* eski tikla anahtarlari: hedef->to, esya->item (yeni alan bossa tasi, eskileri sil) */
+    Object.values(S.scenes || {}).forEach(sc => ((sc && sc.objs) || []).forEach(o => ((o && o.comps) || []).forEach(c => {
+      if (!c || c.t !== 'tikla') return;
+      if ((c.to === undefined || c.to === null || c.to === '') && c.hedef != null) c.to = c.hedef;
+      if ((c.item === undefined || c.item === null || c.item === '') && c.esya != null) c.item = c.esya;
+      delete c.hedef; delete c.esya;
+    })));
   });
   function ornekVerisi(S) {
     try {
