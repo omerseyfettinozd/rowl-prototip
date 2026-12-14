@@ -437,9 +437,9 @@ V.projeler = app => {
   const turKartKapali = (() => { try { return localStorage.getItem('rowl-tur-kart-kapali') === '1'; } catch (e) { return false; } })();
   const turBilgi = (() => {
     const katalog = [['d01-ilk-oyun', 'İlk hikâyeli oyunun'], ['d02-karakter', 'Karakterler ve ifadeler'], ['d03-secim', 'Seçimler ve dallanma'], ['d04-degisken', 'Değişkenler ve koşullar'], ['d05-sahne', 'Sahne kipi: nesneler ve yerleşim'], ['d06-ses', 'Ses ve müzik'], ['d07-varlik', 'Varlıklar'], ['d08-animasyon', 'Animasyon'], ['d09-oyuncu-arayuzu', 'Oyuncu arayüzü'], ['d10-kayit-galeri', 'Kayıt, galeri ve başarımlar'], ['d11-betik', 'Betik'], ['d12-ceviri', 'Çeviri'], ['d13-paneller', 'Panelleri düzenle'], ['d14-yayimla', 'Yayımla']];
-    let tamam = {};
+    let tamam = {}, o = null;
     try {
-      const o = window.TUR?.ozet?.();
+      o = window.TUR?.ozet?.();
       if (o) tamam = o.tamam || {};
       else {
         const kayit = JSON.parse(localStorage.getItem('rowl-dersler') || 'null');
@@ -450,18 +450,20 @@ V.projeler = app => {
         }
       }
     } catch (e) { }
-    const tamamSayi = katalog.filter(([id]) => !!tamam[id]).length;
-    const siradaki = katalog.find(([id]) => !tamam[id]) || null;
+    // Tutorial catalog lives in tur.js; the local list is only a fallback.
+    const toplam = o?.toplam || katalog.length;
+    const tamamSayi = o ? o.tamamSayi : katalog.filter(([id]) => !!tamam[id]).length;
+    const siradaki = o ? (o.siradaki ? [o.siradaki.id, o.siradaki.baslik] : null) : (katalog.find(([id]) => !tamam[id]) || null);
     let birincilMetin = 'İlk hikâyeli oyununu yap', birincilDers = 'd01-ilk-oyun';
     if (tamam['d01-ilk-oyun'] && siradaki) { birincilMetin = 'Sıradaki ders: ' + siradaki[1]; birincilDers = siradaki[0]; }
     else if (tamam['d01-ilk-oyun'] && !siradaki) { birincilMetin = 'İlk hikâyeli oyununu yap'; birincilDers = 'd01-ilk-oyun'; }
-    return { tamamSayi, birincilMetin, birincilDers };
+    return { tamamSayi, toplam, birincilMetin, birincilDers };
   })();
   const turHtml = !turKartKapali ? `<section class="p3-tur-card" data-tur="ogretici-kart">
     <div class="p3-tur-maskot">${window.MASKOT ? MASKOT.svg('ayaz', 'selam', 44) + MASKOT.svg('duman', 'selam', 44) : ''}</div>
     <div style="flex:1 1 180px;min-width:min(180px,100%)">
       <div style="font-size:14px;font-weight:600;line-height:19px">Rowl'u adım adım öğren</div>
-      <div style="margin-top:2px;font-size:12px;line-height:17px;color:var(--t2)">${turBilgi.tamamSayi}/14 ders</div>
+      <div style="margin-top:2px;font-size:12px;line-height:17px;color:var(--t2)">${turBilgi.tamamSayi}/${turBilgi.toplam} ders</div>
     </div>
     <button class="b pri" data-a="turBaslat" data-ders="${esc(turBilgi.birincilDers)}">${esc(turBilgi.birincilMetin)}</button>
     <button class="b sec" data-a="turMerkez">Tüm dersler</button>
