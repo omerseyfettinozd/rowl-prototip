@@ -622,7 +622,7 @@ function oynaGovde(panel) {
   return {
     dev, devBtn, playHtml,
     sag: `<div class="right${panel ? ' pg-sag' : ''}"><section class="isl" id="oyside" style="flex:1;min-height:0;display:flex;flex-direction:column"></section></div>`,
-    bar: `<div class="pg-oyna-bar">${devBtn}<button class="ib" data-a="oyRotate" data-tip="Döndür (${OY.devRot === 'yatay' ? 'Dikey' : 'Yatay'})" aria-label="Döndür">${ic('rotate', 15)}</button><span class="pg-sec" style="display:inline-flex;gap:6px"><button class="b sec" data-a="oyTitle">${ic('flag', 13)}<span class="hide-sm">Başlık ekranı</span></button><button class="b sec" data-a="oyRestart">${ic('rewind', 13)}<span class="hide-sm">Baştan oyna</span></button></span><span style="flex:1"></span><button class="b sec" data-a="oyPanelKapat">${ic('close', 13)}<span>Kapat</span></button></div>`,
+    bar: `<div class="pg-oyna-bar">${devBtn}<button class="ib" data-a="oyRotate" data-tip="Döndür (${OY.devRot === 'yatay' ? 'Dikey' : 'Yatay'})" aria-label="Döndür">${ic('rotate', 15)}</button><span class="pg-sec" style="display:inline-flex;gap:6px"><button class="b sec" data-a="oyTitle" data-tur="oyna-baslik-ekrani">${ic('flag', 13)}<span class="hide-sm">Başlık ekranı</span></button><button class="b sec" data-a="oyRestart">${ic('rewind', 13)}<span class="hide-sm">Baştan oyna</span></button></span><span style="flex:1"></span><button class="b sec" data-a="oyPanelKapat">${ic('close', 13)}<span>Kapat</span></button></div>`,
   };
 }
 SAYFA.oyna = {

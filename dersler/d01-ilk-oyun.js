@@ -12,47 +12,19 @@
     return out;
   };
   var pg = function (id) { try { return !!(window.DOCK && window.DOCK.panelGorunur && window.DOCK.panelGorunur(id)); } catch (e) { return false; } };
-  /* C-Ders-02: telefonda motor hedefi görünür alana kaydırınca bu adımın görünürlük-temelli
-     bitti koşulu kendiliğinden sağlanıyordu. Telefonda yalnız kullanıcı bir jest (dokunma,
-     tekerlek, kaydırma dokunuşu, tuş) yaptıktan sonra tamamlanmış sayılır; motorun kendi
-     kaydırması jest değildir. Masaüstü davranışı aynı. */
-  var ornekEtkilesim = false;
-  var ornekEtkilesimDinle = function () { ornekEtkilesim = true; };
-  var ornekEtkilesimKur = function () {
-    if (ornekEtkilesimKur.kuruldu) return; ornekEtkilesimKur.kuruldu = true;
-    ['pointerdown', 'wheel', 'touchmove', 'keydown'].forEach(function (ad) { document.addEventListener(ad, ornekEtkilesimDinle, true); });
+  /* Pencere açma adımı hedefi: Pencereler menüsü açıksa menüdeki panel satırı, değilse
+     telefondaki boş durum düğmesi, o da yoksa üst çubuktaki Pencereler düğmesi. */
+  var pencereHedef = function (pid) {
+    return function () {
+      try {
+        if (document.querySelector('#menu [data-dk-toggle="' + pid + '"]')) return 'css:#menu [data-dk-toggle="' + pid + '"]';
+        if (isTelefon && isTelefon() && hedefBul && hedefBul('pencere-ac-bos')) return 'pencere-ac-bos';
+        return 'pencereler';
+      } catch (e) { return 'pencereler'; }
+    };
   };
-  var ornekHazirla = function () { ornekEtkilesim = false; ornekEtkilesimKur(); projeleriAc(); };
   var alBas = {};
   var alTaban = function (ad, deger) { if (!Object.prototype.hasOwnProperty.call(alBas, ad)) alBas[ad] = deger; return alBas[ad]; };
-  var sablon0 = null;
-  var projeleriAc = function () { try { if (typeof go === 'function') go('projeler'); else goGuvenli('projeler'); } catch (e) { } };
-  var sablonHazirla = function () {
-    projeleriAc();
-    try {
-      var b = document.querySelector('button[data-a="openNewProj"]');
-      if (b) b.click();
-      var secili = document.querySelector('.p3-np-dlg [data-np-tpl].on');
-      sablon0 = secili ? secili.getAttribute('data-np-tpl') : '';
-    } catch (e) { }
-  };
-  var kiplerHazirla = function () {
-    try { var d = document.querySelector('.p3-np-dlg'); if (d) { var v = d.querySelector('[data-x="0"]'); if (v) v.click(); } } catch (e) { }
-    goGuvenli('yaz');
-  };
-  var satiriSec = function () {
-    try {
-      var s = bs();
-      if (s && typeof U !== 'undefined') {
-        var l = null;
-        (s.blocks || []).forEach(function (b) { if (!l && (b.t === 'line' || b.t === 'narr') && b.text && String(b.text).trim()) l = b; });
-        if (l) { U.scene = S.start; U.sel = { k: 'block', id: l.id }; }
-      }
-    } catch (e) { }
-    goGuvenli('yaz');
-    try { if (panelAc) panelAc('denetci'); } catch (e) { }
-    try { if (typeof render === 'function') render(); } catch (e) { }
-  };
   var secimBlogu = function () {
     try {
       var ids = sahneSirasi(), sira = [], i;
@@ -76,8 +48,9 @@
     sure: 10,
     proje: 'bos',
     projeAd: 'İlk oyunum',
+    bosArayuz: true,
     kapsam: ['ED-02', 'ED-42', 'VP-20', 'OY-05', 'OY-08', 'OY-43', 'OY-44', 'HK-01', 'ED-07', 'ED-25', 'OY-01', 'OY-37', 'ED-43', 'ED-22'],
-    yardim: { sahneler: 'kipler', denetci: 'satir-otomatik', sorunlar: 'sorunlar', karakter: 'karakter-ad', 'onizleme-oyun': 'oyna' },
+    yardim: { sahneler: 'pencere-sahneler', denetci: 'pencere-denetci', sorunlar: 'sorunlar', karakter: 'karakter-ad', 'onizleme-oyun': 'oyna' },
     alistirma: {
       baslik: 'Kendin dene',
       metin: 'Hikâyeni yardımsız büyüt: ikinci sahneye yaz, seçimini dallandır.',
@@ -132,19 +105,19 @@
       metin: 'Sahne yazdın, karakter konuşturdun, dallanan bir seçim kurdun ve oyununu oynadın.',
       ipucu: 'Bir sonraki adım: değişkenlerle seçimlerin sonucunu hatırlat.'
     },
-    ogrenilenler: ['Proje şablonları ve örnekler', 'Sahne ve anlatım', 'Karakter ve konuşma', 'Seçim ve dallanma', 'Akış ve Sahne kipleri', 'Oynayarak deneme'],
+    ogrenilenler: ['Pencereleri açmak ve ne işe yaradıkları', 'Sahne ve anlatım', 'Karakter ve konuşma', 'Seçim ve dallanma', 'Akış ve Sahne kipleri', 'Oynayarak deneme'],
     adimlar: [
-      { id: 'ornekler-bak', bolum: 'Proje', kim: 'ayaz', poz: 'anlat', tur: 'eylem', metin: 'Projeler sayfasında hazır Örnekler de var: Fener Kulesi gibi çalışan hikâyeler tek tıkla açılır. Örnekler bölümüne bak; kendi projen açık kalacak.', gorev: 'Örnekler bölümünü görüntüle', hedef: function () { try { return (isTelefon && isTelefon()) ? 'ornekler' : 'ornekler-girisi'; } catch (e) { return 'ornekler'; } }, ipucu: { kim: 'duman', metin: 'Bir örneği açmak projeni değiştirir; o yüzden şimdi yalnız bakıyoruz.' }, hazirla: ornekHazirla, bitti: function () { try { if (isTelefon && isTelefon() && !ornekEtkilesim) return false; var h = document.querySelector('[data-tur="ornek-fener"]'); if (!h) return false; var r = h.getBoundingClientRect(); return r.bottom > 0 && r.top < window.innerHeight; } catch (e) { return false; } } },
-      { id: 'yeni-proje-sablon', bolum: 'Proje', kim: 'duman', poz: 'goster', tur: 'eylem', metin: 'Yeni proje açarken bir şablon seçersin: Boş, Görsel roman, Sesli kitap ya da Seçimli hikâye. Bir şablon kartına dokun; sonra Vazgeç ile çıkacağız, projen aynı kalacak.', gorev: 'Bir şablon seç', hedef: 'css:[data-np-tpl="bos"]', ipucu: { kim: 'duman', metin: 'Vazgeç pencereyi kapatır, projen silinmez.' }, hazirla: sablonHazirla, bitti: function () { try { var d = document.querySelector('.p3-np-dlg'); if (!d) return false; var s = d.querySelector('[data-np-tpl].on'); return !!(s && sablon0 !== null && s.getAttribute('data-np-tpl') !== sablon0); } catch (e) { return false; } } },
-      { id: 'kipler', bolum: 'Yaz', kim: 'ayaz', poz: 'anlat', hedef: 'kipler', tur: 'bilgi', metin: "Burası editör. Üç çalışma kipin var: Yaz'da metni yazarsın, Akış'ta dalları görürsün, Sahne'de ekranı düzenlersin. Soldaki liste sahnelerin; oyunun her bölümü bir sahne.", telefonMetin: 'Kendi oyununu yazdığın yerdesin. Sahnelerin bu panelde; oyunun her bölümü bir sahne.', hazirla: kiplerHazirla },
+      { id: 'bos-masa', bolum: 'Pencereler', kim: 'ayaz', poz: 'selam', hedef: null, tur: 'bilgi', metin: "Burası çalışma masan; şimdilik bomboş. Rowl'da her iş bir pencerede yapılır. Oyunu kurarken gereken pencereleri tek tek açacağız; böylece hangisi ne işe yarıyor göreceksin." },
+      { id: 'pencere-yaz', bolum: 'Pencereler', kim: 'ayaz', poz: 'goster', hedef: pencereHedef('yaz'), tur: 'eylem', metin: "Önce hikâyeni yazacağın pencereyi açalım. Pencereler menüsünü aç ve Yaz'ı seç. Yaz penceresi oyuncunun okuyacağı metnin yazıldığı yerdir.", gorev: 'Yaz penceresini aç', bitti: function () { return pg('yaz'); } },
       { id: 'sahne-adi', bolum: 'Yaz', kim: 'ayaz', poz: 'goster', hedef: 'sahne-adi', tur: 'eylem', metin: 'Önce sahnene bir ad ver. Başlığa tıkla ve yaz.', gorev: 'Sahnenin adını değiştir (ör. Terk edilmiş istasyon)', gosterim: { eylem: 'yaz', metin: 'Terk edilmiş istasyon' }, bitti: function () { var s = bs(); return !!(s && s.title && s.title.trim() && s.title !== 'Başlangıç'); } },
       { id: 'yeni-blok-narr', bolum: 'Yaz', kim: 'ayaz', poz: 'anlat', hedef: 'yeni-blok', tur: 'eylem', metin: 'Şimdi ilk satırını yaz. Anlatım, oyuncunun okuyacağı betimlemedir.', gorev: "Bir anlatım satırı yaz ve Enter'a bas", gosterim: { eylem: 'yaz', metin: 'İstasyon sessizdi.' }, ipucu: { kim: 'duman', metin: 'Satıra / yazarsan ekleyebileceğin her şeyi görürsün.' }, bitti: function () { var s = bs(); return !!(s && s.blocks && s.blocks.some(function (b) { return b.t === 'narr' && b.text && b.text.trim(); })); } },
+      { id: 'pencere-sahneler', bolum: 'Pencereler', kim: 'ayaz', poz: 'goster', hedef: pencereHedef('sahneler'), tur: 'eylem', metin: 'Oyunun her bölümü bir sahnedir. Sahneler penceresi tüm sahnelerini listeler. Onu da aç.', gorev: 'Sahneler penceresini aç', bitti: function () { return pg('sahneler'); } },
+      { id: 'pencere-denetci', bolum: 'Pencereler', kim: 'ayaz', poz: 'goster', hedef: pencereHedef('denetci'), tur: 'eylem', metin: 'Denetçi, seçtiğin şeyin ayarlarını gösterir: sahnenin arka planı, satırın süresi gibi. Denetçi\'yi aç.', gorev: 'Denetçi penceresini aç', bitti: function () { return pg('denetci'); } },
       { id: 'arka-plan', bolum: 'Yaz', kim: 'ayaz', poz: 'goster', hedef: function () { try { return (typeof U !== 'undefined' && U.sel && U.sel.k === 'scene') ? 'arka-plan-sec' : 'arka-plan'; } catch (e) { return 'arka-plan'; } }, yer: 'sag', tur: 'eylem', metin: "Oyuncu nerede? Arka plan çipine dokun, sonra Denetçi'den bir görsel seç.", gorev: 'Bir arka plan seç', bitti: function () { var s = bs(); return !!(s && s.bg); } },
-      { id: 'karakterler', bolum: 'Yaz', kim: 'duman', poz: 'selam', hedef: function () { try { return pg('karakter') ? 'karakter-yeni' : 'karakterler'; } catch (e) { return 'karakterler'; } }, tur: 'eylem', metin: "Hikâyede biri konuşmalı. Karakterler'e gir ve yeni bir karakter oluştur.", gorev: 'Yeni bir karakter oluştur', bitti: function () { try { return typeof S !== 'undefined' && !!S.characters && Object.keys(S.characters).length > 0; } catch (e) { return false; } } },
+      { id: 'karakterler', bolum: 'Yaz', kim: 'duman', poz: 'selam', hedef: function () { try { return pg('karakter') ? 'karakter-yeni' : 'karakterler'; } catch (e) { return 'karakterler'; } }, tur: 'eylem', metin: "Hikâyede biri konuşmalı. Karakterler'e gir ve yeni bir karakter oluştur. Karakterler penceresi oyunundaki kişileri tutar.", gorev: 'Yeni bir karakter oluştur', bitti: function () { try { return typeof S !== 'undefined' && !!S.characters && Object.keys(S.characters).length > 0; } catch (e) { return false; } } },
       { id: 'karakter-ad', bolum: 'Yaz', kim: 'duman', poz: 'goster', hedef: 'karakter-ad', tur: 'eylem', metin: 'Ona bir ad ver. Oyuncu bu adı konuşma kutusunda görecek.', gorev: 'Karakterin adını değiştir', gosterim: { eylem: 'yaz', metin: 'Kaplan' }, bitti: function () { try { if (typeof S === 'undefined' || !S.characters) return false; var ids = Object.keys(S.characters); if (!ids.length) return false; var ilk = S.characters[ids[0]], ad = ilk && ilk.name ? String(ilk.name).trim() : ''; return !!ad && ad !== 'Yeni karakter'; } catch (e) { return false; } } },
       { id: 'yeni-blok-line', bolum: 'Yaz', kim: 'ayaz', poz: 'goster', hedef: 'yeni-blok', tur: 'eylem', metin: 'Karakterini konuştur. Yeni satırda konuşanı seç ve repliğini yaz.', gorev: 'Bir konuşma satırı yaz', gosterim: { eylem: 'yaz', metin: 'Fener söndü mü?' }, ipucu: function () { try { return pg('karakter') ? { kim: 'duman', metin: "Üstteki Yaz'a dokunup geri dön." } : null; } catch (e) { return null; } }, hazirla: function () { goGuvenli('yaz'); }, bitti: function () { var s = bs(); return !!(s && s.blocks && s.blocks.some(function (b) { return b.t === 'line' && b.text && b.text.trim(); })); } },
-      { id: 'satir-otomatik', bolum: 'Yaz', kim: 'ayaz', poz: 'anlat', hedef: 'satir-otomatik', yer: 'sag', tur: 'eylem', metin: "Satırların kendiliğinden ilerlemesini de ayarlayabilirsin. Denetçi'deki Oynatım bölümüne bu satır için bir saniye yaz; oyuncu tıklamadan sıradaki satıra geçilir.", telefonMetin: "Satırların kendiliğinden ilerlemesini de ayarlayabilirsin. Denetçi'deki Oynatım bölümüne bir saniye yaz.", gorev: 'Bu satıra otomatik ilerleme süresi yaz (ör. 1.2)', gosterim: { eylem: 'yaz', metin: '1.2' }, ipucu: { kim: 'duman', metin: 'Süre boş kalırsa satır tıklamayı bekler; seçim varsa oyun yine de durur. Sağdaki Önizleme kartı da satırını canlı gösterir.' }, hazirla: satiriSec, bitti: function () { var s = bs(); return !!(s && s.blocks && s.blocks.some(function (b) { return (b.t === 'line' || b.t === 'narr') && typeof b.auto === 'number' && b.auto > 0; })); } },
-      { id: 'yeni-blok-choice', bolum: 'Dallan', kim: 'duman', poz: 'goster', hedef: function () { var s = bs(), secimVar = !!(s && s.blocks && s.blocks.some(function (b) { return b.t === 'choice'; })); if (secimVar) return 'secim-blok'; if (isTelefon() && hedefBul('secim-ekle')) return 'secim-ekle'; return 'yeni-blok'; }, yer: 'sag', tur: 'eylem', metin: 'Oyuncuya söz hakkı verelim. Bir seçim ekle ve iki seçenek yaz.', gorev: function () { var s = bs(), secimVar = !!(s && s.blocks && s.blocks.some(function (b) { return b.t === 'choice'; })); return secimVar ? 'İki seçeneğe de bir metin yaz' : 'Bir seçim ekle ve iki seçenek yaz'; }, ipucu: function () { var s = bs(), secimVar = !!(s && s.blocks && s.blocks.some(function (b) { return b.t === 'choice'; })); if (secimVar) return null; if (isTelefon()) return null; return { kim: 'duman', metin: "Satıra / yaz ve Seçim'i seç." }; }, hazirla: function () {
+      { id: 'yeni-blok-choice', bolum: 'Dallan', kim: 'duman', poz: 'goster', hedef: function () { var s = bs(), secimVar = false, secimB = null; if (s && s.blocks) s.blocks.forEach(function (b) { if (!secimB && b.t === 'choice') { secimVar = true; secimB = b; } }); if (secimVar) { try { var blokEl = document.querySelector('[data-tur="secim-blok"]'); if (blokEl) { var txler = blokEl.querySelectorAll('.tx[data-keep^="o"]'); if (txler.length) { for (var ti = 0; ti < txler.length; ti++) { var tx = txler[ti]; if (tx.dataset && tx.dataset.keep && !(tx.textContent || '').trim()) return 'css:[data-tur="secim-blok"] .tx[data-keep="' + tx.dataset.keep + '"]'; } return 'secim-blok'; } } if (secimB && Array.isArray(secimB.options)) { for (var oi = 0; oi < secimB.options.length; oi++) { if (!(secimB.options[oi].text || '').trim()) return 'css:.tx[data-keep="o' + secimB.id + '_' + oi + '"]'; } } } catch (e) { } return 'secim-blok'; } if (isTelefon() && hedefBul('secim-ekle')) return 'secim-ekle'; return 'yeni-blok'; }, yer: 'sag', tur: 'eylem', metin: 'Oyuncuya söz hakkı verelim. Bir seçim ekle ve iki seçenek yaz.', gorev: function () { var s = bs(), secimVar = !!(s && s.blocks && s.blocks.some(function (b) { return b.t === 'choice'; })); return secimVar ? 'İki seçeneğe de bir metin yaz' : 'Bir seçim ekle ve iki seçenek yaz'; }, ipucu: function () { var s = bs(), secimVar = !!(s && s.blocks && s.blocks.some(function (b) { return b.t === 'choice'; })); if (secimVar) return null; if (isTelefon()) return null; return { kim: 'duman', metin: "Satıra / yaz ve Seçim'i seç." }; }, hazirla: function () {
         var s = bs(), secimVar = !!(s && s.blocks && s.blocks.some(function (b) { return b.t === 'choice'; }));
         if (!isTelefon() || secimVar) { goGuvenli('yaz'); return; }
         try {
@@ -156,6 +129,7 @@
         } catch (e) { }
       }, bitti: function () { var s = bs(); return !!(s && s.blocks && s.blocks.some(function (b) { return b.t === 'choice' && (b.options || []).filter(function (o) { return o.text && o.text.trim(); }).length >= 2; })); } },
       { id: 'yeni-sahne', bolum: 'Dallan', kim: 'ayaz', poz: 'goster', hedef: 'yeni-sahne', tur: 'eylem', metin: 'Her seçenek bir yere gitmeli. Yeni bir sahne oluştur.', gorev: 'Yeni bir sahne oluştur', ipucu: { kim: 'duman', metin: "Ekranın altında 'Yeni sahne eklendi' bildirimi görürsün." }, hazirla: panelHazirla('sahneler'), bitti: function () { try { return typeof S !== 'undefined' && !!S.scenes && Object.keys(S.scenes).length >= 2; } catch (e) { return false; } } },
+      { id: 'pencere-sorunlar', bolum: 'Pencereler', kim: 'ayaz', poz: 'goster', hedef: pencereHedef('sorunlar'), tur: 'eylem', metin: 'Sorunlar penceresi oyununda eksik kalan yerleri listeler. Onu aç.', gorev: 'Sorunlar penceresini aç', bitti: function () { return pg('sorunlar'); } },
       { id: 'sorunlar', bolum: 'Dallan', kim: 'duman', poz: 'dusun', hedef: 'sorunlar', tur: 'bilgi', metin: 'Alttaki uyarıya bak: yeni sahnene giden bir yol yok. Hadi düzeltelim.', telefonMetin: 'Sorunlar sekmesine bak: yeni sahnene giden bir yol yok. Hadi düzeltelim.' },
       { id: 'secenek-hedef', bolum: 'Dallan', kim: 'ayaz', poz: 'goster', hedef: 'secenek-hedef', yer: 'sag', tur: 'eylem', metin: 'Seçeneklerden birinin hedefine tıkla ve yeni sahneyi seç.', gorev: 'Bir seçeneğin hedefini yeni sahneye ayarla', hazirla: function () {
         goGuvenli('yaz');
@@ -176,10 +150,12 @@
           }));
         } catch (e) { return false; }
       } },
+      { id: 'pencere-onizleme', bolum: 'Pencereler', kim: 'ayaz', poz: 'goster', hedef: pencereHedef('onizleme'), tur: 'eylem', metin: 'Önizleme penceresi seçtiğin satırı oyuncunun göreceği gibi gösterir. Onu da aç.', gorev: 'Önizleme penceresini aç', bitti: function () { return pg('onizleme'); } },
       { id: 'kip-akis', bolum: 'Gör', kim: 'duman', poz: 'goster', hedef: 'kip-akis', tur: 'eylem', metin: "Hikâyeni kuşbakışı görmek ister misin? Akış'a geç. Her kutu bir sahne, oklar oyuncunun gidebileceği yollar; kutuları sürükleyerek yerleştirebilirsin. Ok gelmeyen sahneye oyuncu hiç varamaz.", gorev: 'Akış kipine geç', bitti: function () { return pg('akis'); } },
       { id: 'kip-sahne', bolum: 'Gör', kim: 'duman', poz: 'goster', hedef: 'kip-sahne', tur: 'eylem', metin: "Sahne kipinde oyuncunun ekranda ne göreceğini düzenlersin. Arka plan ve konuşma kutusu burada; karakter resimlerin de görünür.", gorev: 'Sahne kipine geç', bitti: function () { return pg('sahne'); } },
       { id: 'oyna', bolum: 'Oyna', kim: 'ayaz', poz: 'goster', hedef: 'oyna', tur: 'eylem', metin: "Sıra en güzel kısımda. Oyna penceresi açılır; satırlar diyalog kutusunda görünür. Oyna'ya bas ve oyununu dene.", gorev: "Oyna'ya bas", bitti: function () { try { return (typeof panelGorunur === 'function' && panelGorunur('oyna')) || (typeof U !== 'undefined' && (U.view === 'onizleme' || (U.view === 'sahne' && !!U.stagePlay))); } catch (e) { return false; } } },
-      { id: 'oyun-secimi', bolum: 'Oyna', kim: 'duman', poz: 'dusun', hedef: null, tur: 'eylem', metin: 'Seçimini yap ve hikâyenin seni nereye götürdüğünü gör.', gorev: 'Bir seçim yap', ipucu: { kim: 'duman', metin: 'Fareyle tıklayabilir ya da 1-9 tuşlarıyla seçim yapabilirsin; Enter da ilerletir.' }, bekleme: 2500, bitti: function () { return !!(Y.secimYapildiMi && Y.secimYapildiMi()); } }
+      { id: 'oyun-secimi', bolum: 'Oyna', kim: 'duman', poz: 'dusun', hedef: function () { try { if (document.querySelector('.game .opt[data-a="oyPick"]:not([disabled])')) return 'css:.game .opt[data-a="oyPick"]:not([disabled])'; } catch (e) { } return 'css:.game'; }, tur: 'eylem', metin: 'Seçimini yap ve hikâyenin seni nereye götürdüğünü gör.', gorev: 'Bir seçim yap', ipucu: function () { try { if (isTelefon && isTelefon()) return { kim: 'duman', metin: 'Bir seçeneğe dokun; satırları ilerletmek için oyun ekranına dokun.' }; } catch (e) { } return { kim: 'duman', metin: 'Fareyle tıklayabilir ya da 1-9 tuşlarıyla seçim yapabilirsin; Enter da ilerletir.' }; }, bekleme: 2500, bitti: function () { return !!(Y.secimYapildiMi && Y.secimYapildiMi()); } },
+      { id: 'pencereler-ozet', bolum: 'Pencereler', kim: 'ayaz', poz: 'anlat', hedef: 'pencereler', tur: 'bilgi', metin: 'Açtığın pencereler: Yaz, Sahneler, Denetçi, Karakterler, Sorunlar, Önizleme. Hepsini Pencereler menüsünden kapatıp açabilir, kenarlarından sürükleyip yerini değiştirebilirsin.' }
     ]
   };
 })());

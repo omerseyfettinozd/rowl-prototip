@@ -732,7 +732,7 @@
             ${clr('accent', 'Vurgu', th.accent)}
           </div>
           <label><span class="lab">Yazı tipi</span>
-            <select class="field" onchange="P3.setUiTheme('font',this.value)" data-tur="yazi-tipi">
+            <select class="field" onchange="P3.setUiTheme('font',this.value)" data-tur="tema-yazi-tipi">
               <option value="Literata" ${th.font === 'Literata' ? 'selected' : ''}>Literata (hikâye)</option>
               <option value="Inter" ${th.font === 'Inter' ? 'selected' : ''}>Inter (arayüz)</option>
               <option value="Serif" ${th.font === 'Serif' ? 'selected' : ''}>Sistem Serif</option>
@@ -819,7 +819,7 @@
 
       ${uiSt.screen === 'secimler' ? (() => {
         const cs = scr.choiceStyle || { layout: 'liste', align: 'ortala', hoverBg: '', hoverText: '', hoverBorder: '', pressedScale: 0.98, lockedOp: 50, lockedBorder: 'kesikli' };
-        const seg = (k, secenekler, simdiki) => `<div class="seg" style="display:grid;grid-template-columns:repeat(${secenekler.length},1fr)" data-tur="secim-${k === 'layout' ? 'yerlesim' : 'hiza'}">${secenekler.map(([v, lab]) => `<button class="${simdiki === v ? 'on' : ''}" onclick="B3.secimStil('${k}','${v}')">${lab}</button>`).join('')}</div>`;
+        const seg = (k, secenekler, simdiki) => `<div class="seg" style="display:grid;grid-template-columns:repeat(${secenekler.length},1fr)" data-tur="secim-${k === 'layout' ? 'yerlesim' : 'hiza'}-alani">${secenekler.map(([v, lab]) => `<button class="${simdiki === v ? 'on' : ''}"${(k === 'layout' && v === 'izgara') ? ' data-tur="secim-yerlesim"' : ''}${(k === 'align' && v === 'sol') ? ' data-tur="secim-hiza"' : ''} onclick="B3.secimStil('${k}','${v}')">${lab}</button>`).join('')}</div>`;
         return `<details class="p3-det" open>
         <summary>${ic('choice', 13, 'var(--t3)')}<span style="flex:1">Seçim görünümü</span></summary>
         <div class="p3-det-body">
@@ -883,7 +883,7 @@
     const scrMeta = UI_SCREENS.find(x => x.id === uiSt.screen) || UI_SCREENS[0];
     const leftHtml = `<aside class="isl p3-ui-left pg-sol">
       <div class="canvtop" style="padding:0 12px"><span style="font-weight:600;font-size:13px">Oyuncu ekranları</span><span class="cap num">${UI_SCREENS.length}</span></div>
-      <div class="pg-sol-liste" style="padding:8px;flex:1;overflow:auto">
+      <div class="pg-sol-liste" style="padding:8px;flex:1;overflow:auto" data-tur="arayuz-ekranlari">
         ${UI_SCREENS.map(s => {
           const custom = !!pui.screens[s.id]?.useCustom;
           return `<button class="row ${uiSt.screen === s.id ? 'on' : ''}" style="padding-left:10px;min-height:36px" data-a="p3UiScreen" data-s="${s.id}">

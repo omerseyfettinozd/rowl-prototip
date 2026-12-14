@@ -17,7 +17,8 @@
   /* Sözleşme tablosundan katalog: ders dosyası yüklendiğinde kendi alanları önceliklidir. */
   var KATALOG = [
     { id: 'd01-ilk-oyun', seviye: 1, sira: 1, baslik: 'İlk hikâyeli oyunun', ozet: 'Sahne yaz, karakter konuştur, seçimle dallandır ve oyununu oyna.', sure: 10, proje: 'bos' },
-    { id: 'd02-karakter', seviye: 1, sira: 2, baslik: 'Karakterler ve ifadeler', ozet: 'Karakter oluştur, ifadeler ekle ve repliklerde kullan.', sure: 8, proje: 'bos' },
+    { id: 'd01b-projeler', seviye: 1, sira: 2, baslik: 'Projeler ve örnekler', ozet: 'Örnek projelere göz at, şablonları tanı ve satırları kendiliğinden ilerlet.', sure: 3, proje: 'hikaye' },
+    { id: 'd02-karakter', seviye: 1, sira: 2.5, baslik: 'Karakterler ve ifadeler', ozet: 'Karakter oluştur, ifadeler ekle ve repliklerde kullan.', sure: 8, proje: 'bos' },
     { id: 'd03-secim', seviye: 1, sira: 3, baslik: 'Seçimler ve dallanma', ozet: 'Seçim bloğu ekle, seçenekleri sahnelere bağla ve dallanmayı Akış’ta gör.', sure: 8, proje: 'ornek' },
     { id: 'd04-degisken', seviye: 2, sira: 4, baslik: 'Değişkenler ve koşullar', ozet: 'Değişken oluştur, seçimlerde değer değiştir ve koşullarla hikâyeyi yönlendir.', sure: 10, proje: 'ornek' },
     { id: 'd05-sahne', seviye: 2, sira: 5, baslik: 'Sahne kipi: nesneler ve yerleşim', ozet: 'Sahneye nesneler ekle, yerleştir ve katman düzenini kur.', sure: 8, proje: 'ornek' },
@@ -33,7 +34,8 @@
   ];
   var KART_GENISLIK = 340, KORNER_GENISLIK = 300, GAP = 12, KENAR = 8, DOLGU = 6;
   var mqTelefon = window.matchMedia('(max-width: 760px)');
-  var isTelefon = function () { return mqTelefon.matches; };
+  var mqTelefonYatay = window.matchMedia('(max-height: 500px) and (orientation: landscape)');
+  var isTelefon = function () { return mqTelefon.matches || mqTelefonYatay.matches; };
   var azaltHareket = function () {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('reduce-motion');
   };
@@ -309,6 +311,7 @@
     var bilgi = { hizli: false, acildi: false };
     ilkKartNotuAyarla('');
     try { bilgi = dersProjeAc(ders) || bilgi; } catch (e) { }
+    try { if (ders && ders.bosArayuz && window.DOCK && DOCK.bosBasla) DOCK.bosBasla(); } catch (e) { }
     var hizliNotu = ilkKartNotuMetni;
     var kurulumNotu = kurulumCalistir(ders);
     var parcalar = [];
@@ -519,8 +522,8 @@
   var yardimKutuEl = null, yardimTemizle = null, merkezMenuEl = null, merkezMenuTemizle = null;
   var el = {};
   var rafId = null, autoTimer = null, pollTimer = null;
-  var dispRect = null, lastSide = '', maskotSig = '', ipucuSig = '', yokGoster = null, lastTargetEl = null, kaydirildiEl = null;
-  var lastDinamikSig = '', denetciAcmaAnahtar = null, menuObserver = null, menuAcik = false;
+  var dispRect = null, lastSide = '', maskotSig = '', ipucuSig = '', yokGoster = null, lastTargetEl = null, kaydirildiEl = null, dialogGorevAcik = false;
+  var lastDinamikSig = '', denetciAcmaAnahtar = null, menuObserver = null, menuAcik = false, menuHedef = false, kompaktOnceki = false;
   var telefonKategori = null;
   var modalTip = null, modalResolver = null;
 
@@ -607,6 +610,12 @@
     if (el.demo) el.demo.addEventListener('click', function () { gosterOynat(); });
     if (el.biliyorum) el.biliyorum.addEventListener('click', function () { bolumAtla(); });
     hap.querySelector('[data-tur-devam]').addEventListener('click', function () { devamEt(); });
+    /* T4-2: kompakt kartın kendisine dokununca tam karta aç/kapat (düğmeler dokunma sayılmaz) */
+    card.addEventListener('click', function (e) {
+      if (!card.classList.contains('tur-kompakt')) return;
+      try { if (e.target.closest && e.target.closest('button,a,input,textarea,select,.tur-ikonlar')) return; } catch (err) { }
+      card.classList.toggle('tur-kompakt-ac');
+    });
     scrimEl.addEventListener('click', function (e) {
       if (e.target !== scrimEl) return;
       if (modalTip === 'kapatma') modalKapat('devam');
@@ -688,7 +697,16 @@
     if (!root) return;
     var acik = menuAcikMi();
     menuAcik = acik;
-    root.classList.toggle('tur-menu-acik', acik);
+    /* T4-1: hedef menünün içindeyse gizleme; halka görünür, kart kompakt (konumGuncelle yerleşimi yapar) */
+    var icinde = false;
+    try {
+      var hAd = hedefAdi(adim());
+      var hEl = hAd ? hedefBul(hAd) : null;
+      icinde = !!(hEl && hEl.closest && hEl.closest('#menu,.submenu'));
+    } catch (e) { icinde = false; }
+    menuHedef = acik && icinde;
+    root.classList.toggle('tur-menu-acik', acik && !menuHedef);
+    root.classList.toggle('tur-menu-hedef', menuHedef);
     try { if (alistirmaEl) alistirmaEl.classList.toggle('tur-menu-acik', acik); } catch (e) { }
   }
   function telefonSayfasiniKapatGerekirse() {
@@ -696,22 +714,29 @@
     var sheet = null;
     try { sheet = document.querySelector('#dk-msheet'); } catch (e) { sheet = null; }
     if (!sheet) return;
-    var hAd = hedefAdi(adim()), icinde = false, i;
-    if (hAd) {
-      var list = hedefListe(hAd);
-      for (i = 0; i < list.length; i++) {
-        var e2 = list[i];
-        if (!sheet.contains(e2)) continue;
-        if (e2.closest && e2.closest('.tur-root')) continue;
-        var r = e2.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) { icinde = true; break; }
-      }
+    /* T5-1: hedefi olmayan adımda sayfayı kapatma; hedef hiç yoksa da kapatma.
+       Yalnız görünür hedef sayfanın dışında bulunuyor ve sayfanın arkasında kalıyorsa kapat. */
+    var hAd = hedefAdi(adim());
+    if (!hAd) return;
+    var kapat = function () {
+      try {
+        if (typeof A !== 'undefined' && A && typeof A.dkCloseSheet === 'function') A.dkCloseSheet();
+        else if (window.DOCK && typeof window.DOCK.handleEsc === 'function') window.DOCK.handleEsc();
+      } catch (e) { }
+    };
+    var sr = sheet.getBoundingClientRect();
+    var list = hedefListe(hAd), i;
+    for (i = 0; i < list.length; i++) {
+      var e2 = list[i];
+      if (e2.closest && e2.closest('.tur-root')) continue;
+      var r = e2.getBoundingClientRect();
+      if (!(r.width > 0 && r.height > 0)) continue;
+      var stl = window.getComputedStyle(e2);
+      if (stl.display === 'none' || stl.visibility === 'hidden') continue;
+      if (sheet.contains(e2)) return; /* hedef sayfanın içinde: kapatma */
+      var arkasinda = sr.width > 0 && sr.height > 0 && r.right > sr.left && r.left < sr.right && r.bottom > sr.top && r.top < sr.bottom;
+      if (arkasinda || !ustteMi(e2)) { kapat(); return; }
     }
-    if (icinde) return;
-    try {
-      if (typeof A !== 'undefined' && A && typeof A.dkCloseSheet === 'function') A.dkCloseSheet();
-      else if (window.DOCK && typeof window.DOCK.handleEsc === 'function') window.DOCK.handleEsc();
-    } catch (e) { }
   }
   function maskotBoyut() { return isTelefon() ? 40 : 56; }
 
@@ -1019,9 +1044,119 @@
       return Array.prototype.slice.call(document.querySelectorAll('[data-tur="' + adStr.replace(/"/g, '') + '"]'));
     } catch (e) { return []; }
   }
+  /* Öğe gerçekten üstte mi: görünür kısmının ortasında, gerekirse 4 köşesinden 4px içeride
+     elementsFromPoint ile bak; .tur-root ve tur SVG'si dışındaki ilk öğe el ya da el'in
+     kendisi/içinde/atasıysa üsttedir. Açık diyalog (.scrim / [role=dialog]) üstteyse el örtülüdür. */
+  function ustteMi(el) {
+    if (!el || typeof el.getBoundingClientRect !== 'function' || !document.elementsFromPoint) return false;
+    var r = el.getBoundingClientRect();
+    var sol = Math.max(r.left, 0), ust = Math.max(r.top, 0);
+    var sag = Math.min(r.right, window.innerWidth), alt = Math.min(r.bottom, window.innerHeight);
+    if (!(sag > sol && alt > ust)) return false;
+    var iceriX = Math.min(4, Math.max(0, (sag - sol - 1) / 2));
+    var iceriY = Math.min(4, Math.max(0, (alt - ust - 1) / 2));
+    var noktalar = [
+      [(sol + sag) / 2, (ust + alt) / 2],
+      [sol + iceriX, ust + iceriY],
+      [sag - iceriX, ust + iceriY],
+      [sol + iceriX, alt - iceriY],
+      [sag - iceriX, alt - iceriY]
+    ];
+    var noktaUstteMi = function (x, y) {
+      var yigin;
+      try { yigin = document.elementsFromPoint(x, y); } catch (e) { return false; }
+      for (var i = 0; i < yigin.length; i++) {
+        var xEl = yigin[i];
+        if (!xEl) continue;
+        var turIci = false;
+        try {
+          if (root && (xEl === root || root.contains(xEl))) turIci = true;
+          else if (svgEl && (xEl === svgEl || svgEl.contains(xEl))) turIci = true;
+          else if (xEl.closest && xEl.closest('.tur-root, .tur-scrim')) turIci = true;
+        } catch (e) { turIci = false; }
+        if (turIci) continue;
+        try { return xEl === el || el.contains(xEl) || xEl.contains(el); } catch (e2) { return false; }
+      }
+      return false;
+    };
+    for (var n = 0; n < noktalar.length; n++) if (noktaUstteMi(noktalar[n][0], noktalar[n][1])) return true;
+    return false;
+  }
+  /* T5-4: hedefi örten açık iletişim kutusunun kapatma düğmesi (yoksa null).
+     Sıra: [data-x="0"], [aria-label="Kapat"], .dlg-close, metni Kapat/Vazgeç/Tamam olan düğme. */
+  function dialogKapatDugmesi(kutu) {
+    if (!kutu) return null;
+    var kokler = [kutu];
+    try { var sc = kutu.closest ? kutu.closest('.scrim') : null; if (sc && sc !== kutu) kokler.push(sc); } catch (e) { }
+    var seciciler = ['[data-x="0"]', '[aria-label="Kapat"]', '.dlg-close'];
+    var i, j, k, adaylar;
+    for (i = 0; i < kokler.length; i++) {
+      for (j = 0; j < seciciler.length; j++) {
+        try { adaylar = kokler[i].querySelectorAll(seciciler[j]); } catch (e) { adaylar = []; }
+        for (k = 0; k < adaylar.length; k++) {
+          var a = adaylar[k];
+          if (a.closest && a.closest('.tur-root')) continue;
+          var r = a.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) return a;
+        }
+      }
+    }
+    var metinler = { 'Kapat': 1, 'Vazgeç': 1, 'Tamam': 1 };
+    for (i = 0; i < kokler.length; i++) {
+      var dugmeler = [];
+      try { dugmeler = kokler[i].querySelectorAll('button'); } catch (e) { dugmeler = []; }
+      for (j = 0; j < dugmeler.length; j++) {
+        var d = dugmeler[j];
+        if (d.closest && d.closest('.tur-root')) continue;
+        var t = '';
+        try { t = String(d.textContent || '').replace(/\s+/g, ' ').trim(); } catch (e2) { continue; }
+        if (!metinler[t]) continue;
+        var dr = d.getBoundingClientRect();
+        if (dr.width > 0 && dr.height > 0) return d;
+      }
+    }
+    return null;
+  }
+  function ortenDialogKapatDugmesi(el) {
+    if (!el || typeof el.getBoundingClientRect !== 'function' || !document.elementsFromPoint) return null;
+    var r = el.getBoundingClientRect();
+    var sol = Math.max(r.left, 0), ust = Math.max(r.top, 0);
+    var sag = Math.min(r.right, window.innerWidth), alt = Math.min(r.bottom, window.innerHeight);
+    if (!(sag > sol && alt > ust)) return null;
+    var iceriX = Math.min(4, Math.max(0, (sag - sol - 1) / 2));
+    var iceriY = Math.min(4, Math.max(0, (alt - ust - 1) / 2));
+    var noktalar = [
+      [(sol + sag) / 2, (ust + alt) / 2],
+      [sol + iceriX, ust + iceriY],
+      [sag - iceriX, ust + iceriY],
+      [sol + iceriX, alt - iceriY],
+      [sag - iceriX, alt - iceriY]
+    ];
+    for (var n = 0; n < noktalar.length; n++) {
+      var yigin;
+      try { yigin = document.elementsFromPoint(noktalar[n][0], noktalar[n][1]); } catch (e) { continue; }
+      for (var i = 0; i < yigin.length; i++) {
+        var xEl = yigin[i];
+        if (!xEl) continue;
+        try { if (xEl.closest && xEl.closest('.tur-root, .tur-scrim')) continue; } catch (e2) { }
+        var kutu = null;
+        try {
+          var aday = (xEl.closest && xEl.closest('.scrim, [role="dialog"], .dlgw, .dk-apdlg')) || null;
+          if (aday && !(aday.closest && aday.closest('.tur-root'))) kutu = aday;
+        } catch (e3) { kutu = null; }
+        if (kutu && !kutu.contains(el)) {
+          var dugme = dialogKapatDugmesi(kutu);
+          if (dugme) return dugme;
+        }
+        break; /* bu noktada ilk örtüşen öğe belirleyici; öbür noktalara geç */
+      }
+    }
+    return null;
+  }
   function hedefBul(ad) {
     if (!ad) return null;
     var list = hedefListe(ad);
+    var ilk = null;
     for (var i = 0; i < list.length; i++) {
       var e = list[i];
       if (e.closest && e.closest('.tur-root')) continue;
@@ -1030,9 +1165,10 @@
       var stl = window.getComputedStyle(e);
       if (stl.display === 'none' || stl.visibility === 'hidden') continue;
       if (e.offsetParent === null && stl.position !== 'fixed') continue;
-      return e;
+      if (!ilk) ilk = e;
+      if (ustteMi(e)) return e;
     }
-    return null;
+    return ilk;
   }
   function rectEkrandaMi(r) {
     return r.bottom > 0 && r.right > 0 && r.top < window.innerHeight && r.left < window.innerWidth;
@@ -1180,6 +1316,19 @@
         var usteTasi = ustKes === 0 || (tr.top + tr.height / 2) > H / 2;
         if (usteTasi) {
           card.classList.add('tur-p-ust'); card.classList.remove('tur-p-alt'); card.style.bottom = '';
+          /* T1-7: kart üstteyse ve hedef kartın altında (kartla kesişerek) kalıyorsa hedefi aşağı kaydır; aynı hedef için bir kez */
+          if (lastTargetEl && kaydirildiEl !== lastTargetEl) {
+            if (kesisimAlani({ x: KENAR, y: KENAR, w: cw, h: ch }, hedefKutu) > 0) {
+              kaydirildiEl = lastTargetEl;
+              try { lastTargetEl.scrollIntoView({ block: 'end' }); } catch (e) { }
+            } else {
+              var barUstuU = altBarUstu();
+              if (barUstuU !== null && tr.bottom > barUstuU) {
+                kaydirildiEl = lastTargetEl;
+                try { lastTargetEl.scrollIntoView({ block: 'end' }); } catch (e) { }
+              }
+            }
+          }
           return 'ust';
         }
       }
@@ -1187,6 +1336,20 @@
     card.classList.add('tur-p-alt'); card.classList.remove('tur-p-ust');
     var barUstu = altBarUstu();
     if (barUstu !== null) card.style.bottom = Math.round((H - barUstu) + KENAR) + 'px';
+    /* T1-7: kart alttaysa ve hedef kartın altında kalıyorsa hedefi yukarı kaydır; hedef alt çubukların arkasındaysa görünür alana al. Aynı hedef için bir kez. */
+    if (tr && lastTargetEl && kaydirildiEl !== lastTargetEl) {
+      var cw2 = card.offsetWidth || Math.max(0, W - KENAR * 2), ch2 = card.offsetHeight || 200;
+      var altPay2 = barUstu !== null ? (H - barUstu) + KENAR : KENAR;
+      var kartKutuAlt = { x: KENAR, y: H - altPay2 - ch2, w: cw2, h: ch2 };
+      var hedefKutu2 = { x: tr.left, y: tr.top, w: tr.width, h: tr.height };
+      if (kesisimAlani(kartKutuAlt, hedefKutu2) > 0) {
+        kaydirildiEl = lastTargetEl;
+        try { lastTargetEl.scrollIntoView({ block: 'start' }); } catch (e) { }
+      } else if (barUstu !== null && tr.bottom > barUstu) {
+        kaydirildiEl = lastTargetEl;
+        try { lastTargetEl.scrollIntoView({ block: 'end' }); } catch (e) { }
+      }
+    }
     return 'alt';
   }
 
@@ -1207,22 +1370,72 @@
     if (hedefEl) {
       if (hedefEl !== lastTargetEl) { lastTargetEl = hedefEl; kaydirildiEl = null; }
       var r = hedefEl.getBoundingClientRect();
-      if (rectEkrandaMi(r)) { tr = r; bulundu = true; }
+      if (rectEkrandaMi(r) && ustteMi(hedefEl)) { tr = r; bulundu = true; }
       else if (kaydirildiEl !== hedefEl) {
         kaydirildiEl = hedefEl;
         try { hedefEl.scrollIntoView({ block: 'center' }); } catch (e) { }
         var r2 = hedefEl.getBoundingClientRect();
-        if (rectEkrandaMi(r2)) { tr = r2; bulundu = true; }
+        if (rectEkrandaMi(r2) && ustteMi(hedefEl)) { tr = r2; bulundu = true; }
       }
     }
+    /* T5-4: hedefi açık bir iletişim kutusu örtüyorsa halkayı kutunun kapatma düğmesine taşı,
+       görev satırında geçici olarak "Önce açık pencereyi kapat" yaz; düğme yoksa aşağıdaki
+       "yeri görünmüyor · Göster" davranışı sürer. Kutu kapanınca normal hedefe dönülür. */
+    var dialogKapatAktif = false;
+    if (!bulundu && hedefEl) {
+      var kapatEl = null;
+      try { kapatEl = ortenDialogKapatDugmesi(hedefEl); } catch (e) { kapatEl = null; }
+      if (kapatEl) {
+        var kr = kapatEl.getBoundingClientRect();
+        if (kr.width > 0 && kr.height > 0 && rectEkrandaMi(kr)) {
+          hedefEl = kapatEl; tr = kr; bulundu = true; dialogKapatAktif = true;
+          if (lastTargetEl !== kapatEl) { lastTargetEl = kapatEl; kaydirildiEl = null; }
+        }
+      }
+    }
+    if (dialogKapatAktif) {
+      el.gorev.hidden = false;
+      el.gorevText.textContent = 'Önce açık pencereyi kapat';
+      el.gorev.classList.remove('tur-ok');
+    } else if (dialogGorevAcik) {
+      try { kartIcerigiGuncelle(); } catch (e) { }
+    }
+    dialogGorevAcik = dialogKapatAktif;
     /* C-Ders-03: hedefsiz adımda (hAd yok) "yeri görünmüyor" uyarısı çıkmaz; uyarı yalnız hedefi olup bulunamayan adım içindir */
     var yok = !!hAd && !ozelKorner && !bulundu;
     if (yok !== yokGoster) { yokGoster = yok; el.yok.hidden = !yok; }
     if (!bulundu && !ozelKorner) dispRect = null;
 
     var yan = '';
+    var klavyeAcik = isTelefon() && document.documentElement.classList.contains('klavye-acik');
+    var kisaEkran = isTelefon() && window.innerHeight < 560;
     if (isTelefon()) yan = kartKonumuTelefon(tr, ozelKorner);
     else yan = kartKonumuMasaustu(tr, ozelKorner, alanDeger(s.yer));
+    /* T1-5 + T4-1/2: klavye, kısa ekran (<560) ya da hedef menüdeyken tek satırlık kompakt kart */
+    var kompakt = klavyeAcik || kisaEkran || menuHedef;
+    card.classList.toggle('tur-kompakt-bilgi', !!(kompakt && s.tur === 'bilgi'));
+    if (kompakt) {
+      if (!kompaktOnceki) card.classList.remove('tur-kompakt-ac');
+      card.classList.add('tur-kompakt');
+      if (klavyeAcik && !menuHedef) {
+        card.classList.remove('tur-p-alt'); card.classList.add('tur-p-ust');
+        card.style.bottom = ''; card.style.top = ''; card.style.left = ''; card.style.right = '';
+        yan = 'ust';
+      }
+    } else {
+      card.classList.remove('tur-kompakt', 'tur-kompakt-ac');
+    }
+    kompaktOnceki = kompakt;
+    /* T4-1: menü hedefinde kart, hedefin karşı kenarına (üst/alt) kompakt yerleşir */
+    if (menuHedef && tr) {
+      var ustteYerles = (tr.top + tr.height / 2) > window.innerHeight / 2;
+      card.classList.remove('tur-p-alt', 'tur-p-ust');
+      card.classList.add(ustteYerles ? 'tur-p-ust' : 'tur-p-alt');
+      if (isTelefon()) { card.style.top = ''; card.style.bottom = ''; card.style.left = ''; card.style.right = ''; }
+      else if (ustteYerles) { card.style.top = '8px'; card.style.bottom = ''; card.style.left = '8px'; card.style.right = ''; }
+      else { card.style.top = ''; card.style.bottom = '8px'; card.style.left = '8px'; card.style.right = ''; }
+      yan = ustteYerles ? 'ust' : 'alt';
+    }
 
     if (bulundu && tr) {
       var genis = { x: tr.left - DOLGU, y: tr.top - DOLGU, w: tr.width + DOLGU * 2, h: tr.height + DOLGU * 2 };
@@ -1356,7 +1569,8 @@
     state.doneGosterildi = false; state.girisZamani = Date.now();
     state.varisTamam = girisBittiMi(liste[idx]);
     dispRect = null; lastSide = ''; maskotSig = ''; ipucuSig = ''; yokGoster = null; lastTargetEl = null; kaydirildiEl = null;
-    lastDinamikSig = ''; denetciAcmaAnahtar = null;
+    lastDinamikSig = ''; denetciAcmaAnahtar = null; kompaktOnceki = false; dialogGorevAcik = false;
+    try { card.classList.remove('tur-kompakt-ac', 'tur-kompakt-bilgi'); } catch (e) { }
     var s = adim();
     root.hidden = false; hap.hidden = true;
     root.classList.toggle('tur-eylem', s.tur === 'eylem');
@@ -2196,6 +2410,7 @@
     panelHazirla: panelHazirla,
     isTelefon: isTelefon,
     hedefBul: hedefBul,
+    ustteMi: ustteMi,
     hedefListe: hedefListe,
     isaret: isaret,
     oyPickSar: oyPickSar,
@@ -2250,7 +2465,8 @@
     yardimVar: yardimVar,
     yardimAc: yardimAc,
     hizliHikaye: hizliHikaye,
-    _isaret: isaret
+    _isaret: isaret,
+    _git: function (i) { goster(i); }, /* test kancası: ders denetçisi adıma doğrudan atlar */
   };
 
   try {

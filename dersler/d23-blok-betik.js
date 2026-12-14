@@ -314,7 +314,7 @@
         }
       },
       {
-        id: 'mod-etkin', bolum: 'Şemalar ve modlar', kim: 'duman', poz: 'goster', hedef: 'css:[data-a="betikModEtkin"]', tur: 'eylem',
+        id: 'mod-etkin', bolum: 'Şemalar ve modlar', kim: 'duman', poz: 'goster', hedef: 'css:[data-a="betikModEtkin"][data-id="ornek.yeni-sonlar"]', tur: 'eylem',
         metin: 'Eklentiler sekmesinde modlar listelenir. Yeni Sonlar (örnek) modunu etkinleştir; mods klasörü ağacı altta görünür.',
         gorev: 'Yeni Sonlar modunu etkinleştir',
         hazirla: function () { sekmeAc('eklentiler'); },

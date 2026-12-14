@@ -11,6 +11,9 @@
 .a4-kat-satir{display:flex;gap:8px;align-items:center}
 .a4-kat-satir .field{flex:1;min-width:0}
 .a4-den-aciklama{margin:0;line-height:17px}
+/* T3: karakter düzenleyicide sağ sütun tek parça kayar; iki bölüm de küçülmez */
+.right.kar-sag{overflow:auto}
+.kar-sag>section{flex:none}
 @media (max-width:760px){
   .a4-kat-satir .b{min-height:44px}
 }

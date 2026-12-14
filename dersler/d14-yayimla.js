@@ -32,6 +32,14 @@
   var diyalogAcik = function () {
     try { return !!document.querySelector('.p3-exp-dlg'); } catch (e) { return false; }
   };
+  var diyalogKapat = function () {
+    try {
+      var w = document.querySelector('.p3-exp-dlg');
+      var b = w && w.querySelector('[data-x="0"]');
+      if (b) b.click();
+      else if (w && w.closest && w.closest('.scrim')) w.closest('.scrim').remove();
+    } catch (e) { }
+  };
   var diyalogHazir = function () {
     yazHazir();
     try {
@@ -373,7 +381,12 @@
         hedef: 'surum-al',
         metin: 'Sürümler paneli bu hâli saklar. Anlık görüntü al düğmesi oyunun o anki hâlini elle kaydeder.',
         gorev: 'Anlık görüntü al',
-        hazirla: function () { yazHazir(); panelAc('surumler'); renderle(); },
+        hazirla: function () {
+          yazHazir(); panelAc('surumler'); renderle();
+          var surumDugme = function () { var b = document.querySelector('[data-tur="surum-al"]'); if (b) b.scrollIntoView({ block: 'center' }); };
+          surumDugme();
+          setTimeout(surumDugme, 120);
+        },
         bitti: function () {
           try { return versionsSayisi() > (typeof bas.versions === 'number' ? bas.versions : 0); } catch (e) { return false; }
         }
@@ -383,7 +396,7 @@
         hedef: 'oyna',
         metin: 'Son olarak yayımladığın oyunu Oyna panelinde görelim.',
         gorev: 'Oyna\'ya bas',
-        hazirla: function () { yazHazir(); },
+        hazirla: function () { diyalogKapat(); yazHazir(); },
         bitti: function () {
           try {
             if (gorunur('oyna')) return true;

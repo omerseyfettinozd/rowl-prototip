@@ -718,6 +718,8 @@ body.dk-dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
   .oy-qmenu.open .oy-qbtn{display:inline-flex}
   .oy-qmenu.open{right:8px;top:8px;z-index:7}
   .game .hint{font-size:11px}
+  /* T4-5: telefonda menü arka planı opak (arkadaki yazılar içinden görünmesin) */
+  .menu,#menu,.submenu{background:var(--win)}
 }
 
 /* telefon yatay (yükseklik ≤ 500px ve genişlik > yükseklik) */
@@ -1189,4 +1191,18 @@ body.dk-dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
   .pg-oyna .oy-qmenu.open .oy-qbtn{display:inline-flex}
   .pg-oyna .oy-qmenu.open{display:grid;grid-template-columns:repeat(2,minmax(84px,auto));right:8px;top:8px}
   .pg-oyna .transport{flex-wrap:wrap;gap:6px}
+}
+
+/* T1: telefonda klavye açıkken ekrana sığma + eylem çubuğu (dock.js klavyeDurumu sınıfı/indirdiği --vvh) */
+@media (max-width:760px), (max-height:500px) and (orientation:landscape){
+  html.klavye-acik #app{height:var(--vvh,100%) !important}
+  html.klavye-acik .knav, html.klavye-acik .dk-actbar, html.klavye-acik .statusbar{display:none !important}
+  html.klavye-acik .dk-mtabs{display:none}
+  html.klavye-acik .dk-mpanel-hd{height:36px;min-height:36px;padding-top:0;padding-bottom:0}
+  html.klavye-acik .dk-mpanel-hd .panel-yardim{height:36px!important;width:36px!important;min-width:36px!important}
+  html.klavye-acik #dk-msheet{max-height:calc(var(--vvh,100%) - 36px)}
+  html.klavye-acik #dk-msheet .dk-msheet-bar{height:36px}
+  /* T1-4: eylem çubuğu görünürken en çok 48px */
+  .dk-actbar{max-height:48px}
+  .dk-actbar .dk-actbtn{min-height:40px}
 }

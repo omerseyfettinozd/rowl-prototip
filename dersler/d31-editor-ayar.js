@@ -281,6 +281,7 @@
         gosterim: { eylem: 'yaz', metin: ' deneme' },
         ipucu: { kim: 'duman', metin: 'Yazmayı bitirince Tab tuşuyla alandan çık.' },
         hazirla: function () {
+          ayarKapat();
           yazaGit();
           bas.titleOnce = sahneBasligi();
         },

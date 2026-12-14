@@ -271,7 +271,7 @@
     adimlar: [
       {
         id: 'arayuz-tanit', bolum: 'Ekranlar ve tema', kim: 'ayaz', poz: 'anlat', tur: 'bilgi',
-        hedef: 'css:[data-a="p3UiScreen"]',
+        hedef: 'arayuz-ekranlari',
         metin: 'Oyuncu arayüzü düzeni burada yapılır. Ekranlar: başlık, duraklatma, kaydet ve yükle, ayarlar, geçmiş, oyun içi göstergeler, galeri, seçimler ve bildirimler.',
         hazirla: function () { oyuncuHazir(); }
       },
@@ -300,7 +300,7 @@
       },
       {
         id: 'yazi-tipi', bolum: 'Ekranlar ve tema', kim: 'ayaz', poz: 'goster', tur: 'eylem',
-        hedef: function () { return secici(metinKontrol('Yazı tipi'), '[data-dk-panel="oyuncu-arayuzu"]'); },
+        hedef: 'tema-yazi-tipi',
         metin: 'Tema bölümündeki Yazı tipi listesinden Inter (arayüz) seçeneğini seç. Bu proje temasıdır; bütün ekranlara uygulanır.',
         gorev: 'Yazı tipini Inter yap',
         gosterim: { eylem: 'sec', metin: 'Inter (arayüz)' },
@@ -410,15 +410,7 @@
       },
       {
         id: 'secim-yerlesim', bolum: 'Seçim stili', kim: 'ayaz', poz: 'goster', tur: 'eylem',
-        hedef: function () {
-          try {
-            var kok = document.querySelector('[data-tur="secim-yerlesim"]');
-            if (!kok) return null;
-            var bs = kok.querySelectorAll('button');
-            for (var i = 0; i < bs.length; i++) if (bs[i].textContent.trim() === 'Izgara') return secici(bs[i], '[data-dk-panel="oyuncu-arayuzu"]');
-          } catch (e) { }
-          return null;
-        },
+        hedef: 'secim-yerlesim',
         metin: 'Seçimler ekranında Seçim görünümü bölümündeki Yerleşim düğmelerinden Izgara öğesini seç. Seçenekler yan yana dizilir.',
         gorev: 'Seçim yerleşimini Izgara yap',
         hazirla: ekranSecHazir('secimler'),
@@ -431,15 +423,7 @@
       },
       {
         id: 'secim-hiza', bolum: 'Seçim stili', kim: 'duman', poz: 'goster', tur: 'eylem',
-        hedef: function () {
-          try {
-            var kok = document.querySelector('[data-tur="secim-hiza"]');
-            if (!kok) return null;
-            var bs = kok.querySelectorAll('button');
-            for (var i = 0; i < bs.length; i++) if (bs[i].textContent.trim() === 'Sol') return secici(bs[i], '[data-dk-panel="oyuncu-arayuzu"]');
-          } catch (e) { }
-          return null;
-        },
+        hedef: 'secim-hiza',
         metin: 'Hizalama düğmelerinden Sol öğesini seç. Seçenekler soldan başlasın; Geniş seçeneği de aynı sıradadır.',
         gorev: 'Seçim hizalamasını Sol yap',
         ipucu: { kim: 'duman', metin: 'Üstüne gelince zemin, yazı ve kenar renkleri vardır; basılınca küçülme Yok, Hafif ya da Belirgin olur; kilitli görünüm kesikli, düz ya da kenarsızdır, solukluğu ayrı ayarlanır.' },
@@ -474,7 +458,7 @@
       },
       {
         id: 'baslikta-goster', bolum: 'Ekran ve oyunda', kim: 'duman', poz: 'goster', tur: 'eylem',
-        hedef: 'css:[data-a="oyTitle"]',
+        hedef: 'oyna-baslik-ekrani',
         metin: 'Oyna çubuğundaki Başlık ekranı düğmesine bas. Kendi yazdığın başlık burada görünecek.',
         gorev: 'Başlık ekranını oyunda göster',
         bekleme: 1200,

@@ -331,7 +331,7 @@
         hazirla: varPanel
       },
       {
-        id: 'yeni-degisken', bolum: 'Değişkenler', kim: 'duman', poz: 'goster', hedef: 'a:p2VarAdd', tur: 'eylem',
+        id: 'yeni-degisken', bolum: 'Değişkenler', kim: 'duman', poz: 'goster', hedef: 'degisken-ekle', tur: 'eylem',
         metin: 'Ekle düğmesine basıp hikâyen için yeni bir değişken açalım.',
         gorev: 'Yeni değişken ekle',
         ipucu: { kim: 'duman', metin: 'Yeni değişken listenin sonuna gelir.' },
@@ -345,7 +345,7 @@
         gosterim: { eylem: 'yaz', metin: 'Cesaret' },
         hedef: function () {
           var v = yeniVar();
-          return v ? 'css:[data-p2-var-ctx="' + v.id + '"] input.p2-vin' : 'a:p2VarAdd';
+          return v ? 'css:[data-p2-var-ctx="' + v.id + '"] input.p2-vin' : 'degisken-ekle';
         },
         hazirla: varPanel,
         bitti: function () { var v = yeniVar(); return !!(v && v.name && String(v.name).trim() && String(v.name).trim() !== 'Yeni değişken'); }
@@ -357,7 +357,7 @@
         gosterim: { eylem: 'yaz', metin: '1' },
         hedef: function () {
           var v = yeniVar();
-          return v ? 'css:[data-p2-var-ctx="' + v.id + '"] input.p2-vin[type="number"]' : 'a:p2VarAdd';
+          return v ? 'css:[data-p2-var-ctx="' + v.id + '"] input.p2-vin[type="number"]' : 'degisken-ekle';
         },
         hazirla: varPanel,
         bitti: function () { var v = yeniVar(); return !!(v && Number(v.v) !== 0); }

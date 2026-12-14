@@ -12,6 +12,17 @@
   };
   var renderle = function () { try { if (typeof render === 'function') render(); } catch (e) { } };
   var yazHazir = function () { git('yaz'); renderle(); };
+  /* T5-8: Pencereler düğmesi yalnız editör görünümündeki üst çubukta var; görünüm yaz değilse
+     (örn. Projeler sayfası) doğru görünümü aç ve üst çubuğun çizildiğini doğrula. */
+  var yazTopbarHazir = function () {
+    yazHazir();
+    try {
+      if (!document.querySelector('[data-tur="pencereler"]')) { git('yaz'); renderle(); }
+      setTimeout(function () {
+        try { if (!document.querySelector('[data-tur="pencereler"]')) { git('yaz'); renderle(); } } catch (e) { }
+      }, 60);
+    } catch (e) { }
+  };
   var panelAc = function (ad) {
     try { var y = Y(); if (typeof y.panelAc === 'function') { y.panelAc(ad); return; } } catch (e) { }
     try { if (window.DOCK && window.DOCK.openPanel) window.DOCK.openPanel(ad); } catch (e) { }
@@ -207,7 +218,7 @@
         metin: 'Editör panelleri bir çalışma alanında yan yana durur. Pencereler menüsü panel açıp kapatır, hazır yerleşimleri de buradan uygularsın.',
         telefonMetin: 'Editör panelleri telefon şeridinde durur. Üst çubuktaki Pencereler düğmesi telefonda da görünür; panel açıp kapatır, hazır yerleşimleri buradan uygularsın.',
         ipucu: { kim: 'duman', metin: 'Ctrl K paletiyle de panel ve yerleşim komutlarını bulabilirsin.' },
-        hazirla: yazHazir
+        hazirla: yazTopbarHazir
       },
       {
         id: 'panel-ac-kapat', bolum: 'Paneller', kim: 'duman', poz: 'goster', tur: 'eylem',
@@ -216,7 +227,7 @@
         gorev: 'Pencereler menüsünden Önizleme panelini kapat',
         ipucu: { kim: 'duman', metin: 'Listede işareti olmayan panel kapalıdır.' },
         hazirla: function () {
-          yazHazir();
+          yazTopbarHazir();
           try {
             if (!gorunur('onizleme')) {
               panelAc('onizleme');
@@ -402,7 +413,7 @@
       },
       {
         id: 'kisayollar-bilgi', bolum: 'Yerleşim ve kip', kim: 'ayaz', poz: 'anlat', tur: 'bilgi', telefondaAtla: true,
-        hedef: 'css:.b1-key-btn',
+        hedef: 'kisayollar-listesi',
         metin: 'Çalışan kısayolların listesi Ayarlar penceresindeki Erişim sekmesinde durur. Bir düğmeye basıp tuş atayabilir, Varsayılana dön ile sıfırlayabilirsin.',
         hazirla: function () { yazHazir(); erisimAc(); }
       },

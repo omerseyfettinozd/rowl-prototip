@@ -236,7 +236,7 @@
         <p class="cap" style="margin:6px 0 0"><b>Destekçi:</b> İsteğe bağlı destek sürümü; işlev kilidi yok, motor ve editör her zaman ücretsiz.<br>
         <b>Premium:</b> Bulutta çalışan sistemler için (bulut kayıt, bulut derleme, hazır reklam yönetimi gibi). Fiyat ve içerik ilk çıkıştan sonra netleşecek.</p>
         <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
-          <button class="b sec" data-a="bhPremium">${ic('store', 13)}Destekçi hakkında</button>
+          <button class="b sec" data-a="bhPremium" data-tur="destekci-hakkinda">${ic('store', 13)}Destekçi hakkında</button>
           <button class="b sec" data-a="bhPremium">${ic('save', 13)}Premium hakkında</button>
         </div>
       </div>

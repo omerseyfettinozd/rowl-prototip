@@ -319,7 +319,7 @@
       const varMi = zatenVar(pk);
       btn.dataset.a = 'yayimStoreAdd';
       btn.dataset.pack = pk.id;
-      btn.dataset.tur = 'magaza-projeye-ekle';
+      btn.dataset.tur = pk.id === 'pk1' ? 'magaza-projeye-ekle-ilk' : 'magaza-projeye-ekle';
       btn.disabled = varMi;
       btn.style.opacity = varMi ? '.55' : '1';
       const html = ic(varMi ? 'check' : 'plus', 12) + (varMi ? 'Projede var' : 'Projeye ekle');

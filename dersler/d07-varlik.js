@@ -303,7 +303,7 @@
         }
       },
       {
-        id: 'magaza-ekle', bolum: 'Koleksiyon ve mağaza', kim: 'ayaz', poz: 'goster', hedef: 'magaza-projeye-ekle', tur: 'eylem',
+        id: 'magaza-ekle', bolum: 'Koleksiyon ve mağaza', kim: 'ayaz', poz: 'goster', hedef: 'magaza-projeye-ekle-ilk', tur: 'eylem',
         metin: 'Varlık mağazasında hazır paketler durur. Kıyı Kasabası Arka Planları paketindeki Projeye ekle düğmesine bas; paket projene gerçek varlık olarak girer.',
         gorev: 'Mağazadan Kıyı Kasabası paketini projene ekle',
         ipucu: { kim: 'duman', metin: 'Eklediğin varlıklarda köken Mağaza yazar. Zaten ekli paketlerin düğmesi kapalıdır.' },
@@ -352,7 +352,8 @@
         }
       },
       {
-        id: 'kullanilmayan-sec', bolum: 'Rozetler ve içe aktarma', kim: 'duman', poz: 'goster', hedef: 'varlik-kullanilmayan', tur: 'eylem',
+        id: 'kullanilmayan-sec', bolum: 'Rozetler ve içe aktarma', kim: 'duman', poz: 'goster', tur: 'eylem',
+        hedef: function () { return bas.kullanilmayanId ? 'css:.at[data-id="' + bas.kullanilmayanId + '"]' : 'css:.at:has([data-tur="varlik-kullanilmayan"])'; },
         metin: 'Üzerinde Kullanılmayan yazan bir karoya dokun. Ayrıntısında kökeni ve kullanıldığı yerleri görürsün; kullanılmayanlar projeyi şişirir.',
         gorev: 'Kullanılmayan rozetli bir varlığı seç',
         hazirla: function () {

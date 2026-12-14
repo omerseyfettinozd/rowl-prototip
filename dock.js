@@ -1939,13 +1939,21 @@
     return getActionBarItems(mainMode).map(it => `<button type="button" class="dk-actbtn ${it.on ? 'on' : ''} ${it.danger ? 'dan' : ''}" data-a="${it.a || 'dkAct'}" data-act="${it.id}" ${it.tur ? `data-tur="${it.tur}"` : ''} ${it.aria ? `aria-label="${esc(it.aria)}"` : ''} ${it.disabled ? 'disabled' : ''}>${ic(it.icon, 16)}<span>${esc(it.label)}</span></button>`).join('');
   }
 
+  /* T1-4: Yaz kipinde satır seçili değilse eylem çubuğu boştur (sahne/akışta kip eylemleri kalır) */
+  function actBarBosMu(mode) {
+    return actionBarModeFor(mode) === 'yaz' && !(typeof U !== 'undefined' && U.sel && U.sel.k === 'block');
+  }
+
   function renderActionBarHtml(mode, extraCls = '') {
-    return `<nav class="dk-actbar ${extraCls}" id="dk-actbar" aria-label="Hızlı eylemler">${renderActionBarInner(mode)}</nav>`;
+    return `<nav class="dk-actbar ${extraCls} ${actBarBosMu(mode) ? 'dk-actbar-bos' : ''}" id="dk-actbar" aria-label="Hızlı eylemler">${renderActionBarInner(mode)}</nav>`;
   }
 
   function refreshActionBar() {
     const bar = $('#dk-actbar');
-    if (bar && isWorkspace(U.view)) bar.innerHTML = renderActionBarInner(curMode());
+    if (bar && isWorkspace(U.view)) {
+      bar.innerHTML = renderActionBarInner(curMode());
+      bar.classList.toggle('dk-actbar-bos', actBarBosMu(curMode()));
+    }
   }
 
   function renderWorkspaceEmptyHtml(mode) {
@@ -1954,7 +1962,11 @@
       const pp = getPanel(id);
       return `<button class="b sec" data-a="dkEmptyOpen" data-p="${id}">${ic(panelIcon(pp, mode), 14)}<span>${esc(panelName(pp, mode))}</span></button>`;
     }).join('');
-    return `<div class="dk-empty dk-ws-empty"><p>Bu alanda panel yok</p><div class="dk-ws-empty-btns">${btns}</div></div>`;
+    return `<div class="dk-empty dk-ws-empty"><p>Henüz pencere açmadın. Pencereler menüsünden ya da aşağıdan bir pencere aç.</p><div class="dk-ws-empty-btns">${btns}</div></div>`;
+  }
+
+  function renderMobileEmptyHtml() {
+    return `<div class="dk-empty dk-ws-empty"><p>Henüz pencere açmadın</p><button class="b sec" data-a="winMenu" data-tur="pencere-ac-bos">Pencere aç</button></div>`;
   }
 
   function renderMobileHtml(ctx) {
@@ -1976,7 +1988,7 @@
       ? (MAIN_PANELS.includes(selectedId)
           ? `<main class="dk-body mid" ${selectedId === currentMidPanelId() ? 'id="mid"' : ''} data-dk-panel="${selectedId}">${selectedPanel.ciz(ctx)}</main>`
           : `<div class="dk-body" data-dk-panel="${selectedId}">${selectedPanel.ciz(ctx)}</div>`)
-      : renderWorkspaceEmptyHtml(mode);
+      : renderMobileEmptyHtml();
     const mobileHeadHtml = selectedPanel ? `<div class="dk-mpanel-hd">${ic(panelIcon(selectedPanel, mode), 14, 'var(--t2)')}<span class="dk-fl-title">${esc(panelName(selectedPanel, mode))}</span>${panelYardimBtn(selectedId)}</div>` : '';
     return `<div class="work dk-work dk-mobile ${isPhoneLandscape() ? 'dk-mobile-land' : ''}">
       <div class="dk-mtabs" role="tablist" aria-label="Paneller">${tabs}${addBtn}</div>
@@ -2284,6 +2296,36 @@
     qbarEl.style.bottom = taban + 'px';
   }
 
+  /* T1: klavye algılama — html.klavye-acik sınıfı + --vvh değişkeni (style.css/tur.js kullanır) */
+  let klavyeAcikOnceki = false;
+  /* T4-3: aynı genişlik+yönelimde görülen en büyük vv.height (klavye kapanınca görünüme dönen en büyük değer) */
+  let enBuyukYukseklik = 0;
+  let enBuyukGenislik = 0;
+  let enBuyukYonelim = '';
+  function klavyeDurumu() {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    document.documentElement.style.setProperty('--vvh', vv.height + 'px');
+    const kb = innerHeight - vv.height - vv.offsetTop;
+    const yonelim = vv.width >= vv.height ? 'landscape' : 'portrait';
+    if (vv.width !== enBuyukGenislik || yonelim !== enBuyukYonelim) {
+      enBuyukGenislik = vv.width;
+      enBuyukYonelim = yonelim;
+      enBuyukYukseklik = vv.height;
+    } else if (vv.height > enBuyukYukseklik) {
+      enBuyukYukseklik = vv.height;
+    }
+    const ae = document.activeElement;
+    const yaziAlani = !!ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || !!ae.isContentEditable);
+    const acik = yaziAlani && (kb > 120 || vv.height < enBuyukYukseklik * 0.75 || vv.height < screen.height * 0.6);
+    document.documentElement.classList.toggle('klavye-acik', acik);
+    if (acik && !klavyeAcikOnceki) {
+      const odak = document.activeElement;
+      if (odak) setTimeout(() => { try { odak.scrollIntoView({ block: 'center' }); } catch (e) { } }, 50);
+    }
+    klavyeAcikOnceki = acik;
+  }
+
   function insertTextAtSaved(txt) {
     const el = qbarTarget;
     if (!el || !el.isConnected) return;
@@ -2421,6 +2463,10 @@
   document.addEventListener('rowl:render', syncQuickBar);
   window.visualViewport?.addEventListener?.('resize', syncQuickBarPos);
   window.visualViewport?.addEventListener?.('scroll', syncQuickBarPos);
+  window.visualViewport?.addEventListener?.('resize', klavyeDurumu);
+  window.visualViewport?.addEventListener?.('scroll', klavyeDurumu);
+  document.addEventListener('focusin', klavyeDurumu);
+  document.addEventListener('focusout', klavyeDurumu);
 
   /* ---- 11) ETKİLEŞİMLER: SÜRÜKLE-BIRAK, AYIRICI, YÜZEN PENCERE ---- */
   function bindDock() {
@@ -3615,10 +3661,48 @@
     });
   }
 
-  function openWinMenu(anchor) {
+  /* Boş arayüzle başla: yaz tamamen boş; akış/sahne yalnız kendi ana paneliyle açılır (öğretici ilk dersi için). */
+  function bosBasla() {
+    ensureLayoutsReady();
+    loadMobileStrip();
+    const tekPanelYerlesim = pid => ({ tree: mkGroup([pid]), floats: [], pinned: [], collapsed: { left: null, right: null, bottom: null }, maximized: null, preset: null });
+    state.modes.yaz = buildEmptyLayout();
+    state.modes.akis = tekPanelYerlesim('akis');
+    state.modes.sahne = tekPanelYerlesim('sahne');
+    if (prefs.sameLayout) state.shared = buildEmptyLayout();
+    tabletState.modes.yaz = { ...buildEmptyLayout(), rail: [] };
+    tabletState.modes.akis = { ...tekPanelYerlesim('akis'), rail: [] };
+    tabletState.modes.sahne = { ...tekPanelYerlesim('sahne'), rail: [] };
+    tabletState.drawer.yaz = null;
+    tabletState.drawer.akis = null;
+    tabletState.drawer.sahne = null;
+    mobileStripState.lists.yaz = [];
+    mobileStripState.lists.akis = ['akis'];
+    mobileStripState.lists.sahne = ['sahne'];
+    mobileSheet.yaz = null;
+    mobileSheet.akis = null;
+    mobileSheet.sahne = null;
+    odakPid = null;
+    lastMainOdak = null;
+    focusByWs.yaz = null;
+    focusByWs.akis = null;
+    focusByWs.sahne = null;
+    saveLayouts();
+    saveMobileStrip();
+    try { if (typeof U !== 'undefined') U.odak = null; } catch (e) { }
+    try { if (typeof render === 'function') render(); } catch (e) { }
+  }
+
+  function openWinMenu(anchor, tumunuGoster) {
     const mode = curMode();
     const lay = curLayout(mode);
-    const pList = panelsForMode(mode).map(p => {
+    /* T4-4: Basit kipte kısa liste (gerçek kip: window.B1BasitMi, ek-editor.js; shell.js aynı yoldan okur) */
+    const basitMi = !tumunuGoster && typeof window.B1BasitMi === 'function' && window.B1BasitMi();
+    const BASIT_SIRA = ['yaz', 'sahneler', 'denetci', PANEL_MAP.karakter ? 'karakter' : 'karakterler', 'onizleme', 'sorunlar', 'akis', 'sahne', 'varliklar', 'oyna'];
+    const kaynakPaneller = basitMi
+      ? BASIT_SIRA.filter((id, i, a) => PANEL_MAP[id] && a.indexOf(id) === i).map(id => PANEL_MAP[id])
+      : panelsForMode(mode);
+    const pList = kaynakPaneller.map(p => {
       const open = isPanelOpen(lay, p.id);
       const bdg = panelBadge(p, mode);
       return `<button class="mi" data-dk-toggle="${p.id}">
@@ -3629,6 +3713,7 @@
         ${isPinned(lay, p.id) ? `<span class="k">${ic('pin', 11, 'var(--t3)')}</span>` : ''}
       </button>`;
     }).join('');
+    const tumuSatiri = basitMi ? `<button class="mi" data-dk-tumu>${ic('chev', 14, 'var(--t2)')}<span>Tüm pencereler…</span></button>` : '';
 
     const presetCards = [
       ...FACTORY_PRESETS.map(pr => {
@@ -3652,7 +3737,7 @@
 
     popover(anchor, `
       <div class="mhead">Paneller</div>
-      <div class="dk-wm-list">${pList}</div>
+      <div class="dk-wm-list">${pList}${tumuSatiri}</div>
       <div class="msep"></div>
       <div class="mhead">Yerleşimler</div>
       <div class="dk-pgrid">${presetCards}</div>
@@ -3673,6 +3758,8 @@
           toast('Kayıtlı yerleşim silindi');
           return;
         }
+        const tumu = e.target.closest('[data-dk-tumu]');
+        if (tumu) { closeMenu(); openWinMenu(anchor, true); return; }
         const tg = e.target.closest('[data-dk-toggle]');
         if (tg) { closeMenu(); togglePanelFromMenu(tg.dataset.dkToggle); return; }
         const pr = e.target.closest('[data-dk-preset]');
@@ -4129,6 +4216,7 @@
       for (const [pid] of [...popouts]) refreshPopoutContent(pid);
     },
     refresh: refreshPanels,
+    bosBasla,
     openPanel,
     closePanel,
     calismaAlaniHtml,

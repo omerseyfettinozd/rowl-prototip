@@ -291,7 +291,7 @@
         }
       },
       {
-        id: 'premium-destek', bolum: 'Hesap ve yapay zekâ', kim: 'duman', poz: 'goster', hedef: 'css:[data-a="bhPremium"]', tur: 'eylem',
+        id: 'premium-destek', bolum: 'Hesap ve yapay zekâ', kim: 'duman', poz: 'goster', hedef: 'destekci-hakkinda', tur: 'eylem',
         metin: 'Destekçi ile Premium da ilk çıkışta yok; işlev kilidi olmayacak. Destekçi hakkında düğmesine basıp bildirimi oku.',
         gorev: '\'Destekçi hakkında\' düğmesine bas',
         hazirla: function () { hesapIsaret.premium = false; sarHesap(); ayarAc('hesap')(); },
@@ -346,7 +346,7 @@
         id: 'sorun-ac', bolum: 'Analitik, sorun ve oyna', kim: 'duman', poz: 'goster', hedef: 'sorun-bildir-ac', tur: 'eylem',
         metin: 'Yardım panelinin altında Sorun bildir düğmesi var. Basınca açıklama ve sistem bilgisiyle küçük bir form açılır.',
         gorev: '\'Sorun bildir\' düğmesine bas',
-        hazirla: yardimPaneliHazirla,
+        hazirla: function () { ayarKapat(); yardimPaneliHazirla(); },
         bitti: function () { try { return !!document.querySelector('[data-tur="sorun-aciklama"]'); } catch (e) { return false; } }
       },
       {

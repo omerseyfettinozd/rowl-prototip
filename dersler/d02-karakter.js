@@ -122,7 +122,7 @@
   return {
     id: 'd02-karakter',
     seviye: 1,
-    sira: 2,
+    sira: 2.5,
     baslik: 'Karakterler ve ifadeler',
     ozet: 'Karakterin adını, rolünü ve rengini ayarla; ifade ekleyip satırda kullan.',
     sure: 9,
@@ -333,7 +333,7 @@
         bitti: function () { var c = kar(); return !!(c && Array.isArray(c.exprs) && c.exprs.length > bas.exprSayi0); }
       },
       {
-        id: 'ifade-adi', bolum: 'İfadeler', kim: 'ayaz', poz: 'goster', hedef: 'css:.insp input.field', tur: 'eylem',
+        id: 'ifade-adi', bolum: 'İfadeler', kim: 'ayaz', poz: 'goster', hedef: 'ifade-ad-alani', tur: 'eylem',
         metin: 'Çoğaltılan ifade seçili geldi. Denetçi\'deki Ad alanından ona yeni bir ad ver; örneğin Kahkaha yaz.',
         gorev: 'Yeni ifadenin adını değiştir',
         gosterim: { eylem: 'yaz', metin: 'Kahkaha' },
@@ -350,7 +350,7 @@
         }
       },
       {
-        id: 'ifade-grubu', bolum: 'İfadeler', kim: 'ayaz', poz: 'goster', hedef: 'css:.insp input[list="grps"]', tur: 'eylem',
+        id: 'ifade-grubu', bolum: 'İfadeler', kim: 'ayaz', poz: 'goster', hedef: 'ifade-grup-alani', tur: 'eylem',
         metin: 'Aynı panelde Grup alanına yeni ifadenin grubunu yaz; örneğin Duygular. İfadeler artınca grup çipleri ve arama listeyi düzenli tutar.',
         gorev: 'Yeni ifadeye bir grup adı yaz',
         gosterim: { eylem: 'yaz', metin: 'Duygular' },
@@ -383,6 +383,7 @@
       {
         id: 'satirda-ifade', bolum: 'Satırda kullan', kim: 'duman', poz: 'goster', tur: 'eylem',
         metin: 'Satırı seç, Denetçi\'deki Yüz ifadesi düğmesinden başka bir ifadeyi seç. Oyuncu o anda bu yüzü görecek.',
+        telefonMetin: 'Satırı seçtim. Alttaki eylem çubuğundaki İfade düğmesinden başka bir ifadeyi seç. Oyuncu o anda bu yüzü görecek.',
         gorev: 'Satırın ifadesini değiştir',
         gosterim: { eylem: 'sec', metin: 'Gülen' },
         hedef: function () {
@@ -390,6 +391,10 @@
             var tid = hedefYuz();
             var m = document.querySelector('#menu');
             if (m && tid && m.querySelector('[data-x="' + tid + '"]')) return 'css:#menu [data-x="' + tid + '"]';
+            /* T5-7: telefonda Denetçi'deki Yüz ifadesi düğmesi yok; eylem çubuğundaki İfade düğmesini hedefle */
+            var tel = false;
+            try { tel = !!(Y().isTelefon && Y().isTelefon()); } catch (e) { }
+            if (tel && document.querySelector('.dk-actbtn[data-act="line-face"]:not([disabled])')) return 'css:.dk-actbtn[data-act="line-face"]:not([disabled])';
           } catch (e) { }
           return 'a:exprPick';
         },

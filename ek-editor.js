@@ -431,7 +431,7 @@
         <div class="dk-aprow"><div class="dk-aphead"><span>Basit / İleri kip</span><div class="seg" role="group" aria-label="Düzenleyici kipi">${['basit', 'ileri'].map(v => `<button type="button" class="${kip === v ? 'on' : ''}" data-a="b1KipSet" data-v="${v}">${v === 'basit' ? 'Basit' : 'İleri'}</button>`).join('')}</div></div><div class="cap">Basit kipte Betik, Konsol, Etkinlik, Mikser, Derleme ve Sürümler panelleri gizlenir. Üst çubuktan da değiştirilebilir.</div></div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 8px"><div style="font-weight:600;font-size:14px">Kısayollar</div><button class="b ghost" style="height:26px;padding:0 8px" data-a="b1KeyReset">Varsayılana dön</button></div>
         <div class="cap" style="margin-bottom:6px">Düzenlemek için kısayol tuşuna tıkla, sonra istediğin tuşlara bas. Değişiklik bu tarayıcıda saklanır ve hemen çalışır.</div>
-        <div class="p3-key-tbl">${satirlar}</div>`;
+        <div class="p3-key-tbl" data-tur="kisayollar-listesi">${satirlar}</div>`;
     },
   }]);
 

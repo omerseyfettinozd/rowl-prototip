@@ -464,7 +464,7 @@ function sahneInsp() {
     ${o.comps.map((c, i) => compCardHtml('obj', o, c, i)).join('')}
     ${!o.comps.length ? `<p class="cap" style="margin:0;line-height:17px">Boş nesne. Oyunda görünmez; soldaki listede içine nesne sürükle ya da bileşen ekle.${kidsOf(o.id).length ? ` İçinde ${kidsOf(o.id).length} nesne var; taşıyınca hepsi birlikte taşınır.` : ''}</p>` : ''}
     ${window.ROWL ? ROWL.cagir('nesneDenetci', o, U.scene).filter(x => typeof x === 'string' && x).join('') : ''}
-    <button type="button" class="b sec addc" data-a="compAdd" data-sc="obj">${ic('plus', 13)}Bileşen ekle</button></div>`;
+    <button type="button" class="b sec addc" data-a="compAdd" data-sc="obj" data-tur="nesne-bilesen-ekle">${ic('plus', 13)}Bileşen ekle</button></div>`;
 }
 function objVisMode(v) {
   const o = objById(U.obj); if (!o) return;

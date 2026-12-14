@@ -282,7 +282,7 @@
         bitti: function () { var o = karakterObj(); try { return !!(o && typeof U !== 'undefined' && U.obj === o.id); } catch (e) { return false; } }
       },
       {
-        id: 'nesne-ekle', bolum: 'Nesneler', kim: 'ayaz', poz: 'goster', hedef: 'a:objAdd', tur: 'eylem',
+        id: 'nesne-ekle', bolum: 'Nesneler', kim: 'ayaz', poz: 'goster', hedef: 'css:[data-dk-panel="nesneler"] [data-a="objAdd"]', tur: 'eylem',
         metin: 'Sahneye kendi nesneni ekle. Nesne ekle düğmesinden bir Metin nesnesi seç.',
         gorev: 'Bir metin nesnesi ekle',
         gosterim: { eylem: 'sec', metin: 'Metin' },
@@ -355,7 +355,7 @@
         bitti: function () { var o = karakterObj(); return !!(o && (!o.vis || o.vis.k === 'hep')); }
       },
       {
-        id: 'bilesen-ekle', bolum: 'Bileşenler', kim: 'ayaz', poz: 'goster', hedef: 'css:[data-a="compAdd"][data-sc="obj"]', tur: 'eylem',
+        id: 'bilesen-ekle', bolum: 'Bileşenler', kim: 'ayaz', poz: 'goster', hedef: 'nesne-bilesen-ekle', tur: 'eylem',
         metin: 'Nesneye davranışını bileşenler verir. Bileşen ekle düğmesinden, karakterde olmayan Resim bileşenini seç.',
         gorev: 'Karakter nesnesine Resim bileşeni ekle',
         gosterim: { eylem: 'sec', metin: 'Resim' },

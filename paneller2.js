@@ -537,7 +537,7 @@
       return `<div class="p2-wrap">
         <div class="p2-bar">
           <div class="search">${ic('search', 13)}<input placeholder="Değişken ara" value="${esc(st.varQ)}" oninput="P2.onVarSearch(this.value)" aria-label="Değişken ara"></div>
-          <button class="b sec" style="height:28px;padding:0 9px" data-a="p2VarAdd">${ic('plus', 13)}Ekle</button>
+          <button class="b sec" style="height:28px;padding:0 9px" data-a="p2VarAdd" data-tur="degisken-ekle">${ic('plus', 13)}Ekle</button>
         </div>
         <div class="p2-scroll" id="p2-var-list">${renderVarsBody()}</div>
         <div class="p2-foot"><span class="num">${(S.vars || []).length} değişken</span><span class="cap">⋯ Kullanıldığı yerler</span></div>
@@ -906,11 +906,11 @@
     if (!list.length) {
       return emptyBox('store', 'Eşleşen mağaza paketi bulunamadı.', `<button class="b sec" data-a="p2StoreReset">Filtreyi temizle</button>`);
     }
-    return `<div class="p2-mgrid">${list.map(pk => `<div class="p2-mcard">
+    return `<div class="p2-mgrid">${list.map((pk, i) => `<div class="p2-mcard">
       <div class="p2-mth">${storeThumb(pk)}</div>
       <div style="font-weight:500;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(pk.name)}</div>
       <div class="cap" style="display:flex;justify-content:space-between;gap:6px"><span>${esc(pk.author)} · ${esc(pk.kindLabel)}</span><span class="num">${esc(pk.size)}</span></div>
-      <button class="b sec" style="height:26px;font-size:12px" data-a="p2StoreOffline">${ic('plus', 12)}Projeye ekle</button>
+      <button class="b sec" style="height:26px;font-size:12px" data-a="p2StoreOffline" data-tur="${i === 0 ? 'magaza-projeye-ekle-ilk' : 'magaza-projeye-ekle'}">${ic('plus', 12)}Projeye ekle</button>
     </div>`).join('')}</div>`;
   }
 

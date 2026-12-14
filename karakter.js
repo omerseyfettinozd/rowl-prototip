@@ -15,8 +15,8 @@ function exprInsp(c) {
   }).join('');
   const katBolumu = `<div data-tur="ifade-katmanlar"><span class="lab">Katmanlar</span><p class="cap" style="margin:0 0 8px;line-height:17px">İfade bir ön ayardır: gövde, yüz, kıyafet ve aksesuar seçimleri oyunda üst üste çizilir. Hepsini boş bırakırsan aşağıdaki tek resim kullanılır. Artı düğmesi bu katmana resimden parça ekler.</p><div style="display:flex;flex-direction:column;gap:10px">${katRows}</div></div>`;
   return `<div class="insp"><div style="aspect-ratio:200/250;max-height:180px;align-self:center;border-radius:8px;overflow:hidden;background:var(--can)">${katmanliExprArt(U.char, e.id)}</div>
-    <label><span class="lab">Ad</span><input class="field" value="${esc(e.name)}" onchange="exSet('name',this.value)"></label>
-    <label><span class="lab">Grup</span><input class="field" list="grps" value="${esc(e.group || '')}" placeholder="Grupsuz" onchange="exSet('group',this.value)"><datalist id="grps">${groups.map(g => `<option value="${esc(g)}">`).join('')}</datalist></label>
+    <label><span class="lab">Ad</span><input class="field" data-tur="ifade-ad-alani" value="${esc(e.name)}" onchange="exSet('name',this.value)"></label>
+    <label><span class="lab">Grup</span><input class="field" data-tur="ifade-grup-alani" list="grps" value="${esc(e.group || '')}" placeholder="Grupsuz" onchange="exSet('group',this.value)"><datalist id="grps">${groups.map(g => `<option value="${esc(g)}">`).join('')}</datalist></label>
     <div><span class="lab">Resim</span><div style="display:flex;gap:8px"><button class="b sec" data-a="exImg">${ic('image', 13)}Resmi değiştir</button></div><div class="cap" style="margin-top:6px">PNG, saydam zeminli. Katmanlı dosya da olabilir.</div></div>
     ${katBolumu}
     <div class="cap">${n ? `${n} satırda kullanılıyor` : 'Henüz hiçbir satırda kullanılmıyor'}</div>
@@ -46,7 +46,7 @@ function karakterGovde(panel) {
     return {
       list,
       ana: `<main class="isl mid${panel ? ' pg-ana' : ''}" id="cmain"><div class="dk-empty">${ic('person', 30, 'var(--t3)')}<div style="font-weight:500;color:var(--t1)">Henüz karakter yok</div><p>Hikâyende konuşacak birini ekle. Ekledikten sonra Yaz kipinde satırına atayabilirsin.</p><button class="b pri" data-a="caNew" data-tur="karakter-yeni">${ic('plus', 13)}Yeni karakter</button></div></main>`,
-      sag: `<div class="right${panel ? ' pg-sag' : ''}"><section class="isl" style="flex:1;min-height:0;display:flex;flex-direction:column"><div class="insp"><h3>Karakterler</h3><p class="cap" style="margin:0;line-height:17px">Henüz karakter yok. Yeni karakter oluşturarak başla; ifadelerini sonra eklersin.</p></div></section></div>`,
+      sag: `<div class="right kar-sag${panel ? ' pg-sag' : ''}"><section class="isl" style="flex:none;display:flex;flex-direction:column"><div class="insp"><h3>Karakterler</h3><p class="cap" style="margin:0;line-height:17px">Henüz karakter yok. Yeni karakter oluşturarak başla; ifadelerini sonra eklersin.</p></div></section></div>`,
     };
   }
   const q = U.eq.toLocaleLowerCase('tr'); const groups = [...new Set(c.exprs.map(e => e.group || 'Grupsuz'))];
@@ -68,7 +68,7 @@ function karakterGovde(panel) {
   return {
     list,
     ana: `<main class="isl mid${panel ? ' pg-ana' : ''}" id="cmain">${mid}</main>`,
-    sag: `<div class="right${panel ? ' pg-sag' : ''}"><section class="isl" style="flex:1;min-height:0;display:flex;flex-direction:column">${insp}</section>${karEk ? `<section class="isl a4-kar-den" style="flex:none;display:flex;flex-direction:column">${karEk}</section>` : ''}</div>`,
+    sag: `<div class="right kar-sag${panel ? ' pg-sag' : ''}"><section class="isl" style="flex:none;display:flex;flex-direction:column">${insp}</section>${karEk ? `<section class="isl a4-kar-den" style="flex:none;display:flex;flex-direction:column">${karEk}</section>` : ''}</div>`,
   };
 }
 function karakterSonra(kok) {
