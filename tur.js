@@ -515,6 +515,7 @@
   var hayaletKutu, hayaletEl, hayaletHalkaEl, hayaletBalonEl, hayaletAnim = null, hayaletZamanlar = [], hayaletSayac = 0, otomatikGosterilmis = {}, otomatikGosterZaman = null;
   var alistirmaEl = null, alistirmaTimer = null, alistirmaAktif = false, alistirmaIpucuNo = 0, alistirmaBitirHazir = false;
   var hikayeErteleTimer = null, derslerRenderYapildi = false;
+  var derslerHazir = false;
   var yardimKutuEl = null, yardimTemizle = null, merkezMenuEl = null, merkezMenuTemizle = null;
   var el = {};
   var rafId = null, autoTimer = null, pollTimer = null;
@@ -1774,7 +1775,7 @@
       else if (!siradaki) siradaki = { id: liste[i].id, baslik: liste[i].baslik, sira: liste[i].sira, yuklu: !!liste[i].yuklu };
     }
     var aktifDersId = (state.ders && !state.tamam[state.ders]) ? state.ders : null;
-    return { toplam: liste.length, tamamSayi: tamamSayi, tamam: Object.assign({}, state.tamam), alistirmaTamam: Object.assign({}, state.alistirmaTamam), gosterAyar: Object.assign({}, state.gosterAyar), siradaki: siradaki, aktifDers: aktifDersId, d01Tamam: !!state.tamam[DERS_ID_BIRINCI] };
+    return { toplam: liste.length, tamamSayi: tamamSayi, tamam: Object.assign({}, state.tamam), alistirmaTamam: Object.assign({}, state.alistirmaTamam), gosterAyar: Object.assign({}, state.gosterAyar), siradaki: siradaki, aktifDers: aktifDersId, d01Tamam: !!state.tamam[DERS_ID_BIRINCI], derslerHazir: derslerHazir || window._rowlDerslerHazir === true };
   }
   /* --- Öğrenme merkezi --- */
   function merkezHtml() {
@@ -2014,6 +2015,7 @@
   /* --- olaylar --- */
   function olaylariBagla() {
     document.addEventListener('rowl:dersler', function () {
+      derslerHazir = true;
       if (modalTip === 'merkez' && scrimEl) scrimEl.innerHTML = merkezHtml();
       if (bekleyenDersId) {
         var bekId = bekleyenDersId;

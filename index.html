@@ -83,7 +83,7 @@
       }).catch(function () { return null; });
     });
   });
-  function yayinla() { document.dispatchEvent(new CustomEvent('rowl:dersler')); }
+  function yayinla() { window._rowlDerslerHazir = true; document.dispatchEvent(new CustomEvent('rowl:dersler')); }
   zincir.then(yayinla, yayinla);
 })();
 </script>

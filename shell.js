@@ -404,6 +404,9 @@ function openProjectSettingsDlg() {
   document.body.append(w);
 }
 
+/* Dersler yüklenince Projeler açıksa öğretici kartı güncel toplamla yeniden çizilsin. */
+document.addEventListener('rowl:dersler', () => { try { if (typeof U !== 'undefined' && U.view === 'projeler' && typeof render === 'function') render(); } catch (e) { } });
+
 /* başlangıç */
 V.projeler = app => {
   const projs = Array.isArray(S.projects) ? S.projects : [];
@@ -451,7 +454,8 @@ V.projeler = app => {
       }
     } catch (e) { }
     // Tutorial catalog lives in tur.js; the local list is only a fallback.
-    const toplam = o?.toplam || katalog.length;
+    // Dersler tamamen yüklenmeden toplam bilinemez: yanlış toplam hiç yazılmaz.
+    const toplam = o?.derslerHazir ? o.toplam : null;
     const tamamSayi = o ? o.tamamSayi : katalog.filter(([id]) => !!tamam[id]).length;
     const siradaki = o ? (o.siradaki ? [o.siradaki.id, o.siradaki.baslik] : null) : (katalog.find(([id]) => !tamam[id]) || null);
     let birincilMetin = 'İlk hikâyeli oyununu yap', birincilDers = 'd01-ilk-oyun';
@@ -459,11 +463,12 @@ V.projeler = app => {
     else if (tamam['d01-ilk-oyun'] && !siradaki) { birincilMetin = 'İlk hikâyeli oyununu yap'; birincilDers = 'd01-ilk-oyun'; }
     return { tamamSayi, toplam, birincilMetin, birincilDers };
   })();
+  const turSayacHtml = turBilgi.toplam != null ? `<div style="margin-top:2px;font-size:12px;line-height:17px;color:var(--t2)">${turBilgi.tamamSayi}/${turBilgi.toplam} ders</div>` : '';
   const turHtml = !turKartKapali ? `<section class="p3-tur-card" data-tur="ogretici-kart">
     <div class="p3-tur-maskot">${window.MASKOT ? MASKOT.svg('ayaz', 'selam', 44) + MASKOT.svg('duman', 'selam', 44) : ''}</div>
     <div style="flex:1 1 180px;min-width:min(180px,100%)">
       <div style="font-size:14px;font-weight:600;line-height:19px">Rowl'u adım adım öğren</div>
-      <div style="margin-top:2px;font-size:12px;line-height:17px;color:var(--t2)">${turBilgi.tamamSayi}/${turBilgi.toplam} ders</div>
+      ${turSayacHtml}
     </div>
     <button class="b pri" data-a="turBaslat" data-ders="${esc(turBilgi.birincilDers)}">${esc(turBilgi.birincilMetin)}</button>
     <button class="b sec" data-a="turMerkez">Tüm dersler</button>
