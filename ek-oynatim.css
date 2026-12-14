@@ -1,0 +1,78 @@
+/* Oynatım ve kayıt (A1): tercihler, yuva sayfalama, hata ayıklayıcı kartı.
+   Renkler değişkenlerden gelir; gölge yalnız yüzen katmanlarda. */
+
+.game .say p { font-size: calc(clamp(11px, calc(var(--u) * .04), 30px) * var(--oy-olcek, 1)); }
+.game .say b { font-size: calc(clamp(10px, calc(var(--u) * .032), 24px) * var(--oy-olcek, 1)); }
+.game .opt { font-size: calc(clamp(11px, calc(var(--u) * .033), 24px) * var(--oy-olcek, 1)); }
+
+.game.oy-kutu-ust .say { top: 6%; bottom: auto; }
+.game.oy-kutu-saydam .say { background: color-mix(in srgb, #070B14 calc(var(--oy-kutu-op, 1) * 100%), transparent); border-radius: 8px; padding: 10px 12px; }
+
+.game.oy-hc .say { background: #000; color: #fff; border: 1px solid #fff; border-radius: 8px; padding: 10px 12px; }
+.game.oy-hc .say b { color: #fff; }
+.game.oy-hc .say.narr p { color: #fff; }
+.game.oy-hc .opt { background: #000; color: #fff; box-shadow: inset 0 0 0 2px #fff; }
+.game.oy-hc .opt:hover, .game.oy-hc .opt.hot { background: #fff; color: #000; }
+.game.oy-hc .opt-ipucu { color: #fff; }
+.game.oy-hc .oy-ovl-card { background: #000; color: #fff; border: 1px solid #fff; box-shadow: none; }
+.game.oy-hc .oy-ovl-t { color: #fff; }
+.game.oy-hc .oy-mbtn { background: #000; color: #fff; box-shadow: inset 0 0 0 1px #fff; }
+.game.oy-hc .oy-mbtn:hover, .game.oy-hc .oy-mbtn.pri { background: #fff; color: #000; }
+.game.oy-hc .oy-slot { background: #000; box-shadow: inset 0 0 0 1px #fff; color: #fff; }
+.game.oy-hc .oy-qmenu { background: #000; box-shadow: inset 0 0 0 1px #fff; }
+.game.oy-hc .oy-qbtn { color: #fff; }
+.game.oy-hc .oy-theme-foot, .game.oy-hc .oy-slot-meta span { color: #fff; opacity: .85; }
+
+.game.oy-hareket-az *, .game.oy-hareket-az *::before, .game.oy-hareket-az *::after { transition: none !important; animation: none !important; }
+
+/* ayarlar: tercih bölümü */
+.oy-tercih-ek { display: flex; flex-direction: column; gap: 10px; }
+.oy-set-hd { font-size: 12px; font-weight: 600; color: var(--t2); margin-top: 6px; }
+.oy-tercih-ek .oy-set-row { min-height: 44px; flex-wrap: wrap; }
+.oy-tercih-ek .oy-seg button { min-height: 44px; padding: 0 12px; }
+.oy-tercih-btn { min-height: 44px; }
+.oy-tercih-sec { min-height: 44px; }
+.oy-tercih-ek input[type=range] { min-height: 44px; }
+.oy-tus-row .num { font-size: 12px; color: var(--t2); }
+
+/* Z2: kontroller tablosu + seçim odağı + sanal kumanda */
+.oy-kontrol-bas { display: flex; justify-content: space-between; gap: 8px; }
+.oy-kontrol-row > span:first-child { flex: 1; min-width: 90px; }
+.game .opt.odak { box-shadow: inset 0 0 0 2px var(--acc, #F3D98A); outline: 2px solid var(--acc, #F3D98A); outline-offset: 1px; }
+.oy-sanal-pad { position: absolute; left: 10px; bottom: 10px; z-index: 9; width: 176px; padding: 10px; border-radius: 12px; background: rgba(10,14,24,.92); color: #E9E3CF; box-shadow: 0 12px 28px -8px rgba(0,0,0,.55); }
+.oy-sanal-bas { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 8px; }
+.oy-sanal-izgara { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.oy-sanal-tus { min-width: 36px; min-height: 44px; border-radius: 9px; background: rgba(233,227,207,.12); color: inherit; font-size: 13px; font-weight: 600; }
+.oy-sanal-tus.oy-sanal-start { grid-column: span 2; font-size: 11px; }
+.oy-sanal-not { margin-top: 8px; font-size: 10.5px; line-height: 14px; }
+
+/* satır denetçisi ek bölümü */
+.oy-satir-ek { display: flex; flex-direction: column; gap: 2px; }
+.oy-satir-ek .field { min-height: 36px; }
+.oy-ek-btn { min-height: 44px; }
+
+/* kayıt yuvaları: sayfalama + özet */
+.oy-kayit-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.oy-kayit-nav .b { min-height: 44px; }
+.oy-slot-ozet { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 11px; line-height: 15px; color: rgba(233,227,207,.75); }
+.oy-slot-sure { font-size: 10.5px; color: rgba(233,227,207,.55); }
+
+/* hata ayıklayıcı kartı (yan bölüm) */
+.oy-debug { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.oy-debug-not { color: var(--warn); line-height: 17px; }
+.oy-debug-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.oy-debug-var { display: grid; grid-template-columns: 1fr 110px; gap: 8px; align-items: center; font-size: 12.5px; }
+.oy-debug-var .field { min-height: 44px; }
+.oy-debug-profil { display: flex; gap: 8px; flex-wrap: wrap; }
+.oy-debug-profil .field { flex: 1; min-width: 120px; min-height: 44px; }
+.oy-debug > .field { min-height: 44px; }
+.oy-debug > .b { align-self: flex-start; }
+
+@media (max-width: 760px) {
+  .oy-debug-var { grid-template-columns: 1fr; }
+  .oy-tercih-ek .oy-seg { flex-wrap: wrap; }
+  .game .oy-qmenu .oy-qbtn { min-height: 44px; min-width: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .oy-debug *, .oy-tercih-ek * { transition: none !important; animation: none !important; }
+}

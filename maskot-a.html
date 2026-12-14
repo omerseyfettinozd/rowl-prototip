@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maskot A önizleme</title>
+<script src="maskotlar-a.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #111214;
+    color: #E6E7EA;
+    font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  header { padding: 24px 24px 8px; }
+  header h1 { margin: 0 0 6px; font-size: 22px; font-weight: 600; letter-spacing: 0; }
+  header p { margin: 0; color: #A0A3AB; max-width: 640px; }
+  .serit { padding: 28px 24px 36px; margin-top: 16px; }
+  .serit-koyu { background: #18191C; color: #E6E7EA; }
+  .serit-acik { background: #FFFFFF; color: #111214; }
+  .serit h2 { margin: 0 0 4px; font-size: 17px; font-weight: 600; }
+  .maskot { max-width: 1240px; margin: 0 auto 40px; }
+  .maskot:last-of-type { margin-bottom: 0; }
+  .maskot h3 { margin: 24px 0 12px; font-size: 14px; font-weight: 600; }
+  .poz {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 12px 32px;
+    padding: 16px 0;
+  }
+  .serit-koyu .poz { border-top: 1px solid rgba(255, 255, 255, .12); }
+  .serit-acik .poz { border-top: 1px solid rgba(17, 18, 20, .12); }
+  .poz-ad { flex: 0 0 150px; align-self: center; font-weight: 500; }
+  .hucre { text-align: center; }
+  .hucre svg { display: block; margin: 0 auto; }
+  .boyut { display: block; margin-top: 6px; font-size: 11px; opacity: .65; }
+  @media (max-width: 760px) {
+    .poz-ad { flex-basis: 100%; }
+    .poz { gap: 16px 20px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Maskot A önizleme</h1>
+  <p>Geometrik ve düz üslup. İki maskotun beş pozu üç boyutta gösterilir; göster pozu sol ve sağ yönle ayrı ayrı yer alır.</p>
+</header>
+<main id="kok"></main>
+<noscript><p style="padding:0 24px">Önizlemede maskotları görmek için JavaScript gerekir.</p></noscript>
+<script>
+(function () {
+  var kok = document.getElementById('kok');
+  var seritler = [
+    ['serit-koyu', 'Koyu zemin'],
+    ['serit-acik', 'Açık zemin']
+  ];
+  var maskotlar = [
+    ['ayaz', 'Ayaz, kar baykuşu'],
+    ['duman', 'Duman, kuzgun']
+  ];
+  var pozlar = [
+    ['anlat', 'Anlat', {}],
+    ['selam', 'Selam', {}],
+    ['goster', 'Göster (sol)', { yon: 'sol' }],
+    ['goster', 'Göster (sağ)', { yon: 'sag' }],
+    ['dusun', 'Düşün', {}],
+    ['sevin', 'Sevin', {}]
+  ];
+  var boyutlar = [40, 72, 128];
+
+  seritler.forEach(function (serit) {
+    var bolum = document.createElement('section');
+    bolum.className = 'serit ' + serit[0];
+    var baslik = document.createElement('h2');
+    baslik.textContent = serit[1];
+    bolum.appendChild(baslik);
+
+    maskotlar.forEach(function (maskot) {
+      var grup = document.createElement('div');
+      grup.className = 'maskot';
+      var ad = document.createElement('h3');
+      ad.textContent = maskot[1];
+      grup.appendChild(ad);
+
+      pozlar.forEach(function (poz) {
+        var satir = document.createElement('div');
+        satir.className = 'poz';
+        var pozAd = document.createElement('span');
+        pozAd.className = 'poz-ad';
+        pozAd.textContent = poz[1];
+        satir.appendChild(pozAd);
+
+        boyutlar.forEach(function (boyut) {
+          var hucre = document.createElement('span');
+          hucre.className = 'hucre';
+          hucre.innerHTML = window.MASKOT.svg(maskot[0], poz[0], boyut, poz[2]);
+          var etiket = document.createElement('span');
+          etiket.className = 'boyut';
+          etiket.textContent = boyut + ' px';
+          hucre.appendChild(etiket);
+          satir.appendChild(hucre);
+        });
+
+        grup.appendChild(satir);
+      });
+
+      bolum.appendChild(grup);
+    });
+
+    kok.appendChild(bolum);
+  });
+})();
+</script>
+</body>
+</html>

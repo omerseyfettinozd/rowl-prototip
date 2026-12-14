@@ -1,12 +1,18 @@
 /* Editör kabuğu: üst çubuk, dock yerleşimi, başlangıç ekranı, proje ayarları, komut paleti. */
 function topNavHtml(active) {
-  const seg = ['yaz', 'akis', 'sahne'].map((m, i) => `<button class="${active === m ? 'on' : ''}" data-a="mode" data-m="${m}" data-tur="kip-${m}" data-tip="${['Yaz', 'Akış', 'Sahne'][i]}|${i + 1}">${['Yaz', 'Akış', 'Sahne'][i]}</button>`).join('');
+  const seg = window.DOCK?.calismaAlaniHtml
+    ? DOCK.calismaAlaniHtml()
+    : ['yaz', 'akis', 'sahne'].map((m, i) => `<button class="${active === m ? 'on' : ''}" data-a="mode" data-m="${m}" data-tur="kip-${m}" data-tip="${['Yaz', 'Akış', 'Sahne'][i]}|${i + 1}">${['Yaz', 'Akış', 'Sahne'][i]}</button>`).join('');
+  const odakId = (() => { try { return window.DOCK?.odak?.(); } catch (e) { return null; } })();
+  const karOn = odakId ? (odakId === 'karakter' && panelGorunur('karakter')) : (active === 'karakter' || panelGorunur('karakter'));
+  const varOn = odakId ? (odakId === 'varliklar' && panelGorunur('varliklar')) : (active === 'varliklar' || panelGorunur('varliklar'));
+  const segHtml = window.DOCK?.calismaAlaniHtml ? seg : `<div class="seg" role="tablist" aria-label="Kip" data-tur="kipler">${seg}</div>`;
   return `<div class="c top-nav">
-    <div class="seg" role="tablist" aria-label="Kip" data-tur="kipler">${seg}</div>
+    ${segHtml}
     <span class="vr"></span>
     <div class="top-links">
-      <button class="b ghost top-link ${active === 'karakter' ? 'on' : ''}" data-a="openChars" data-tur="karakterler" data-tip="Karakterler" aria-label="Karakterler" ${active === 'karakter' ? 'aria-current="page"' : ''}>${ic('person', 14)}<span class="top-link-t">Karakterler</span></button>
-      <button class="b ghost top-link ${active === 'varliklar' ? 'on' : ''}" data-a="openAssets" data-tip="Varlıklar" aria-label="Varlıklar" ${active === 'varliklar' ? 'aria-current="page"' : ''}>${ic('grid', 14)}<span class="top-link-t">Varlıklar</span></button>
+      <button class="b ghost top-link ${karOn ? 'on' : ''}" data-a="openChars" data-tur="karakterler" data-tip="Karakterler" aria-label="Karakterler" ${karOn ? 'aria-current="page"' : ''}>${ic('person', 14)}<span class="top-link-t">Karakterler</span></button>
+      <button class="b ghost top-link ${varOn ? 'on' : ''}" data-a="openAssets" data-tip="Varlıklar" aria-label="Varlıklar" ${varOn ? 'aria-current="page"' : ''}>${ic('grid', 14)}<span class="top-link-t">Varlıklar</span></button>
     </div>
   </div>`;
 }
@@ -17,23 +23,24 @@ function topbar(mode) {
       <button class="ib hide-sm" data-a="redo" data-tip="Yinele|Ctrl Shift Z" ${H.fut.length ? '' : 'disabled'} style="transform:scaleX(-1)">${ic('undo', 15)}</button></div>
     ${topNavHtml(mode)}
     <div class="r"><span class="saved" id="saved">${U.dirty ? 'Kaydediliyor' : 'Kaydedildi'}</span>
-      <button class="ib hide-sm" data-a="palette" data-tip="Her şeyi bul|Ctrl K">${ic('search', 15)}</button>
+      <button class="ib hide-sm" data-a="palette" data-tur="palet-ac" data-tip="Her şeyi bul|Ctrl K" aria-label="Ara">${ic('search', 15)}</button>
       <button class="b ghost dk-winbtn" data-a="winMenu" data-tur="pencereler" data-tip="Pencere ve yerleşimler" aria-label="Pencereler">${ic('layout', 15)}<span class="hide-sm">Pencereler</span></button>
       <button class="b sec" data-a="openExport" data-tur="disa-aktar" data-tip="Dışa aktar / Derle" aria-label="Dışa aktar">${ic('popout', 13)}<span class="hide-sm">Dışa aktar</span></button>
       <button class="b pri" data-a="play" data-tur="oyna" data-tip="Bu sahneden oyna|P">${ic('play', 12)}<span class="hide-sm">Oyna</span></button>
-      <button class="ib hide-sm" data-a="moreMenu" aria-label="Diğer">${ic('more', 16)}</button>
+      <button class="ib" data-a="moreMenu" data-tur="diger-menu-ac" aria-label="Diğer">${ic('more', 16)}</button>
       <button class="ib show-sm" data-a="openChars" data-tur="karakterler" data-tip="Karakterler" aria-label="Karakterler">${ic('person', 16)}</button></div>
   </header>`;
 }
 A.mode = el => go(el.dataset.m);
-A.openChars = () => { if (['yaz', 'akis', 'sahne'].includes(U.view)) U.back = U.view; go('karakter'); };
-A.openPlayerUi = () => { if (['yaz', 'akis', 'sahne'].includes(U.view)) U.back = U.view; go('oyuncu-arayuzu'); };
+A.openChars = () => { sayfaAc('karakter'); };
+A.openPlayerUi = () => { sayfaAc('oyuncu-arayuzu'); };
 A.openExport = () => window.P3?.openExportDlg?.();
 A.openSettings = el => window.P3?.openSettingsDlg?.(el?.dataset?.tab || 'genel');
 A.openNewProj = el => window.P3?.openNewProjectDlg?.(el?.dataset?.tpl || 'gorsel');
-A.play = () => { U.stagePlay = false; OY.inline = false; U.back = U.view; OY.reset(U.scene); log('Oyun başlatıldı: ' + (S.scenes[U.scene]?.title || U.scene), 'info'); go('onizleme'); };
+A.play = () => { U.stagePlay = false; OY.inline = false; OY.reset(U.scene); log('Oyun başlatıldı: ' + (S.scenes[U.scene]?.title || U.scene), 'info'); sayfaAc('oyna', { tamEkran: true }); };
 A.palette = () => openPalette();
-A.turBaslat = () => { window.TUR?.baslat?.(); };
+A.turBaslat = el => { const id = el?.dataset?.ders; if (id) window.TUR?.baslat?.(id); else window.TUR?.baslat?.(); };
+A.turMerkez = () => { window.TUR?.merkez?.(); };
 A.turKartKapat = () => { try { localStorage.setItem('rowl-tur-kart-kapali', '1'); } catch (e) { } render(); };
 A.projMenu = el => menu(el, [
   { head: S.project.name },
@@ -43,15 +50,15 @@ A.projMenu = el => menu(el, [
   { label: 'Dışa aktar / Derle…', icon: 'popout', run: () => window.P3?.openExportDlg?.() },
   '-',
   { label: 'Varlıklar', icon: 'grid', run: A.openAssets },
-  { label: 'Karakterler', icon: 'person', run: () => { U.back = U.view; go('karakter'); } },
+  { label: 'Karakterler', icon: 'person', run: () => A.openChars() },
   { label: 'Oyuncu arayüzü', icon: 'layout', run: A.openPlayerUi },
   '-',
   { label: 'Proje ayarları…', icon: 'settings', run: () => openProjectSettingsDlg() },
 ]);
-A.moreMenu = el => menu(el, [
+A.moreMenu = el => { const m = menu(el, [
   { label: 'Her şeyi bul', icon: 'search', k: 'Ctrl K', run: openPalette },
   { label: 'Varlık kitaplığı', icon: 'grid', run: () => A.openAssets() },
-  { label: 'Karakterler', icon: 'person', run: () => { U.back = U.view; go('karakter'); } },
+  { label: 'Karakterler', icon: 'person', run: () => A.openChars() },
   { label: 'Oyuncu arayüzü', icon: 'layout', run: A.openPlayerUi },
   { label: 'Dışa aktar / Derle…', icon: 'popout', run: () => window.P3?.openExportDlg?.() },
   '-',
@@ -65,13 +72,18 @@ A.moreMenu = el => menu(el, [
   { label: 'Yardım', icon: 'book', run: () => DOCK?.openPanel?.('yardim') },
   { label: 'Kısayollar', icon: 'grid', run: () => window.P3?.openSettingsDlg?.('kisayollar') || showKeys() },
 ]);
+  if (m) {
+    const paletItem = m.querySelector('.mi[data-i="0"]'); if (paletItem) paletItem.setAttribute('data-tur', 'palet-ac');
+    const ayarItem = m.querySelector('.mi[data-i="7"]'); if (ayarItem) ayarItem.setAttribute('data-tur', 'editor-ayarlari-ac');
+  }
+};
 function showKeys() { confirmDlg({ title: 'Kısayollar', body: '1, 2, 3: kipler. P: oyna. Ctrl K: her şeyi bul. Ctrl Z / Ctrl Shift Z: geri al, yinele. Yaz kipinde boş satıra / yaz: blok ekle. Akış kipinde sürükle: kaydır, tekerlek: yakınlaştır. Önizlemede boşluk ya da tıklama: ilerle. Esc: geri dön ya da sürüklemeyi iptal et.', ok: 'Anladım' }); }
 
 function filterTree(q) { q = q.toLocaleLowerCase('tr'); $$('#tree .row').forEach(r => r.style.display = r.textContent.toLocaleLowerCase('tr').includes(q) ? '' : 'none'); }
 A.leftTab = el => { U.left = el.dataset.t; render(); };
 A.toggleCh = el => { U.open[el.dataset.c] = !U.open[el.dataset.c]; render(); };
-A.pickScene = el => { U.scene = el.dataset.s; U.pvStep = null; const l = lastLine(U.scene); U.sel = l ? { k: 'block', id: l.id } : { k: 'scene', id: U.scene }; if (U.view === 'sahne' && U.stagePlay) OY.st = null; log('Sahne seçildi: ' + (S.scenes[U.scene]?.title || U.scene), 'info'); render(); };
-A.openChar = el => { U.char = el.dataset.c; U.back = U.view; go('karakter'); };
+A.pickScene = el => { U.scene = el.dataset.s; U.pvStep = null; const l = lastLine(U.scene); U.sel = l ? { k: 'block', id: l.id } : { k: 'scene', id: U.scene }; if (panelGorunur('sahne') && U.stagePlay) OY.st = null; log('Sahne seçildi: ' + (S.scenes[U.scene]?.title || U.scene), 'info'); render(); };
+A.openChar = el => { U.char = el.dataset.c; sayfaAc('karakter'); };
 A.openSorunlar = () => { if (window.DOCK && DOCK.openPanel) DOCK.openPanel('sorunlar'); };
 function yeniSahneAdi() {
   const taken = new Set(Object.values(S.scenes || {}).map(s => s.title));
@@ -93,13 +105,18 @@ function previewCard() {
 }
 
 function shell(mode, midHtml, inspHtml) {
-  return topbar(mode) + `<div class="shell-body">${knav(mode)}${DOCK.renderWorkspaceHtml(mode, midHtml, inspHtml)}</div>` + statusbar();
+  /* DOCK yeni API'deyse orta alan/denetçi HTML'ini DOCK alır; yoksa SAYFA ciz/denetci eski imzayla verilir */
+  const sayfaId = SAYFA[mode] ? mode : 'yaz';
+  const mid = midHtml ?? (window.SAYFA?.[sayfaId]?.ciz?.() || '');
+  const insp = inspHtml ?? (window.SAYFA?.[sayfaId]?.denetci?.() || '');
+  const workspace = window.DOCK?.renderWorkspaceHtml ? DOCK.renderWorkspaceHtml(mode, mid, insp) : mid;
+  return topbar(mode) + `<div class="shell-body">${knav(mode)}${workspace}</div>` + statusbar();
 }
 
 function statusbar() {
   const lost = Object.keys(S.scenes).filter(s => !reach().has(s) && S.chapters.some(c => c.scenes.includes(s)));
   const issues = typeof collectIssues === 'function' ? collectIssues() : [];
-  const lOn = DOCK.isEdgeOpen('left'), bOn = DOCK.isEdgeOpen('bottom'), rOn = DOCK.isEdgeOpen('right');
+  const lOn = window.DOCK?.isEdgeOpen?.('left'), bOn = window.DOCK?.isEdgeOpen?.('bottom'), rOn = window.DOCK?.isEdgeOpen?.('right');
   const statusHtml = lost.length
     ? `<button class="sb-link sb-warn" data-a="openSorunlar" data-tur="sorunlar" data-tip="Sorunlar panelini aç">${ic('warn', 12)}<span>${lost.length} sahneye ulaşılamıyor</span></button><a href="#akis" style="margin-left:6px">Akışta göster</a><button class="sb-link" data-a="openSorunlar" style="margin-left:8px">Sorunlar${issues.length ? ` <span class="num">(${issues.length})</span>` : ''}</button>`
     : issues.length
@@ -166,7 +183,7 @@ function openProjectSettingsDlg() {
   };
 
   const applyMut = (label, fn) => {
-    if (window.OY && U.view === 'onizleme') OY._noAnim = true;
+    if (typeof OY !== 'undefined' && panelGorunur('oyna')) OY._noAnim = true;
     mut(label, fn);
   };
 
@@ -253,6 +270,24 @@ function openProjectSettingsDlg() {
         <div class="cap">Önizlemede çentik ve köşe güvenli alanını kesikli çizgiyle gösterir.</div>
       </div>
 
+      <div class="ps-sect-t">Kayıt</div>
+
+      <div class="dk-aprow">
+        <div class="dk-aphead">
+          <span>Kayıt yuvası sayısı</span>
+          <input class="field" type="number" min="1" max="100" step="1" value="${Math.max(1, Math.min(100, Math.round(Number(S.project?.kayitYuvaSayisi) || 6)))}" data-ps-kayit-yuva data-tur="kayit-yuva-sayisi" aria-label="Kayıt yuvası sayısı" style="width:96px">
+        </div>
+        <div class="cap">Oyuncunun kullanabileceği kayıt yuvası sayısı (1–100). Kayıt ekranında sayfa başına 6 yuva gösterilir.</div>
+      </div>
+
+      <div class="dk-aprow">
+        <div class="dk-aphead">
+          <span>Geri sarma adımı</span>
+          <input class="field" type="number" min="1" max="500" step="1" value="${Math.max(1, Math.min(500, Math.round(Number(S.project?.geriAdim) || 50)))}" data-ps-geri-adim data-tur="geri-adim-sayisi" aria-label="Geri sarma adımı sayısı" style="width:96px">
+        </div>
+        <div class="cap">Oyuncunun kaç adım geri sarabileceğini belirler; geçmiş kayıtlara da yazılır.</div>
+      </div>
+
       <div style="margin-top:16px;display:flex;justify-content:flex-end">
         <button class="b pri" data-x="0">Tamam</button>
       </div>
@@ -284,6 +319,25 @@ function openProjectSettingsDlg() {
       };
     });
 
+    const kayitYuvalari = $('[data-ps-kayit-yuva]', w);
+    if (kayitYuvalari) {
+      kayitYuvalari.onchange = () => {
+        const v = Math.max(1, Math.min(100, Math.round(Number(kayitYuvalari.value) || 6)));
+        kayitYuvalari.value = v;
+        applyMut('Kayıt yuvası sayısı', () => { S.project.kayitYuvaSayisi = v; });
+        draw();
+      };
+    }
+    const geriAdim = $('[data-ps-geri-adim]', w);
+    if (geriAdim) {
+      geriAdim.onchange = () => {
+        const v = Math.max(1, Math.min(500, Math.round(Number(geriAdim.value) || 50)));
+        geriAdim.value = v;
+        applyMut('Geri sarma adımı', () => { S.project.geriAdim = v; });
+        draw();
+      };
+    }
+
     const clr = $('.ps-color-in', w);
     if (clr) {
       clr.oninput = () => {
@@ -293,7 +347,7 @@ function openProjectSettingsDlg() {
         const sw = $('.ps-swatch', w); if (sw) sw.style.background = clr.value;
         const hx = $('#ps-bant-hex', w); if (hx) hx.textContent = clr.value.toUpperCase();
         saveProjectScreen();
-        if (window.OY && U.view === 'onizleme') OY._noAnim = true;
+        if (typeof OY !== 'undefined' && panelGorunur('oyna')) OY._noAnim = true;
         render();
       };
       clr.onchange = () => {
@@ -378,15 +432,39 @@ V.projeler = app => {
     </div>`;
   };
   const tpl = (id, t, d, pic) => `<button class="tpl" data-a="openNewProj" data-tpl="${id}"><span class="pic">${pic}</span><span><span style="display:block;font-weight:600;font-size:14px">${esc(t)}</span><span style="display:block;margin-top:3px;color:var(--t2);font-size:12.5px;line-height:17px">${esc(d)}</span></span></button>`;
+  const b4tpl = (id, t, d, pic, tur) => `<button class="tpl" data-a="b4Sablon" data-tpl="${id}" data-tur="${tur}"><span class="pic">${pic}</span><span><span style="display:block;font-weight:600;font-size:14px">${esc(t)}</span><span style="display:block;margin-top:3px;color:var(--t2);font-size:12.5px;line-height:17px">${esc(d)}</span></span></button>`;
   const mark = `<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="var(--t1)"/><circle cx="9" cy="12" r="3.6" fill="var(--win)"/><circle cx="17" cy="12" r="3.6" fill="var(--win)"/><circle cx="9.8" cy="11.4" r="1.1" fill="var(--t1)"/><circle cx="17.8" cy="11.4" r="1.1" fill="var(--t1)"/><path d="M11.6 17.2l1.4 1.6 1.4-1.6z" fill="var(--win)"/></svg>`;
   const turKartKapali = (() => { try { return localStorage.getItem('rowl-tur-kart-kapali') === '1'; } catch (e) { return false; } })();
+  const turBilgi = (() => {
+    const katalog = [['d01-ilk-oyun', 'İlk hikâyeli oyunun'], ['d02-karakter', 'Karakterler ve ifadeler'], ['d03-secim', 'Seçimler ve dallanma'], ['d04-degisken', 'Değişkenler ve koşullar'], ['d05-sahne', 'Sahne kipi: nesneler ve yerleşim'], ['d06-ses', 'Ses ve müzik'], ['d07-varlik', 'Varlıklar'], ['d08-animasyon', 'Animasyon'], ['d09-oyuncu-arayuzu', 'Oyuncu arayüzü'], ['d10-kayit-galeri', 'Kayıt, galeri ve başarımlar'], ['d11-betik', 'Betik'], ['d12-ceviri', 'Çeviri'], ['d13-paneller', 'Panelleri düzenle'], ['d14-yayimla', 'Yayımla']];
+    let tamam = {};
+    try {
+      const o = window.TUR?.ozet?.();
+      if (o) tamam = o.tamam || {};
+      else {
+        const kayit = JSON.parse(localStorage.getItem('rowl-dersler') || 'null');
+        if (kayit) tamam = kayit.tamam || {};
+        else {
+          const eski = JSON.parse(localStorage.getItem('rowl-tur') || 'null');
+          if (eski?.bitti) tamam = { 'd01-ilk-oyun': true };
+        }
+      }
+    } catch (e) { }
+    const tamamSayi = katalog.filter(([id]) => !!tamam[id]).length;
+    const siradaki = katalog.find(([id]) => !tamam[id]) || null;
+    let birincilMetin = 'İlk hikâyeli oyununu yap', birincilDers = 'd01-ilk-oyun';
+    if (tamam['d01-ilk-oyun'] && siradaki) { birincilMetin = 'Sıradaki ders: ' + siradaki[1]; birincilDers = siradaki[0]; }
+    else if (tamam['d01-ilk-oyun'] && !siradaki) { birincilMetin = 'İlk hikâyeli oyununu yap'; birincilDers = 'd01-ilk-oyun'; }
+    return { tamamSayi, birincilMetin, birincilDers };
+  })();
   const turHtml = !turKartKapali ? `<section class="p3-tur-card" data-tur="ogretici-kart">
     <div class="p3-tur-maskot">${window.MASKOT ? MASKOT.svg('ayaz', 'selam', 44) + MASKOT.svg('duman', 'selam', 44) : ''}</div>
-    <div style="flex:1;min-width:180px">
-      <div style="font-size:14px;font-weight:600;line-height:19px">İlk hikâyeli oyununu yap</div>
-      <div style="margin-top:2px;font-size:12px;line-height:17px;color:var(--t2)">Ayaz ve Duman editörü adım adım gösterir. Yaklaşık 10 dakika.</div>
+    <div style="flex:1 1 180px;min-width:min(180px,100%)">
+      <div style="font-size:14px;font-weight:600;line-height:19px">Rowl'u adım adım öğren</div>
+      <div style="margin-top:2px;font-size:12px;line-height:17px;color:var(--t2)">${turBilgi.tamamSayi}/14 ders</div>
     </div>
-    <button class="b pri" data-a="turBaslat">Başla</button>
+    <button class="b pri" data-a="turBaslat" data-ders="${esc(turBilgi.birincilDers)}">${esc(turBilgi.birincilMetin)}</button>
+    <button class="b sec" data-a="turMerkez">Tüm dersler</button>
     <button class="ib" data-a="turKartKapat" aria-label="Öğretici kartını kapat">${ic('close', 14)}</button>
   </section>` : '';
   const kurtarma = window._rowlKurtarma ? window._rowlKurtarma() : null;
@@ -401,22 +479,87 @@ V.projeler = app => {
       <button class="b sec" data-a="p3RecIgnore">Yok say</button>
     </div>
   </section>` : '';
+  const b4RecHtml = (() => {
+    let k = null;
+    try { k = window.B4 && window.B4.kurtarmaBilgisi ? window.B4.kurtarmaBilgisi() : null; } catch (e) { }
+    if (!k) return '';
+    const d = new Date(k.time); const p2 = n => String(n).padStart(2, '0');
+    const zaman = `${p2(d.getDate())}.${p2(d.getMonth() + 1)}.${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+    return `<section class="p3-rec b4-rec" role="status" data-tur="kurtarilmis-surum">
+    <div class="p3-rec-ic">${ic('save', 16, 'var(--warn)')}</div>
+    <div style="flex:1;min-width:200px">
+      <div style="font-weight:600;font-size:13.5px;color:var(--t1)">Kurtarılmış sürüm var</div>
+      <div class="cap" style="margin-top:2px;color:var(--t2)">${esc(k.name)} için ${esc(zaman)} tarihli otomatik kayıt hazır. Son iyi kopya da duruyor.</div>
+    </div>
+    <div class="p3-rec-act b4-rec-act">
+      <button class="b sec" data-a="b4RecAc" data-tur="kurtarilmis-ac">Kurtarılanı aç</button>
+      ${k.iyi ? '<button class="b sec" data-a="b4RecIyi" data-tur="kurtarilmis-iyi">Son iyi kopyayı aç</button>' : ''}
+      <button class="b sec" data-a="b4RecYokSay" data-tur="kurtarilmis-yok-say">Yok say</button>
+    </div>
+  </section>`;
+  })();
+  const hikayeKaydi = (() => { try { return window.ROWL_HIKAYEM_OKU ? window.ROWL_HIKAYEM_OKU() : JSON.parse(localStorage.getItem('rowl-hikayem') || 'null'); } catch (e) { return null; } })();
+  const hikayeHtml = hikayeKaydi && hikayeKaydi.project && hikayeKaydi.scenes ? (() => {
+    const ad = hikayeKaydi.project.name || 'Hikâyem';
+    const meta = sayMeta(hikayeKaydi);
+    const zaman = Number(hikayeKaydi.project.hikayemTime || hikayeKaydi.project.hikayemDuzenleme || 0);
+    let zamanMetni = '';
+    if (zaman) {
+      const d = new Date(zaman); const p2 = n => String(n).padStart(2, '0');
+      zamanMetni = `${p2(d.getDate())}.${p2(d.getMonth() + 1)}.${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+    }
+    const basSahne = hikayeKaydi.scenes[hikayeKaydi.start];
+    const gorsel = basSahne?.bg && typeof ART !== 'undefined' ? ART.scene(basSahne.bg) : `<div style="position:absolute;inset:0;background:var(--rai);display:flex;align-items:center;justify-content:center">${ic('book', 26, 'var(--t3)')}</div>`;
+    return `<div class="pcard p3-pcard tur-hikaye-kart" data-tur="hikayem-kart">
+      <button class="p3-pcard-hit" data-a="hikayeAc" aria-label="Hikâyem'i aç">
+        <div class="cv">${gorsel}</div>
+        <div class="p3-pcard-meta">
+          <div style="min-width:0;flex:1">
+            <div class="p3-pcard-name" style="font-weight:600;font-size:15px;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(ad)}<span style="margin-left:6px;font-size:11px;font-weight:500;color:var(--acc)">Hikâyem</span></div>
+            <div style="margin-top:3px;color:var(--t2)">${esc(meta)}</div>
+            ${zamanMetni ? `<div style="margin-top:3px;color:var(--t2)">Son düzenleme: ${esc(zamanMetni)}</div>` : ''}
+          </div>
+        </div>
+      </button>
+      <button class="b pri" data-a="hikayeAc" style="position:absolute;right:10px;bottom:10px;z-index:3">Aç</button>
+    </div>`;
+  })() : '';
   app.innerHTML = `<div class="home-mtop"><div style="display:flex;align-items:center;gap:8px;min-width:0">${mark}<span style="font-weight:600;font-size:15px">Rowl</span></div><button class="ib home-mmenu" data-a="homeMenu" aria-label="Menü" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 4h10M3 8h10M3 12h10"/></svg></button></div>
   <div class="home"><aside><div style="display:flex;align-items:center;gap:10px;padding:2px 8px 22px">${mark}<span style="font-weight:600;font-size:16px">Rowl</span></div>
-    <button class="nav on">${ic('folder', 16)}Projeler</button><button class="nav" data-a="turBaslat">${ic('book', 16)}Öğretici</button><button class="nav" data-a="soon" data-w="Örnekler">${ic('book', 16)}Örnekler</button><button class="nav" data-a="openAssets">${ic('grid', 16)}Varlık kitaplığı</button>
+    <button class="nav on">${ic('folder', 16)}Projeler</button><button class="nav" data-a="turBaslat">${ic('book', 16)}Öğretici</button><button class="nav" data-a="orneklerGit" data-tur="ornekler-girisi">${ic('book', 16)}Örnekler</button><button class="nav" data-a="openAssets">${ic('grid', 16)}Varlık kitaplığı</button>
     <a class="nav" href="harita.html" style="text-decoration:none">${ic('layers', 16)}Özellik haritası</a>
     <a class="nav" href="cihazlar.html" style="text-decoration:none">${ic('phone', 16)}Cihaz görünümleri</a>
     <div style="margin-top:auto"><button class="nav" data-a="openSettings">${ic('settings', 16)}Editör ayarları</button><button class="nav" data-a="theme">${ic('eye', 16)}Tema</button></div></aside>
     <main class="isl"><div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap"><div><h1>Projeler</h1><p style="margin:4px 0 0;color:var(--t2);font-size:14px">Kaldığın yerden devam et ya da yeni bir hikâyeye başla.</p></div>
-      <div style="display:flex;gap:8px;align-items:center"><button class="search hide-sm" style="margin:0;width:220px" data-a="palette">${ic('search', 13)}<span style="flex:1;text-align:left">Projelerde ara</span><span class="kbd">Ctrl K</span></button><button class="b sec" style="height:32px" data-a="openNewProj">${ic('plus', 14, 'currentColor', 1.8)}Yeni proje</button></div></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="search hide-sm" style="margin:0;width:220px" data-a="palette">${ic('search', 13)}<span style="flex:1;text-align:left">Projelerde ara</span><span class="kbd">Ctrl K</span></button><button class="b sec" style="height:32px" data-a="b4IceAktar" data-tur="proje-ice-aktar">${ic('popout', 13)}İçe aktar</button><button class="b sec" style="height:32px" data-a="b4FarkliKaydet" data-tur="proje-farkli-kaydet">Farklı kaydet</button><button class="b sec" style="height:32px" data-a="openNewProj">${ic('plus', 14, 'currentColor', 1.8)}Yeni proje</button></div></div>
       ${turHtml}
       ${recoveryHtml}
+      ${b4RecHtml}
       <h2 style="margin:28px 0 14px;font-size:15px;font-weight:600">Son açılanlar</h2>
-      <div class="cards">${projs.length ? projs.map(card).join('') : '<div class="cap">Henüz proje yok. Yeni proje oluştur.</div>'}</div>
+      <div class="cards">${hikayeHtml}${projs.length ? projs.map(card).join('') : '<div class="cap">Henüz proje yok. Yeni proje oluştur.</div>'}</div>
       <h2 style="margin:32px 0 14px;font-size:15px;font-weight:600">Yeni bir şeyle başla</h2>
       <div class="tpls">${tpl('bos', 'Boş', 'Yalnız bir başlangıç sahnesi.', ic('plus', 20, 'var(--t2)'))}${tpl('gorsel', 'Görsel roman', 'Arka plan, karakter ve konuşma kutusu hazır.', ic('image', 22, 'var(--acc)'))}${tpl('sesli', 'Sesli kitap', 'Anlatım, seslendirme ve bölüm akışı odaklı.', ic('sound', 22, 'var(--t2)'))}${tpl('secimli', 'Seçimli hikâye', 'Dallanan seçimler ve değişken akışı hazır.', ic('choice', 22, 'var(--t2)'))}</div>
+      <h2 class="b4-sablon-bas">Çalışan şablonlar</h2>
+      <div class="tpls">${b4tpl('nokta', 'Noktala-tıkla', 'Araştırılan oda, anahtar ve açılan kapı örneği.', ic('grid', 22, 'var(--acc)'), 'sablon-nokta')}${b4tpl('telefon', 'Telefon hikâyesi', 'Karşılıklı mesajlar ve cevap seçimi.', ic('phone', 22, 'var(--acc)'), 'sablon-telefon')}${b4tpl('zamanli', 'Zamanlı gerilim', 'Süreli seçim ve hızlı karar örneği.', ic('speed', 22, 'var(--acc)'), 'sablon-zamanli')}</div>
+      <h2 class="b4-sablon-bas" id="z2-ornekler" data-tur="ornekler-baslik">Örnekler</h2>
+      <div class="tpls" data-tur="ornekler">
+        <button class="tpl" data-a="z2OrnekAc" data-ornek="fener" data-tur="ornek-fener"><span class="pic">${ic('book', 22, 'var(--acc)')}</span><span><span style="display:block;font-weight:600;font-size:14px">Fener Kulesi</span><span style="display:block;margin-top:3px;color:var(--t2);font-size:12.5px;line-height:17px">Tam örnek hikâye: fırtına gecesi, seçimler ve karakterler. Tek tıkla aç.</span></span></button>
+        <button class="tpl" data-a="z2OrnekAc" data-ornek="nokta" data-tur="ornek-nokta"><span class="pic">${ic('grid', 22, 'var(--acc)')}</span><span><span style="display:block;font-weight:600;font-size:14px">Kilitli Oda (noktala-tıkla örneği)</span><span style="display:block;margin-top:3px;color:var(--t2);font-size:12.5px;line-height:17px">Araştır, anahtarı bul, kapıyı aç. İki sahneli çalışan şablon örneği.</span></span></button>
+        <button class="tpl" data-a="z2OrnekAc" data-ornek="telefon" data-tur="ornek-telefon"><span class="pic">${ic('phone', 22, 'var(--acc)')}</span><span><span style="display:block;font-weight:600;font-size:14px">Mesajlar (telefon örneği)</span><span style="display:block;margin-top:3px;color:var(--t2);font-size:12.5px;line-height:17px">Karşılıklı mesajlar ve cevap seçimiyle telefon ekranı hikâyesi.</span></span></button>
+        <button class="tpl" data-a="z2OrnekAc" data-ornek="zamanli" data-tur="ornek-zamanli"><span class="pic">${ic('speed', 22, 'var(--acc)')}</span><span><span style="display:block;font-weight:600;font-size:14px">Hızlı Karar (zamanlı örnek)</span><span style="display:block;margin-top:3px;color:var(--t2);font-size:12.5px;line-height:17px">Süre dolunca varsayılana düşen hızlı seçim örneği.</span></span></button>
+      </div>
+      <p class="cap" style="margin-top:14px;line-height:17px">Eski bir proje dosyan mı var? <button class="b ghost" style="height:24px;padding:0 6px;font-size:12px" data-a="b4V1Ornek" data-tur="v1-ornek-indir">Örnek eski (v1) dosyası indir</button> ile örneği al, sonra İçe aktar ile dönüşümü dene.</p>
       <p class="cap" style="margin-top:36px">Bu bir tasarım prototipi. Örnek içerik uydurmadır; yaptığın değişiklikler yalnız bu sekmede kalır.</p>
     </main></div>`;
+};
+A.hikayeAc = () => {
+  if (typeof rowlProjeyiKaydet === 'function') rowlProjeyiKaydet();
+  if (window.ROWL_HIKAYEM_AC && window.ROWL_HIKAYEM_AC()) return;
+  try {
+    const kayit = JSON.parse(localStorage.getItem('rowl-hikayem') || 'null');
+    if (kayit && typeof rowlSVer === 'function') { rowlSVer(kayit); go('yaz'); return; }
+  } catch (e) { }
+  toast('Hikâyem bulunamadı');
 };
 A.openProj = el => {
   const p = (S.projects || []).find(x => x.id === el.dataset.p);
@@ -443,7 +586,7 @@ A.homeMenu = () => {
   const links = [
     ['Projeler', 'folder', () => { }],
     ['Öğretici', 'book', () => A.turBaslat?.()],
-    ['Örnekler', 'book', () => A.soon?.({ dataset: { w: 'Örnekler' } })],
+    ['Örnekler', 'book', () => A.orneklerGit?.()],
     ['Varlık kitaplığı', 'grid', () => A.openAssets?.()],
     ['Özellik haritası', 'layers', () => { location.href = 'harita.html'; }],
     ['Cihaz görünümleri', 'phone', () => { location.href = 'cihazlar.html'; }],
@@ -468,23 +611,67 @@ A.homeMenu = () => {
   wrap.querySelector('[data-hm-close]')?.focus();
 };
 A.tpl = el => window.P3?.openNewProjectDlg?.(el.dataset.tpl || 'bos');
+/* Z2/VP-20: Örnekler — Fener ve şablon örnekleri tek tıkla açılır */
+A.orneklerGit = () => {
+  const el = document.getElementById('z2-ornekler');
+  if (el) { el.scrollIntoView({ block: 'start' }); return; }
+  if (U.view !== 'projeler') go('projeler');
+  setTimeout(() => document.getElementById('z2-ornekler')?.scrollIntoView({ block: 'start' }), 60);
+};
+A.z2OrnekAc = el => {
+  const tur = el?.dataset?.ornek || 'fener';
+  if (tur === 'fener') { A.openProj({ dataset: { p: 'fener' } }); return; }
+  const adlar = { nokta: 'Kilitli Oda', telefon: 'Mesajlar', zamanli: 'Hızlı Karar' };
+  try {
+    if (window.B4 && typeof window.B4.sablonVerisi === 'function' && typeof window.B4.projeyiAc === 'function') {
+      const data = window.B4.sablonVerisi(tur, adlar[tur] || 'Örnek');
+      if (window.B4.projeyiAc(JSON.parse(JSON.stringify(data)), 'Örnek proje açıldı')) return;
+    }
+  } catch (e) { }
+  toast('Örnek proje açılamadı');
+};
 A.soon = el => {
   if (el.dataset.w === 'Oyuncu teması düzenleyicisi') { A.openPlayerUi(); return; }
   toast(`${el.dataset.w} bu prototipte henüz yok`);
 };
-A.openAssets = () => { if (!['varliklar', 'karakter'].includes(U.view)) U.back = U.view; U.ascope = U.view === 'projeler' ? 'genel' : 'proje'; U.afolder = null; go('varliklar'); };
+A.openAssets = () => { U.ascope = U.view === 'projeler' ? 'genel' : 'proje'; U.afolder = null; sayfaAc('varliklar'); };
 
 /* komut paleti */
 function openPalette() {
   if ($('.scrim')) return; closeMenu();
   const items = [];
-  Object.entries(S.scenes).forEach(([id, s]) => items.push({ g: 'Sahneler', icon: 'image', label: s.title, sub: S.chapters.find(c => c.scenes.includes(id))?.name || '', run: () => { U.scene = id; U.sel = { k: 'scene', id }; go(['yaz', 'akis', 'sahne'].includes(U.view) ? U.view : 'yaz'); render(); } }));
-  Object.entries(S.characters).forEach(([id, c]) => items.push({ g: 'Karakterler', icon: 'person', label: c.name, sub: c.role, run: () => { U.char = id; U.back = U.view; go('karakter'); } }));
-  S.assets.forEach(a => items.push({ g: 'Varlıklar', icon: { bg: 'image', char: 'person', anim: 'speed', music: 'music', sound: 'sound', font: 'book' }[a.kind], label: a.name, sub: a.meta, run: () => { U.asset = a.id; U.ascope = a.scope; U.afolder = null; U.back = U.view; go('varliklar'); } }));
+  Object.entries(S.scenes).forEach(([id, s]) => items.push({ g: 'Sahneler', cat: 'sahne', hay: (s.title + ' ' + (S.chapters.find(c => c.scenes.includes(id))?.name || '')).toLocaleLowerCase('tr'), icon: 'image', label: s.title, sub: S.chapters.find(c => c.scenes.includes(id))?.name || '', run: () => { U.scene = id; U.sel = { k: 'scene', id }; go(calismaAlaninda(U.view) ? U.view : 'yaz'); render(); } }));
+  Object.entries(S.characters).forEach(([id, c]) => items.push({ g: 'Karakterler', cat: 'karakter', hay: (c.name + ' ' + (c.role || '')).toLocaleLowerCase('tr'), icon: 'person', label: c.name, sub: c.role, run: () => { U.char = id; sayfaAc('karakter'); } }));
+  S.assets.forEach(a => items.push({ g: 'Varlıklar', cat: 'varlik', hay: (a.name + ' ' + (a.meta || '') + ' ' + (a.tags || []).join(' ')).toLocaleLowerCase('tr'), icon: { bg: 'image', char: 'person', anim: 'speed', music: 'music', sound: 'sound', font: 'book' }[a.kind], label: a.name, sub: a.meta, run: () => { U.asset = a.id; U.ascope = a.scope; U.afolder = null; sayfaAc('varliklar'); } }));
+  /* B1: metin satırları (metin: öneki) */
+  Object.entries(S.scenes).forEach(([sid, s]) => {
+    (s.blocks || []).forEach(b => {
+      const ekleMetin = (metin, alt) => {
+        if (!String(metin || '').trim()) return;
+        const kisalt = String(metin).trim().replace(/\s+/g, ' ').slice(0, 70);
+        items.push({ g: 'Metinler', cat: 'metin', hay: (s.title + ' ' + metin).toLocaleLowerCase('tr'), icon: b.t === 'choice' ? 'choice' : (b.t === 'line' ? 'talk' : 'book'), label: s.title, sub: kisalt, run: () => { U.scene = sid; U.sel = { k: 'block', id: b.id }; go(panelGorunur('akis') && calismaAlaninda(U.view) ? U.view : 'yaz'); render(); setTimeout(() => $(`.blk[data-b="${b.id}"]`)?.scrollIntoView({ block: 'center' }), 30); } });
+      };
+      if (b.t === 'line' || b.t === 'narr') ekleMetin(b.text, '');
+      else if (b.t === 'choice') (b.options || []).forEach(o => ekleMetin(o.text, 'seçenek'));
+    });
+  });
+  /* B1: değişkenler (degisken: öneki) */
+  (S.vars || []).forEach(v => {
+    let kullanim = 0;
+    Object.values(S.scenes || {}).forEach(s => (s.blocks || []).forEach(b => {
+      if (b.t === 'choice') (b.options || []).forEach(o => { if ((o.set && Object.prototype.hasOwnProperty.call(o.set, v.id)) || (o.ops || []).some(op => op.var === v.id) || (o.when && o.when.var === v.id)) kullanim++; });
+      else if (b.t === 'cond' && b.var === v.id) kullanim++;
+    }));
+    const turAd = typeof v.v === 'boolean' ? 'Evet/Hayır' : typeof v.v === 'number' ? 'Sayı' : Array.isArray(v.v) ? 'Liste' : (v.v && typeof v.v === 'object' ? 'Sözlük' : 'Metin');
+    items.push({ g: 'Değişkenler', cat: 'degisken', hay: (v.name + ' ' + v.id).toLocaleLowerCase('tr'), icon: 'var', label: v.name, sub: `${turAd} · kullanım ${kullanim}`, run: () => { if (!calismaAlaninda(U.view)) go('yaz'); setTimeout(() => window.DOCK?.openPanel?.('degiskenler'), 40); } });
+  });
   [
     ['Bu sahneden oyna', 'play', A.play],
     ['Dışa aktar / Derle', 'popout', () => window.P3?.openExportDlg?.()],
     ['Oyuncu arayüzü', 'layout', A.openPlayerUi],
+    ['Karakter düzenleyici paneli', 'person', A.openChars],
+    ['Varlıklar paneli', 'grid', A.openAssets],
+    ['Animasyon paneli', 'speed', () => sayfaAc('animasyon')],
     ['Yeni sahne', 'plus', A.newScene],
     ['Kaydet', 'save', () => A.saveProj?.()],
     ['Yaz kipi', 'choice', () => go('yaz')],
@@ -498,25 +685,62 @@ function openPalette() {
     ['Yerleşim: Sahne Odağı', 'layout', () => DOCK.applyPreset('sahne-odagi')],
     ['Özellik haritası', 'grid', () => { location.href = 'harita.html'; }],
     ['Cihaz görünümleri', 'phone', () => { location.href = 'cihazlar.html'; }],
-    ['Panel: Derleme', 'popout', () => { if (!['yaz', 'akis', 'sahne'].includes(U.view)) go('yaz'); DOCK.openPanel('derleme'); }],
-    ['Panel: Geri alma geçmişi', 'history', () => { if (!['yaz', 'akis', 'sahne'].includes(U.view)) go('yaz'); DOCK.openPanel('geri-alma'); }],
-    ['Panel: Sürümler', 'save', () => { if (!['yaz', 'akis', 'sahne'].includes(U.view)) go('yaz'); DOCK.openPanel('surumler'); }],
-    ['Panel: Galeri ve başarımlar', 'flag', () => { if (!['yaz', 'akis', 'sahne'].includes(U.view)) go('yaz'); DOCK.openPanel('galeri'); }],
-    ['Panel: Ses mikseri', 'sound', () => { if (!['yaz', 'akis', 'sahne'].includes(U.view)) go('yaz'); DOCK.openPanel('mikser'); }],
-    ['Panel: Seslendirme', 'talk', () => { if (!['yaz', 'akis', 'sahne'].includes(U.view)) go('yaz'); DOCK.openPanel('seslendirme'); }],
-    ['Panel: Etkinlik verisi', 'speed', () => { if (!['yaz', 'akis', 'sahne'].includes(U.view)) go('yaz'); DOCK.openPanel('etkinlik'); }],
-    ['Panel: Yardım', 'book', () => { if (!['yaz', 'akis', 'sahne'].includes(U.view)) go('yaz'); DOCK.openPanel('yardim'); }],
+    ['Panel: Derleme', 'popout', () => { if (!calismaAlaninda(U.view)) go('yaz'); DOCK.openPanel('derleme'); }],
+    ['Panel: Geri alma geçmişi', 'history', () => { if (!calismaAlaninda(U.view)) go('yaz'); DOCK.openPanel('geri-alma'); }],
+    ['Panel: Sürümler', 'save', () => { if (!calismaAlaninda(U.view)) go('yaz'); DOCK.openPanel('surumler'); }],
+    ['Panel: Galeri ve başarımlar', 'flag', () => { if (!calismaAlaninda(U.view)) go('yaz'); DOCK.openPanel('galeri'); }],
+    ['Panel: Ses mikseri', 'sound', () => { if (!calismaAlaninda(U.view)) go('yaz'); DOCK.openPanel('mikser'); }],
+    ['Panel: Seslendirme', 'talk', () => { if (!calismaAlaninda(U.view)) go('yaz'); DOCK.openPanel('seslendirme'); }],
+    ['Panel: Etkinlik verisi', 'speed', () => { if (!calismaAlaninda(U.view)) go('yaz'); DOCK.openPanel('etkinlik'); }],
+    ['Panel: Yardım', 'book', () => { if (!calismaAlaninda(U.view)) go('yaz'); DOCK.openPanel('yardim'); }],
     ['Öğreticiyi başlat', 'book', () => window.TUR?.baslat?.()],
     ['Temayı değiştir', 'eye', A.theme],
     ['Kısayolları göster', 'grid', () => window.P3?.openSettingsDlg?.('kisayollar') || showKeys()],
     ['Projelere dön', 'folder', () => (window.P3 ? P3.leaveProject(() => go('projeler')) : go('projeler'))],
-  ].forEach(([l, i, r]) => items.push({ g: 'Eylemler', icon: i, label: l, sub: '', run: r }));
+  ].forEach(([l, i, r]) => items.push({ g: 'Eylemler', cat: 'eylem', hay: l.toLocaleLowerCase('tr'), icon: i, label: l, sub: '', run: r }));
+  try {
+    const hikayeVarMi = window.ROWL_HIKAYEM_VAR ? window.ROWL_HIKAYEM_VAR() : !!localStorage.getItem('rowl-hikayem');
+    if (hikayeVarMi) items.push({ g: 'Eylemler', icon: 'book', label: "Hikâyem'i aç", sub: '', run: () => A.hikayeAc?.() });
+  } catch (e) { }
+  window.TUR?.paletKayit?.(o => items.push({ g: 'Eylemler', icon: 'book', label: o.label, sub: '', run: o.run }));
   const w = document.createElement('div'); w.className = 'scrim';
-  w.innerHTML = `<div class="fl pal" role="dialog" aria-label="Her şeyi bul"><div class="in">${ic('search', 16, 'var(--t2)')}<input placeholder="Sahne, karakter, varlık ya da eylem" aria-label="Ara"><span class="kbd">Esc</span></div><div class="list"></div><div class="ft"><span><span class="kbd">↑</span> <span class="kbd">↓</span> gez</span><span><span class="kbd">Enter</span> aç</span></div></div>`;
+  w.innerHTML = `<div class="fl pal" role="dialog" aria-label="Her şeyi bul"><div class="in">${ic('search', 16, 'var(--t2)')}<input placeholder="Ara: sahne:, karakter:, metin:, degisken:" aria-label="Ara"><span class="kbd">Esc</span></div><div class="list"></div><div class="ft"><span><span class="kbd">↑</span> <span class="kbd">↓</span> gez</span><span><span class="kbd">Enter</span> aç</span><span class="cap">Önek: sahne: karakter: metin: degisken:</span></div></div>`;
   document.body.append(w);
   const inp = $('input', w), list = $('.list', w); let hot = 0, shown = [];
   const hl = (t, q) => { if (!q) return esc(t); const i = t.toLocaleLowerCase('tr').indexOf(q); return i < 0 ? esc(t) : esc(t.slice(0, i)) + '<b>' + esc(t.slice(i, i + q.length)) + '</b>' + esc(t.slice(i + q.length)); };
-  const draw = () => { const q = inp.value.trim().toLocaleLowerCase('tr'); shown = items.filter(i => !q || i.label.toLocaleLowerCase('tr').includes(q)); hot = Math.min(hot, Math.max(0, shown.length - 1)); let g = ''; list.innerHTML = shown.length ? shown.map((it, i) => (it.g !== g ? `<div class="mhead">${(g = it.g)}</div>` : '') + `<button class="mi ${i === hot ? 'hot' : ''}" data-i="${i}">${ic(it.icon, 14, 'var(--t2)')}<span>${hl(it.label, q)}</span><span class="k">${esc(it.sub)}</span></button>`).join('') : `<div style="padding:28px 12px;text-align:center"><div style="font-weight:500">“${esc(inp.value)}” ile eşleşen bir şey yok</div><div class="cap" style="margin-top:4px">Yazımı kontrol et ya da daha kısa bir sözcük dene.</div></div>`; $('.mi.hot', list)?.scrollIntoView({ block: 'nearest' }); };
+  let extCache = { q: null, list: [] };
+  const draw = () => {
+    const q = inp.value.trim().toLocaleLowerCase('tr');
+    if (window.ROWL && extCache.q !== inp.value) {
+      extCache = { q: inp.value, list: [] };
+      try {
+        for (const liste of ROWL.cagir('ara', inp.value)) {
+          if (!Array.isArray(liste)) continue;
+          for (const it of liste) {
+            if (!it || !(it.ad || it.label)) continue;
+            extCache.list.push({ g: it.grup || 'Eklentiler', icon: it.ikon || 'grid', label: it.ad || it.label, sub: it.alt || '', run: () => { try { if (it.calistir) it.calistir(); } catch (e) { console.warn('Ara sonucu hatası: ' + (e && e.message ? e.message : e), e); } } });
+          }
+        }
+      } catch (e) { }
+    }
+    const hepsi = items.concat(extCache.list);
+    /* B1: alan önekleriyle arama (sahne:/karakter:/metin:/degisken:) */
+    const mOnek = /^(sahne|karakter|metin|degisken|değişken)\s*:\s*(.*)$/i.exec(inp.value.trim());
+    const onek = mOnek ? mOnek[1].toLocaleLowerCase('tr').replace('değişken', 'degisken') : '';
+    const term = (mOnek ? mOnek[2] : inp.value.trim()).toLocaleLowerCase('tr');
+    const basitMi = !!(window.B1BasitMi && B1BasitMi());
+    const GELISMIS_ETIKET = ['Panel: Derleme', 'Panel: Sürümler', 'Panel: Ses mikseri', 'Panel: Etkinlik verisi'];
+    shown = hepsi.filter(i => {
+      if (basitMi && GELISMIS_ETIKET.includes(i.label)) return false;
+      if (onek && i.cat && i.cat !== onek) return false;
+      if (onek && !i.cat) return false;
+      const hay = (i.hay || i.label.toLocaleLowerCase('tr'));
+      return !term || hay.includes(term) || i.label.toLocaleLowerCase('tr').includes(term) || (i.sub || '').toLocaleLowerCase('tr').includes(term);
+    });
+    hot = Math.min(hot, Math.max(0, shown.length - 1)); let g = '';
+    const onekSatiri = onek ? `<div class="mhead">${onek}: ile aranıyor</div>` : '';
+    list.innerHTML = shown.length ? onekSatiri + shown.map((it, i) => (it.g !== g ? `<div class="mhead">${(g = it.g)}</div>` : '') + `<button class="mi ${i === hot ? 'hot' : ''}" data-i="${i}">${ic(it.icon, 14, 'var(--t2)')}<span>${hl(it.label, term)}</span><span class="k">${hl(it.sub || '', term)}</span></button>`).join('') : `<div style="padding:28px 12px;text-align:center"><div style="font-weight:500">“${esc(inp.value)}” ile eşleşen bir şey yok</div><div class="cap" style="margin-top:4px">Yazımı kontrol et ya da daha kısa bir sözcük dene. Önekle dene: sahne: , metin: , degisken:</div></div>`; $('.mi.hot', list)?.scrollIntoView({ block: 'nearest' });
+  };
   const close = () => { w.remove(); document.removeEventListener('keydown', key, true); };
   const run = i => { const it = shown[i]; close(); it && it.run(); };
   const key = e => { if (e.key === 'Escape') { e.preventDefault(); close(); } else if (e.key === 'ArrowDown') { e.preventDefault(); hot = (hot + 1) % shown.length; draw(); } else if (e.key === 'ArrowUp') { e.preventDefault(); hot = (hot - 1 + shown.length) % shown.length; draw(); } else if (e.key === 'Enter') { e.preventDefault(); run(hot); } };

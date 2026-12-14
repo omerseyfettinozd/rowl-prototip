@@ -1,0 +1,82 @@
+/* Oyun türleri (A7): zamanlı seçim, telefon, metin girişi, QTE, mini oyun.
+   Renkler tasarım değişkenlerinden; oyun içi katmanlar çekirdek oyunun koyu yüzeyiyle aynı ailede. */
+
+/* --- Denetçi: zamanlı seçim bölümü --- */
+.ot-sec-ayar{display:flex;flex-direction:column;gap:10px;padding:10px;border-radius:8px;background:var(--can);box-shadow:inset 0 0 0 1px var(--hair)}
+.ot-sec-ayar h4{margin:0;font-size:12.5px;font-weight:600;color:var(--t1)}
+
+/* --- Süre çubuğu (zamanlı seçim ve QTE) --- */
+.ot-sure{position:relative;width:min(calc(var(--uw, 10px) * .5),86cqw,520px);height:24px;flex:none;border-radius:12px;overflow:hidden;background:rgba(8,12,22,.82);box-shadow:inset 0 0 0 1px rgba(233,227,207,.25);display:flex;align-items:center;justify-content:center}
+.ot-sure-dolgu,.ot-qte-dolgu{position:absolute;left:0;top:0;bottom:0;width:100%;background:var(--acc);opacity:.85}
+.ot-sure-sayi,.ot-qte-sayi{position:relative;font-family:Inter,sans-serif;font-size:12px;font-weight:600;color:#E9E3CF;line-height:1}
+.ot-tel-cevaplar .ot-sure{width:100%}
+.ot-qte .ot-sure{width:100%}
+.ot-sure-rm .ot-sure-sayi{font-size:15px}
+
+/* --- Telefon ekranı --- */
+.ot-tel{position:absolute;right:4cqw;top:10cqh;width:min(330px,82cqw);max-height:80cqh;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:rgba(10,14,24,.96);color:#E9E3CF;box-shadow:var(--shadow),inset 0 0 0 1px rgba(233,227,207,.22);z-index:6}
+.ot-tel-hd{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 6px 6px 14px;min-height:44px;background:rgba(233,227,207,.08)}
+.ot-tel-baslik{font-family:Inter,sans-serif;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ot-tel-kapat{width:44px;height:44px;flex:none;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#E9E3CF;background:transparent}
+.ot-tel-kapat:hover{background:rgba(233,227,207,.12)}
+.ot-tel-icerik{flex:1;min-height:60px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:12px}
+.ot-tel-bos{color:rgba(233,227,207,.65);font-family:Inter,sans-serif;font-size:12.5px;padding:8px 2px}
+.ot-balon{max-width:82%;padding:8px 11px;border-radius:12px;font-family:Inter,sans-serif}
+.ot-balon p{margin:0;font-size:13.5px;line-height:1.45;overflow-wrap:anywhere}
+.ot-balon.gelen{align-self:flex-start;background:rgba(233,227,207,.14);border-bottom-left-radius:4px}
+.ot-balon.giden{align-self:flex-end;background:var(--acc);color:var(--acc-ink);border-bottom-right-radius:4px}
+.ot-balon-kisi{display:block;font-size:11px;font-weight:600;opacity:.75;margin-bottom:2px}
+.ot-tel-yaziyor{align-self:flex-start;font-family:Inter,sans-serif;font-size:12px;font-style:italic;color:rgba(233,227,207,.7);padding:2px 4px}
+.ot-tel-cevaplar{display:flex;flex-direction:column;gap:8px}
+.ot-tel-cevaplar:empty{display:none}
+.game .ot-tel-cevaplar .opts{position:static;padding:0;display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.game .ot-tel-cevaplar .opt{width:100%;min-height:44px;text-align:left}
+.ot-tel-ac{position:absolute;right:3cqw;top:11cqh;z-index:6;min-height:44px;padding:0 14px;border-radius:22px;display:inline-flex;align-items:center;gap:7px;background:rgba(8,12,22,.85);color:#E9E3CF;font-family:Inter,sans-serif;font-size:12.5px;font-weight:500;box-shadow:inset 0 0 0 1px rgba(233,227,207,.25)}
+.ot-tel-ac:hover{background:rgba(8,12,22,.95)}
+
+/* --- Bekleme panelleri (metin girişi, QTE, mini oyun) --- */
+.ot-panel{position:absolute;left:50%;transform:translateX(-50%);bottom:15cqh;width:min(520px,88cqw);max-width:88cqw;padding:16px;border-radius:14px;background:rgba(10,14,24,.94);color:#E9E3CF;box-shadow:var(--shadow),inset 0 0 0 1px rgba(233,227,207,.22);display:flex;flex-direction:column;gap:12px;z-index:5;font-family:Inter,sans-serif}
+.ot-metin-soru{font-family:Literata,Georgia,serif;font-size:16px;line-height:1.4}
+.ot-metin-input,.ot-tahmin-input{width:100%;height:48px;padding:0 12px;border-radius:8px;border:1px solid rgba(233,227,207,.3);background:rgba(233,227,207,.08);color:#E9E3CF;font-family:Inter,sans-serif;font-size:16px;outline:none}
+.ot-metin-input:focus,.ot-tahmin-input:focus{border-color:var(--acc)}
+.ot-metin-input::placeholder,.ot-tahmin-input::placeholder{color:rgba(233,227,207,.5)}
+.ot-metin-hata{color:var(--err);font-size:12.5px;line-height:1.4}
+.ot-metin-hata[hidden]{display:none}
+.ot-metin-btn{align-self:flex-end;min-height:44px;padding:0 20px}
+
+.ot-qte{align-items:center;text-align:center}
+.ot-qte-metin{font-family:Literata,Georgia,serif;font-size:16px;line-height:1.4}
+.ot-qte-dugme{width:104px;height:104px;min-width:88px;min-height:88px;border-radius:50%;background:var(--acc);color:var(--acc-ink);font-family:Inter,sans-serif;font-size:17px;font-weight:600;box-shadow:var(--shadow);transition:transform .12s cubic-bezier(.16,1,.3,1)}
+.ot-qte-dugme:hover{background:var(--acc-t)}
+.ot-qte-dugme:active{transform:scale(.96)}
+
+.ot-mini-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:600}
+.ot-mini-sayac{font-size:12px;font-weight:400;color:rgba(233,227,207,.75);white-space:nowrap}
+.ot-mini-not{font-size:12.5px;line-height:1.45;color:rgba(233,227,207,.85);min-height:18px}
+.ot-kartlar{display:grid;gap:8px}
+.ot-kart{min-height:56px;border-radius:10px;background:rgba(233,227,207,.1);color:#E9E3CF;font-size:24px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px rgba(233,227,207,.25)}
+.ot-kart.acik{background:var(--acc);color:var(--acc-ink)}
+.ot-kart.eslesti{background:var(--ok);color:#0B1526;opacity:.85}
+.ot-kart:disabled{cursor:default}
+.ot-parcalar{display:flex;flex-wrap:wrap;gap:8px}
+.ot-parca{min-width:56px;min-height:56px;padding:0 10px;border-radius:10px;background:rgba(233,227,207,.1);color:#E9E3CF;font-size:18px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px rgba(233,227,207,.25)}
+.ot-parca.yerlesti{background:var(--ok);color:#0B1526;opacity:.85}
+.ot-parca:disabled{cursor:default}
+.ot-tahmin-satir{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:rgba(233,227,207,.85)}
+.ot-tahmin-btn{align-self:flex-end;min-height:44px;padding:0 20px}
+
+/* --- Hareket azaltma --- */
+@media (prefers-reduced-motion: reduce){
+  .ot-qte-dugme{transition:none}
+  .ot-qte-dugme:active{transform:none}
+}
+html.reduce-motion .ot-qte-dugme{transition:none}
+html.reduce-motion .ot-qte-dugme:active{transform:none}
+
+/* --- Telefon kırılımı --- */
+@media (max-width:760px){
+  .ot-tel{left:2cqw;right:2cqw;width:auto;top:3cqh;max-height:78cqh}
+  .ot-panel{bottom:11cqh;width:min(520px,92cqw);max-width:92cqw}
+  .ot-kart{min-height:52px}
+  .ot-parca{min-width:52px;min-height:52px}
+}

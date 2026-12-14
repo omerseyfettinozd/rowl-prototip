@@ -1,0 +1,63 @@
+/* Proje, kayıt geçmişi ve git (ek-proje) — B4. Renkler değişkenlerden gelir. */
+
+.b4-rozet {
+  display: inline-flex; align-items: center; height: 20px; padding: 0 8px;
+  border-radius: 4px; font-size: 11.5px; font-weight: 600; line-height: 1;
+  color: var(--warn); background: var(--warn-soft);
+  box-shadow: inset 0 0 0 1px var(--line2); margin-left: 8px; vertical-align: middle;
+}
+
+/* Izgara kılavuzu: Akış tuvali ve Sahne alanı (ayar: --b4-grid-px) */
+.canvas, .stagewrap {
+  background-image:
+    linear-gradient(to right, var(--hair) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--hair) 1px, transparent 1px);
+  background-size: var(--b4-grid-px, 16px) var(--b4-grid-px, 16px);
+}
+html[data-b4-grid="0"] .canvas, html[data-b4-grid="0"] .stagewrap { background-image: none; }
+
+.b4-dlggenis { width: min(620px, calc(100vw - 24px)); max-height: calc(100dvh - 40px); overflow: auto; }
+.b4-dlg-hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.b4-dlg-govde { line-height: 1.45; }
+.b4-dlg-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+
+.b4-rapor { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 10px; }
+.b4-rapor > div { background: var(--sec); border-radius: 8px; padding: 10px 12px; font-size: 13px; color: var(--t2); }
+.b4-rapor b { color: var(--t1); font-size: 16px; margin-right: 2px; }
+
+.b4-diff { margin-top: 12px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--hair); max-height: 46dvh; overflow: auto; }
+.b4-diff-line { padding: 6px 10px; font-size: 13px; line-height: 18px; word-break: break-word; }
+.b4-diff-add { background: color-mix(in srgb, var(--ok) 13%, transparent); color: var(--t1); }
+.b4-diff-del { background: color-mix(in srgb, var(--err) 12%, transparent); color: var(--t1); text-decoration: line-through; text-decoration-color: var(--err); }
+
+.b4-bolum-bas { font-size: 12.5px; font-weight: 600; padding: 10px 8px 4px; }
+.b4-surum-row { flex-wrap: wrap; }
+
+.b4-git-ilerleme { display: flex; align-items: center; gap: 10px; padding: 8px; }
+.b4-git-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--sec); overflow: hidden; }
+.b4-git-bar i { display: block; height: 100%; background: var(--acc); border-radius: 3px; transition: width .3s ease; }
+
+.b4-cakismalar { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; max-height: 52dvh; overflow: auto; }
+.b4-cakisma { border: 0; box-shadow: inset 0 0 0 1px var(--hair); border-radius: 10px; padding: 10px 12px; margin: 0; }
+.b4-cakisma legend { font-weight: 600; font-size: 13px; padding: 0 4px; }
+.b4-cakisma label { display: flex; align-items: flex-start; gap: 8px; min-height: 32px; padding: 5px 0; cursor: pointer; font-size: 13px; }
+.b4-cakisma label input[type="radio"] { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--acc); }
+.b4-cakisma label b { flex: none; }
+.b4-cakisma-metin { color: var(--t2); overflow-wrap: anywhere; flex: 1; min-width: 0; }
+
+.b4-rec { margin-top: 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 10px; }
+.b4-rec-act { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.b4-sablon-bas { margin: 32px 0 14px; font-size: 15px; font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  .b4-git-bar i { transition: none; }
+}
+
+@media (max-width: 760px) {
+  .b4-dlggenis { width: calc(100vw - 16px); }
+  .b4-surum-row .b { min-height: 44px; }
+  [data-tur="git-govde"] .b { min-height: 44px; }
+  [data-tur="git-govde"] input.field { min-height: 44px; }
+  .b4-cakisma label { min-height: 44px; align-items: center; }
+  .b4-dlg-foot .b { min-height: 44px; }
+}

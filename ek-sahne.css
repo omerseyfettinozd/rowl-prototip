@@ -1,0 +1,77 @@
+/* Sahne efektleri (ek-sahne, A3): geçiş perdeleri, ekran katmanları, ara sahne, parçacık.
+   Sözleşme: _referans/GENISLEME-SOZLESME.md ; tasarım: ../DESIGN.md */
+.sx-fx-katman { position: absolute; inset: 0; pointer-events: none; }
+.sx-ton { z-index: 6; }
+.sx-vinyet { z-index: 7; }
+.sx-flash { z-index: 8; opacity: 0; }
+.sx-sis { position: absolute; inset: 0; pointer-events: none; z-index: 2;
+  background: linear-gradient(rgba(220,228,238,.16), rgba(220,228,238,.3) 55%, rgba(220,228,238,.5));
+  animation: sxSisDrift 9s ease-in-out infinite alternate; }
+@keyframes sxSisDrift { from { opacity: .55; } to { opacity: 1; } }
+.sx-weather-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+
+/* sahne geçişleri: perde */
+.sx-veil { position: absolute; inset: 0; pointer-events: none; z-index: 30; background: #000; animation: sxVeilOut both; }
+.sx-t-beyaza-solma { background: #fff; }
+.sx-t-renge-solma { background: var(--sx-renk, #000); }
+.sx-t-flas { background: var(--sx-renk, #fff); animation-name: sxFlashVeil; }
+.sx-t-dissolve { background-color: #000;
+  background-image: radial-gradient(rgba(0,0,0,.9) 22%, transparent 26%);
+  background-size: 14px 14px; animation-name: sxVeilOut; }
+.sx-t-silme-sol { animation-name: sxWipeSol; }
+.sx-t-silme-sag { animation-name: sxWipeSag; }
+.sx-t-iris-disari { background: #000;
+  -webkit-mask: radial-gradient(circle at 50% 50%, transparent 0%, #000 3%);
+  mask: radial-gradient(circle at 50% 50%, transparent 0%, #000 3%);
+  animation: sxIrisDelik both; }
+@keyframes sxVeilOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes sxFlashVeil { 0% { opacity: 0; } 18% { opacity: .95; } 100% { opacity: 0; } }
+@keyframes sxWipeSol { from { clip-path: inset(0 0 0 0); opacity: 1; } to { clip-path: inset(0 0 0 100%); opacity: 1; } }
+@keyframes sxWipeSag { from { clip-path: inset(0 0 0 0); opacity: 1; } to { clip-path: inset(0 100% 0 0); opacity: 1; } }
+@keyframes sxIrisDelik { from { -webkit-mask: radial-gradient(circle at 50% 50%, transparent 0%, #000 4%); mask: radial-gradient(circle at 50% 50%, transparent 0%, #000 4%); }
+  to { -webkit-mask: radial-gradient(circle at 50% 50%, transparent 78%, rgba(0,0,0,0) 82%); mask: radial-gradient(circle at 50% 50%, transparent 78%, rgba(0,0,0,0) 82%); } }
+
+/* ara sahne / video */
+.sx-video { position: absolute; inset: 0; z-index: 40; background: rgba(4,6,12,.94);
+  display: flex; align-items: center; justify-content: center; }
+.sx-video video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+.sx-video-ph { display: flex; flex-direction: column; align-items: center; gap: 8px; color: #E9E3CF;
+  font-family: Literata, Georgia, serif; text-align: center; padding: 20px; }
+.sx-video-ph b { font-size: 19px; font-weight: 600; }
+.sx-video-ph span { font-size: 13px; color: rgba(233,227,207,.72); font-family: Inter, sans-serif; max-width: 420px; }
+.sx-vid-bar { width: min(320px, 70vw); height: 4px; margin-top: 10px; border-radius: 2px;
+  background: rgba(233,227,207,.18); overflow: hidden; }
+.sx-vid-bar i { display: block; height: 100%; width: 0; background: #E9E3CF; animation: sxVidProg 5s linear forwards; }
+@keyframes sxVidProg { from { width: 0; } to { width: 100%; } }
+.sx-video-atla { position: absolute; top: 12px; right: 12px; z-index: 2; min-height: 44px; min-width: 44px; }
+
+/* nesne çıkış hayaleti + nesne videosu */
+.sx-exit-ghost { position: absolute; pointer-events: none; z-index: 5; }
+.sx-obj-video { position: absolute; transform: translate(-50%,-50%); aspect-ratio: 16/9; pointer-events: none; z-index: 4;
+  border-radius: 6px; overflow: hidden; background: rgba(4,6,12,.9); }
+.sx-obj-video-ph { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+  color: #E9E3CF; font-family: Inter, sans-serif; font-size: 12px; }
+
+/* sahne önizleme (Düzenle kipi) */
+#stage.sx-previewing { overflow: hidden; }
+#stage .sx-veil, #stage .sx-video { position: absolute; inset: 0; }
+#stage .sx-weather-canvas { z-index: 3; }
+#stage .sx-sis { z-index: 2; }
+.sx-stage-video { z-index: 35; }
+
+/* nesne denetçisi giriş/çıkış bölümü */
+.sx-objfx-sect .fld-hd { margin-bottom: 6px; }
+.sx-objfx .nfs { align-items: end; }
+.sx-objfx .nf select.field { height: 30px; }
+
+/* azaltılmış hareket: sis kayması ve video çubuğu durur (JS animasyonları da kapatır) */
+@media (prefers-reduced-motion: reduce) {
+  .sx-sis { animation: none; }
+  .sx-vid-bar i { animation-duration: 0.01s !important; width: 100%; }
+  .sx-veil { animation-duration: .18s !important; }
+}
+@media (max-width: 760px) {
+  .sx-video-atla { min-height: 44px; }
+  .sx-video-ph b { font-size: 17px; }
+  [data-a="sxOnizle"], [data-a="sxObjOnizle"] { min-height: 44px; min-width: 44px; }
+}

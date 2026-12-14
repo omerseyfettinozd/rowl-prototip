@@ -1,0 +1,129 @@
+/* Envanter, tıklanabilir alan ve harita (ek-envanter) — A6 stilleri.
+   Renkler tasarım değişkenlerinden gelir; gölge yalnız yüzen katmanlarda. */
+
+.env-panel .env-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px;
+  padding: 6px 8px; margin: 2px 0; border-radius: 6px; border: 1px solid transparent;
+  background: transparent; color: var(--t1); text-align: left; cursor: pointer;
+}
+.env-panel .env-row:hover { background: var(--acc-soft); }
+.env-panel .env-row.on { border-color: var(--line2); background: var(--acc-soft); }
+.env-row-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.env-row-txt b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.env-thumb {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 34px; height: 34px; border-radius: 6px; background: var(--rai);
+  border: 1px solid var(--hair); color: var(--t2); overflow: hidden;
+}
+.env-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.env-thumb-art { position: relative; } .env-thumb-art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.env-tiklabox { display: flex; flex-direction: column; gap: 10px; box-shadow: inset 0 1px 0 var(--hair); padding-top: 12px; }
+.env-check { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; }
+.env-row2 { display: flex; gap: 8px; align-items: flex-end; }
+.env-row2 > * { flex: 1; min-width: 0; }
+
+/* oyuncu: tıklanabilir alanlar */
+.env-area {
+  position: absolute; transform: translate(-50%, -50%); min-height: 44px;
+  background: transparent; border: 0; padding: 0; z-index: 4; opacity: 0;
+}
+.env-area.show { opacity: 1; border: 1.5px dashed var(--acc-t); background: var(--acc-soft); border-radius: 6px; }
+.env-area.done.show { border-color: var(--t3); }
+.env-area-lab {
+  position: absolute; left: 50%; top: -8px; transform: translate(-50%, -100%);
+  background: var(--ovl); color: var(--t1); border: 1px solid var(--line2); border-radius: 4px;
+  font-size: 11px; padding: 2px 7px; white-space: nowrap; pointer-events: none;
+}
+.env-ipucu {
+  position: absolute; left: 12px; top: 52px; z-index: 5; min-height: 44px;
+  display: inline-flex; align-items: center; gap: 6px; padding: 0 12px;
+  border-radius: 6px; border: 1px solid var(--line2); background: var(--ovl); color: var(--t1);
+  font-size: 12px; cursor: pointer; opacity: .92;
+}
+.env-ipucu.on { border-color: var(--acc); color: var(--acc-t); }
+.env-mesaj {
+  position: absolute; left: 50%; top: 14%; transform: translateX(-50%); z-index: 8;
+  display: flex; flex-direction: column; gap: 10px; align-items: stretch;
+  width: min(420px, 88%); padding: 14px 16px; border-radius: 8px;
+  background: var(--ovl); border: 1px solid var(--line2); color: var(--t1);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .35);
+}
+.env-mesaj-txt { font-family: Literata, Georgia, serif; font-size: 16px; line-height: 23px; text-align: center; }
+.env-haritaac { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); z-index: 7; min-height: 44px; }
+/* Çanta düğmesi hızlı menüde hep doğrudan görünür (telefonda "daha fazla"ya gömülmez) */
+.oy-qmenu .oy-qbtn.env-canta-btn { display: inline-flex !important; }
+.oy-qmenu.open .oy-qbtn.env-canta-btn { display: inline-flex !important; }
+@media (max-width: 760px) {
+  .oy-qmenu .oy-qbtn.env-canta-btn { min-width: 44px; min-height: 44px; justify-content: center; }
+}
+@container pg (max-width: 359px) {
+  .oy-qmenu .oy-qbtn.env-canta-btn { min-width: 44px; min-height: 44px; justify-content: center; }
+}
+
+/* oyuncu: çanta */
+.env-bag { display: flex; gap: 14px; align-items: flex-start; }
+.env-bag-main { flex: 1; min-width: 0; }
+.env-bag-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.env-item-card {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  width: 96px; min-height: 96px; padding: 10px 6px 8px; border-radius: 8px; cursor: grab;
+  border: 1px solid var(--line); background: var(--rai); color: var(--t1);
+}
+.env-item-card.on { border-color: var(--acc); background: var(--acc-soft); }
+.env-item-card:active { cursor: grabbing; }
+.env-item-ad { font-size: 12px; line-height: 16px; text-align: center; }
+.env-item-sayi { position: absolute; right: 6px; top: 4px; font-size: 11px; color: var(--acc-t); }
+.env-bag-detail { display: flex; gap: 12px; margin-top: 12px; padding-top: 12px; box-shadow: inset 0 1px 0 var(--hair); }
+.env-bag-detail p { margin: 4px 0 0; line-height: 18px; font-size: 13px; color: var(--t2); }
+.env-bag-side { flex: none; width: 180px; display: flex; flex-direction: column; gap: 8px; }
+.env-dropzone {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 44px;
+  padding: 8px 10px; border-radius: 6px; border: 1px dashed var(--line2);
+  background: transparent; color: var(--t1); cursor: pointer; text-align: left;
+}
+.env-dropzone.hot { border-color: var(--acc); background: var(--acc-drop); }
+.env-inline-wrap { position: absolute; inset: 0; z-index: 9; display: flex; align-items: flex-start; justify-content: center; padding: 44px 12px 12px; overflow: auto; background: color-mix(in srgb, var(--win) 72%, transparent); }
+.env-inline { width: min(640px, 100%); background: var(--ovl); border: 1px solid var(--line2); border-radius: 8px; padding: 14px 16px; color: var(--t1); }
+.env-bos { padding: 14px 0; }
+
+/* oyuncu + editör: harita */
+.env-mapwrap { display: flex; flex-direction: column; gap: 8px; }
+.env-maphd { display: flex; align-items: baseline; gap: 8px; }
+.env-mapchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.env-chip { min-height: 44px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--line2); background: var(--rai); color: var(--t1); cursor: pointer; }
+.env-chip.on { border-color: var(--acc); color: var(--acc-t); }
+.env-maparea, .env-mapedit {
+  position: relative; aspect-ratio: 16 / 9; width: 100%; border-radius: 6px; overflow: hidden;
+  border: 1px solid var(--line2); background: var(--can);
+}
+.env-maparea > img, .env-mapedit > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.env-maparea > svg, .env-mapedit > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.env-mapbos { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--t3); }
+.env-mapexpty { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--ovl); border: 1px solid var(--line2); border-radius: 6px; padding: 6px 10px; }
+.env-pin {
+  position: absolute; transform: translate(-50%, -100%); z-index: 3;
+  display: inline-flex; align-items: center; gap: 4px; min-height: 44px; min-width: 44px;
+  padding: 4px 10px 4px 7px; border-radius: 999px; border: 1px solid var(--line2);
+  background: var(--ovl); color: var(--t1); font-size: 12px; cursor: pointer;
+}
+.env-pin:hover { border-color: var(--acc); color: var(--acc-t); }
+.env-mapedit { cursor: crosshair; }
+.env-pinedit {
+  position: absolute; transform: translate(-50%, -100%); z-index: 2;
+  display: inline-flex; align-items: center; gap: 3px; min-height: 30px;
+  padding: 2px 8px 2px 5px; border-radius: 999px; border: 1px solid var(--line2);
+  background: var(--ovl); color: var(--t1); font-size: 11px; cursor: pointer;
+}
+.env-pinedit.on { border-color: var(--acc); color: var(--acc-t); }
+.env-pinedit.gizli { opacity: .5; }
+.env-pinform { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .env-area, .env-pin, .env-pinedit, .env-item-card { transition: none; }
+}
+@media (max-width: 760px) {
+  .env-bag { flex-direction: column; }
+  .env-bag-side { width: 100%; }
+  .env-ipucu { top: 48px; }
+  .env-dropzone, .env-chip { min-height: 44px; }
+}

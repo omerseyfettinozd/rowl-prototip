@@ -1,0 +1,75 @@
+/* Editör ve Akış (B1) stilleri. Renkler tasarım değişkenlerinden gelir. */
+
+/* Akış: portlar, çoklu seçim, kablo önizleme, süzgeç, alt graf, mini harita */
+.node .b1-port{width:14px;height:14px;right:-7px;cursor:crosshair;z-index:3}
+.node .b1-port::after{content:"";position:absolute;inset:-7px}
+.node .port.on{background:var(--acc)}
+.b1-wire-temp{stroke:var(--acc);stroke-width:2;stroke-dasharray:6 4;pointer-events:none}
+.node.b1-wire-hedef{box-shadow:0 0 0 2px var(--acc),0 14px 30px -12px rgba(0,0,0,.8)}
+.node.b1-coklu{box-shadow:0 0 0 2px var(--acc-t),0 14px 30px -12px rgba(0,0,0,.8)}
+.node.b1-dim{opacity:.22}
+.agroup.b1-dim{opacity:.3}
+.b1-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--err-fill);margin-right:5px;flex:none;vertical-align:middle}
+.b1-dot-lg{width:10px;height:10px;margin-right:0;margin-top:2px}
+.b1-rozet{display:flex;gap:8px;align-items:flex-start;padding:9px 11px;border-radius:8px;background:var(--warn-soft);color:var(--t1);font-size:12.5px;line-height:17px}
+.b1-box{position:absolute;border:1.5px solid var(--acc);background:var(--acc-soft);z-index:6;pointer-events:none;border-radius:4px}
+.b1-canvtop{height:auto;min-height:44px;flex-wrap:wrap;row-gap:4px;padding-top:4px;padding-bottom:4px}
+.b1-canv-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.b1-renk-select{width:112px;height:28px;flex:none;font-size:12px}
+.b1-crumb{gap:8px}
+.b1-crumb-btn{height:26px;padding:0 8px}
+.b1-subnode{display:flex;align-items:center;gap:10px;padding:12px;min-height:64px;cursor:pointer;z-index:2}
+.b1-sub-ic{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:9px;background:var(--acc-soft);flex:none}
+.b1-sub-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.b1-sub-tx b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.b1-sub-btn{height:26px;padding:0 10px;flex:none}
+.b1-minimap{position:absolute;right:12px;top:12px;width:184px;height:118px;border-radius:10px;background:var(--ovl);box-shadow:var(--shadow);z-index:4;overflow:hidden;cursor:pointer;touch-action:none}
+.b1-minimap svg{width:100%;height:100%;display:block}
+.b1-mm-gizli{display:none}
+.b1-grp-daralt{width:24px;height:24px;flex:none}
+
+/* Basit kip: ileri paneller ve sekmeleri gizlenir */
+:root[data-b1kip="basit"] [data-dk-panel="betik"],
+:root[data-b1kip="basit"] [data-dk-panel="konsol"],
+:root[data-b1kip="basit"] [data-dk-panel="etkinlik"],
+:root[data-b1kip="basit"] [data-dk-panel="mikser"],
+:root[data-b1kip="basit"] [data-dk-panel="derleme"],
+:root[data-b1kip="basit"] [data-dk-panel="surumler"],
+:root[data-b1kip="basit"] .dk-mtab[data-p="betik"],
+:root[data-b1kip="basit"] .dk-mtab[data-p="konsol"],
+:root[data-b1kip="basit"] .dk-mtab[data-p="etkinlik"],
+:root[data-b1kip="basit"] .dk-mtab[data-p="mikser"],
+:root[data-b1kip="basit"] .dk-mtab[data-p="derleme"],
+:root[data-b1kip="basit"] .dk-mtab[data-p="surumler"]{display:none!important}
+:root[data-b1kip="basit"] .b1-minimap{display:none!important}
+
+/* Yüksek karşıtlık (editör) */
+:root[data-b1-contrast="1"]{--t1:#FFFFFF;--t2:#D3D7E0;--t3:#B9BFCB;--t4:#9BA1AF;--line:rgba(255,255,255,.24);--line2:rgba(255,255,255,.36);--acc:#9DBDF9;--acc-t:#C3D7FC;--dot:rgba(255,255,255,.16)}
+:root[data-b1-contrast="1"][data-theme="light"]{--t1:#000000;--t2:#23252A;--t3:#33363D;--t4:#4A4E57;--line:rgba(20,22,26,.3);--line2:rgba(20,22,26,.44);--acc:#1749A8;--acc-t:#1749A8;--dot:rgba(20,22,26,.18)}
+
+/* Azaltılmış hareket (editör tercihi) */
+:root[data-b1-motion="1"] *,::before,::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+
+/* Kısayol kaydı */
+.b1-key-btn.b1-rec{background:var(--acc);color:var(--acc-ink)}
+
+/* Düğüm şablonları (paneller2 dugum paneli) */
+.p2-tpl-head{font-weight:600;font-size:12.5px;padding:12px 4px 4px;color:var(--t1)}
+.p2-tpl-save{display:flex;gap:6px;align-items:center;padding:4px 2px 8px;flex-wrap:wrap}
+.p2-tpl-save input{flex:1;min-width:90px;height:28px;border-radius:7px;background:var(--win);box-shadow:inset 0 0 0 1px var(--line);border:0;padding:0 9px;color:var(--t1)}
+.p2-tpl-save .b{height:28px;padding:0 9px;font-size:12px}
+.p2-tpl-row{display:flex;gap:4px;align-items:center}
+.p2-tpl-row .p2-node-row{flex:1;min-width:0}
+.p2-tpl-row .ib{flex:none}
+
+.b1-kip-switch{flex:none}
+.b1-kip-switch button{height:24px}
+
+@media (max-width:760px){
+  .b1-canv-actions .b,.b1-canv-actions .ib{min-width:44px;min-height:44px}
+  .b1-minimap{width:128px;height:84px;right:8px;top:8px}
+  .b1-canvtop{min-height:44px}
+  .b1-renk-select{width:96px}
+  .node .b1-port::after{inset:-10px}
+  .b1-kip-switch button{min-height:44px;padding:0 12px}
+}

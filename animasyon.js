@@ -9,7 +9,7 @@ const aeClip = () => { const w = aeOwner(); return w.anims.find(a => a.id === U.
 function aePreviewHtml(clip, fr) {
   const w = aeOwner(); const o = clip ? animEval(clip, fr) : { src: '', scale: 100, rot: 0, dx: 0, dy: 0, op: 100 };
   const tf = `translate(${o.dx}%,${o.dy}%) rotate(${o.rot}deg) scale(${o.scale / 100})`;
-  if (w.cid) { const e = S.characters[w.cid].exprs[0]?.id; const src = o.src === 'ifade' ? '' : o.src; return `<div style="position:absolute;left:50%;bottom:0;height:96%;aspect-ratio:200/250;transform:translateX(-50%)"><div style="transform-origin:50% 100%;transform:${tf};opacity:${o.op / 100}">${exprArt(w.cid, U.aeExpr || e, src)}</div></div>`; }
+  if (w.cid) { const e = S.characters[w.cid].exprs[0]?.id; const src = o.src === 'ifade' ? '' : o.src; const sb = clip ? sayfaKaresi4(clip, fr) : null; const govde = sb ? sayfaHtml4(sb.sayfa, sb.kare) : katmanliExprArt(w.cid, U.aeExpr || e, src); return `<div style="position:absolute;left:50%;bottom:0;height:96%;aspect-ratio:200/250;transform:translateX(-50%)"><div style="transform-origin:50% 100%;transform:${tf};opacity:${o.op / 100}">${govde}</div></div>`; }
   const ob = w.obj; const res = ob?.comps.find(c => c.t === 'resim'), met = ob?.comps.find(c => c.t === 'metin');
   const a = res && S.assets.find(x => x.id === res.asset);
   const inner = met ? `<div style="font-family:Literata,Georgia,serif;font-size:6cqh;color:#E9E4D0;text-align:center">${esc(met.text)}</div>` : a ? `<div style="position:relative;aspect-ratio:16/9;width:100%;border-radius:4px;overflow:hidden">${a.url ? `<img src="${a.url}" alt="" style="width:100%;height:100%;object-fit:cover">` : ART.scene(a.art)}</div>` : `<div class="gizmo" style="position:static;margin:0">${ic('grid', 14)}</div>`;
@@ -33,15 +33,23 @@ function aeInsp(clip) {
       ${tr.t === 'ses' ? `<select class="field" onchange="aeKeySet('v',this.value)">${S.assets.filter(a => a.kind === 'sound').map(a => `<option ${a.name === k.v ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>` : ''}
       ${tr.t !== 'kare' && tr.t !== 'ses' ? `<label><span class="lab">Sonraki kareye geçiş</span><select class="field" onchange="aeKeySet('ease',this.value)">${['Yumuşak', 'Doğrusal', 'Anında'].map(x => `<option ${k.ease === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>` : ''}
       <button class="b sec" data-a="aeKeyDel" style="color:var(--err);align-self:flex-start">Ana kareyi sil</button></div></section>` : '<p class="cap" style="margin:0;line-height:17px">Zaman çizelgesinde bir ana kareye tıkla. Yeni ana kare için oynatma çizgisini götür, izi seç ve Ana kare ekle.</p>';
+  const sy = clip.sayfa || { sutun: 4, satir: 2, hiz: 0, src: '' };
+  const sayfaPart = `<div data-tur="sprite-sayfasi"><span class="lab">Sprite sayfası</span>
+    <div class="nfs"><label class="nf"><span>Sütun</span><input type="number" min="1" max="32" value="${sy.sutun || 4}" data-tur="sprite-sutun" onchange="aeSayfaSet('sutun',+this.value)"><i></i></label><label class="nf"><span>Satır</span><input type="number" min="1" max="32" value="${sy.satir || 2}" data-tur="sprite-satir" onchange="aeSayfaSet('satir',+this.value)"><i></i></label></div>
+    <div class="nfs"><label class="nf"><span>Kare hızı</span><input type="number" min="0" max="60" value="${sy.hiz || 0}" data-tur="sprite-hiz" onchange="aeSayfaSet('hiz',+this.value)"><i>fps</i></label><span class="cap" style="align-self:center">${(sy.sutun || 4) * (sy.satir || 2)} kare</span></div>
+    <button class="b sec" data-a="aeSheetImg" data-tur="sprite-resmi-sec">${ic('image', 13)}Sayfa resmini seç</button>
+    <input type="file" id="sheetfile" accept="image/*" hidden onchange="aeSheetFiles(this.files)">
+    <p class="cap" style="margin:6px 0 0;line-height:17px">${sy.src ? 'Sayfa resmi bağlı; kareler sırayla oynar.' : 'Sayfa resmi boşsa kare izleri kullanılır. Kare hızı 0 ise klibin hızı kullanılır.'}</p></div>`;
   return `<div class="insp" style="gap:14px"><label><span class="lab">Klip adı</span><input class="field" value="${esc(clip.name)}" onchange="aeClipSet('name',this.value)"></label>
     <label><span class="lab">Ne zaman oynar</span><select class="field" onchange="aeClipSet('when',this.value)">${Object.entries(WHEN).map(([kk, v]) => `<option value="${kk}" ${clip.when === kk ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     ${clip.when === 'rastgele' ? `<div class="nfs"><label class="nf"><span>En az</span><input type="number" min="0" step=".5" value="${clip.min}" onchange="aeClipSet('min',+this.value)"><i>sn</i></label><label class="nf"><span>En çok</span><input type="number" min="0" step=".5" value="${clip.max}" onchange="aeClipSet('max',+this.value)"><i>sn</i></label></div>` : ''}
     <div class="nfs"><label class="nf"><span>Hız</span><input type="number" min="1" max="60" value="${clip.fps}" onchange="aeClipSet('fps',+this.value)"><i>fps</i></label><label class="nf"><span>Uzunluk</span><input type="number" min="1" max="600" value="${clip.len}" onchange="aeClipSet('len',+this.value)"><i>kare</i></label></div>
     <div style="display:flex;justify-content:space-between;align-items:center"><span>Döngü</span><button class="sw ${clip.loop ? 'on' : ''}" role="switch" aria-checked="${!!clip.loop}" aria-label="Döngü" data-a="aeLoop"></button></div>
+    ${sayfaPart}
     ${keyPart}
-    <p class="cap" style="margin:auto 0 0;line-height:17px">İskelet animasyonu (Spine, DragonBones) içe aktarma motor desteği gelince bu listeye eklenir.</p></div>`;
+    <p class="cap" style="margin:auto 0 0;line-height:17px">İskelet animasyonu (Spine, Live2D) Karakterler panelinden bağlanır; prototipte yer tutucu nefes animasyonu oynar.</p></div>`;
 }
-V.animasyon = app => {
+function animasyonGovde(panel) {
   const w = aeOwner(); const clip = aeClip(); if (clip) U.clip = clip.id; if (AE.f > (clip?.len || 0)) AE.f = 0;
   const ticks = clip ? Array.from({ length: Math.floor(clip.len / step(clip)) + 1 }, (_, i) => i * step(clip)) : [];
   const tl = clip ? `<div class="tl" id="tl">
@@ -49,26 +57,43 @@ V.animasyon = app => {
       ${clip.tracks.map(tr => `<div class="trk ${AE.tr === tr.id ? 'on' : ''}"><div class="tlname" data-a="aeTr" data-tr="${tr.id}">${ic(TRACK[tr.t][0], 13, 'var(--t3)')}<span class="tn">${esc(tr.name)}</span><button class="ib" style="width:24px;height:24px" data-a="aeTrMenu" data-tr="${tr.id}" aria-label="İz seçenekleri">${ic('more', 12)}</button></div><div class="lane" data-tr="${tr.id}" style="${tr.off ? 'opacity:.4' : ''}">${laneHtml(tr, clip)}</div></div>`).join('')}
       ${clip.tracks.length ? '' : `<div class="cap" style="padding:18px 14px">Bu klipte iz yok. İz ekle: kare dizisi resimleri sırayla gösterir; ölçek, döndürme, konum ve saydamlık ana kareler arasında yumuşakça değişir; ses olayı belli karede ses çalar.</div>`}
       <div class="ph" id="ph" style="left:calc(170px + (100% - 170px) * ${AE.f / clip.len})"><i></i></div></div>` : '';
-  const others = w.anims;
-  app.innerHTML = `<header class="top"><div class="l"><button class="b ghost" data-a="aeExit">${ic('back', 14)}<span>${esc(w.name)}</span></button></div>
-    <div class="c"><button class="b sec" data-a="aeClips" style="min-width:220px;justify-content:space-between">${ic('speed', 13)}<span style="flex:1;text-align:left">${esc(clip?.name || 'Klip yok')}</span>${ic('down', 12, 'var(--t3)')}</button></div>
-    <div class="r"><button class="b sec" data-a="aeNewClip">${ic('plus', 13)}<span class="hide-sm">Yeni klip</span></button></div></header>
-    <div class="work"><main class="isl mid" style="padding:12px;gap:10px">
+  const bar = panel ? `<div class="pg-anim-bar"><button class="b sec pg-anim-clips" data-a="aeClips">${ic('speed', 13)}<span style="flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(clip?.name || 'Klip yok')}</span>${ic('down', 12, 'var(--t3)')}</button><span class="cap pg-anim-owner">${esc(w.name)}</span><span style="flex:1"></span><button type="button" class="ib pg-more" data-a="pgAnimMenu" aria-label="Diğer araçlar" aria-haspopup="menu">${ic('more', 15)}</button><button class="b sec" data-a="aeNewClip">${ic('plus', 13)}<span class="hide-sm">Yeni klip</span></button></div>` : '';
+  const ana = `<main class="isl mid${panel ? ' pg-ana' : ''}" style="padding:12px;gap:10px">${bar}
       <div class="cstage" style="flex:1;min-height:200px;container-type:size" id="aepv">${aePreviewHtml(clip, AE.f)}</div>
       <div class="transport" style="max-width:none"><button class="playbtn" data-a="aePlay" aria-label="${AE.playing ? 'Durdur' : 'Oynat'}" id="aepb">${ic(AE.playing ? 'pause' : 'play', 14)}</button>
         <button class="ib" data-a="aeStep" data-d="-1" aria-label="Önceki kare">${ic('back', 14)}</button><button class="ib" data-a="aeStep" data-d="1" aria-label="Sonraki kare" style="transform:scaleX(-1)">${ic('back', 14)}</button>
         <span class="num" id="aefr" style="min-width:86px;color:var(--t2)">Kare ${AE.f} / ${clip?.len || 0}</span>
-        ${w.cid && S.characters[w.cid].exprs.length > 1 ? `<button class="b ghost" data-a="aeExpr">${ic('person', 13)}İfade: ${esc(exprName(w.cid, U.aeExpr || S.characters[w.cid].exprs[0].id))}</button>` : ''}
+        <span class="pg-sec">${w.cid && S.characters[w.cid].exprs.length > 1 ? `<button class="b ghost" data-a="aeExpr">${ic('person', 13)}İfade: ${esc(exprName(w.cid, U.aeExpr || S.characters[w.cid].exprs[0].id))}</button>` : ''}</span>
         <span style="flex:1"></span><button class="b pri" data-a="aeAddKey" ${clip?.tracks.length ? '' : 'disabled'}>${ic('plus', 13)}Ana kare ekle</button></div>
-      ${tl}</main>
-      <div class="right"><section class="isl" style="flex:1;min-height:0;display:flex;flex-direction:column">${aeInsp(clip)}</section></div></div>`;
-  bindTl();
+      ${tl}</main>`;
+  return {
+    w, clip, ana,
+    sag: `<div class="right${panel ? ' pg-sag' : ''}"><section class="isl" style="flex:1;min-height:0;display:flex;flex-direction:column">${aeInsp(clip)}</section></div>`,
+  };
+}
+SAYFA.animasyon = {
+  ad: 'Animasyon',
+  ikon: 'speed',
+  ciz() {
+    const g = animasyonGovde(true);
+    return `<div class="pg pg-animasyon">${g.ana}${g.sag}</div>`;
+  },
+  sonra(kok) { bindTl(kok); if (kok) kok._bagli = true; },
+};
+V.animasyon = app => {
+  const g = animasyonGovde(false);
+  app.innerHTML = `<header class="top"><div class="l"><button class="b ghost" data-a="aeExit">${ic('back', 14)}<span>${esc(g.w.name)}</span></button></div>
+    <div class="c"><button class="b sec" data-a="aeClips" style="min-width:220px;justify-content:space-between">${ic('speed', 13)}<span style="flex:1;text-align:left">${esc(g.clip?.name || 'Klip yok')}</span>${ic('down', 12, 'var(--t3)')}</button></div>
+    <div class="r">${typeof panelYardimBtn === 'function' ? panelYardimBtn('animasyon') : ''}<button class="b sec" data-a="aeNewClip">${ic('plus', 13)}<span class="hide-sm">Yeni klip</span></button></div></header>
+    <div class="work">${g.ana}${g.sag}</div>`;
+  bindTl(app);
 };
 function step(clip) { return clip.len <= 12 ? 1 : clip.len <= 30 ? 2 : clip.len <= 60 ? 6 : 12; }
 function aeSetFrame(f) { const clip = aeClip(); if (!clip) return; AE.f = Math.max(0, Math.min(clip.len, Math.round(f))); const pv = $('#aepv'); if (pv) pv.innerHTML = aePreviewHtml(clip, AE.f); const ph = $('#ph'); if (ph) ph.style.left = `calc(170px + (100% - 170px) * ${AE.f / clip.len})`; const fr = $('#aefr'); if (fr) fr.textContent = `Kare ${AE.f} / ${clip.len}`; }
-function bindTl() {
-  const tl = $('#tl'); if (!tl) return; let drag = null;
-  const fAt = x => { const r = $('#ruler').getBoundingClientRect(); return (x - r.left) / r.width * aeClip().len; };
+function bindTl(kok) {
+  const root = kok && kok.querySelector ? kok : document;
+  const tl = root.querySelector('#tl') || $('#tl'); if (!tl || tl._bagli) return; tl._bagli = true; let drag = null;
+  const fAt = x => { const r = (root.querySelector('#ruler') || $('#ruler')).getBoundingClientRect(); return (x - r.left) / r.width * aeClip().len; };
   tl.addEventListener('pointerdown', e => {
     const key = e.target.closest('[data-a=aeKey]'); const lane = e.target.closest('.lane'); const rul = e.target.closest('#ruler,.ph');
     if (key) { AE.key = { tr: key.dataset.tr, f: +key.dataset.f }; AE.tr = key.dataset.tr; drag = { k: 'key', tr: key.dataset.tr, f0: +key.dataset.f, x0: e.clientX, before: snap(), moved: false }; tl.setPointerCapture(e.pointerId); e.preventDefault(); return; }
@@ -82,14 +107,30 @@ function bindTl() {
   tl.addEventListener('pointerup', () => { if (drag?.k === 'key') { if (drag.moved) { H.past.push(drag.before); H.fut = []; savedSoon(); } render(); } else if (drag?.k === 'scrub') render(); drag = null; });
 }
 function aePlayLoop(now) {
-  if (!AE.playing || U.view !== 'animasyon') { AE.playing = false; return; }
+  if (!AE.playing || !panelGorunur('animasyon')) { AE.playing = false; return; }
   const clip = aeClip(); const fr = (now - AE.t0) / 1000 * clip.fps; let f = Math.floor(fr);
   if (f > clip.len) { if (clip.loop) { AE.t0 = now; f = 0; } else { AE.playing = false; aeSetFrame(clip.len); const pb = $('#aepb'); if (pb) pb.innerHTML = ic('play', 14); return; } }
   if (f !== AE.f) aeSetFrame(f); AE.raf = requestAnimationFrame(aePlayLoop);
 }
 A.aePlay = () => { const clip = aeClip(); if (!clip) return; AE.playing = !AE.playing; $('#aepb').innerHTML = ic(AE.playing ? 'pause' : 'play', 14); if (AE.playing) { if (AE.f >= clip.len) AE.f = 0; AE.t0 = performance.now() - AE.f / clip.fps * 1000; AE.raf = requestAnimationFrame(aePlayLoop); } };
 A.aeStep = el => { AE.playing = false; aeSetFrame(AE.f + +el.dataset.d); };
-A.aeExit = () => { AE.playing = false; AE.key = null; go(U.animBack || 'karakter'); };
+A.aeExit = () => {
+  AE.playing = false; AE.key = null;
+  const back = U.animBack || 'karakter';
+  if (calismaAlaninda(U.view) && document.querySelector('[data-dk-panel="animasyon"]') && sayfaPanelKapat('animasyon')) {
+    if (['karakter', 'varliklar', 'oyuncu-arayuzu'].includes(back)) sayfaAc(back);
+    return;
+  }
+  go(back);
+};
+A.pgAnimMenu = el => {
+  const w = aeOwner();
+  menu(el, [
+    { label: 'Klip seç', icon: 'speed', run: () => A.aeClips(el) },
+    { label: 'Yeni klip', icon: 'plus', run: () => A.aeNewClip() },
+    ...(w.cid && S.characters[w.cid].exprs.length > 1 ? [{ label: 'İfade değiştir', icon: 'person', run: () => A.aeExpr(el) }] : []),
+  ]);
+};
 A.aeClips = el => { const w = aeOwner(); menu(el, [...w.anims.map(a => ({ label: a.name, icon: a.id === U.clip ? 'check' : 'speed', k: WHEN[a.when], run: () => { U.clip = a.id; AE.f = 0; AE.key = null; render(); } }))]); };
 A.aeNewClip = () => { const w = aeOwner(); const a = { id: nid('k'), name: 'Yeni klip', when: 'elle', fps: 24, len: 24, loop: false, tracks: [] }; mut('Klip', () => { w.anims.push(a); U.clip = a.id; AE.f = 0; AE.key = null; }); };
 A.aeTr = el => { AE.tr = el.dataset.tr; render(); };
@@ -113,10 +154,29 @@ A.aeSrc = el => { const clip = aeClip(); const tr = clip.tracks.find(t => t.id =
 function aeKeySet(p, v) { const clip = aeClip(); const tr = clip.tracks.find(t => t.id === AE.key.tr); const k = tr.keys.find(x => x.f === AE.key.f); if (p === 'f' && tr.keys.some(x => x !== k && x.f === v)) { toast('O karede zaten ana kare var'); render(); return; } mut('Ana kare', () => { k[p] = v; if (p === 'f') AE.key.f = v; }); }
 A.aeKeyDel = () => { const clip = aeClip(); const tr = clip.tracks.find(t => t.id === AE.key.tr); mut('Sil', () => { tr.keys = tr.keys.filter(x => x.f !== AE.key.f); AE.key = null; }); };
 function aeClipSet(k, v) { const clip = aeClip(); mut('Klip', () => { clip[k] = v; if (k === 'when' && v === 'rastgele') { clip.min ??= 3; clip.max ??= 5; } }); }
+function aeSayfaSet(k, v) {
+  const clip = aeClip(); if (!clip) return;
+  mut('Sprite sayfası', () => {
+    clip.sayfa = clip.sayfa || { sutun: 4, satir: 2, hiz: 0, src: '' };
+    clip.sayfa[k] = v;
+  });
+}
+function aeSheetFiles(files) {
+  const f = [...(files || [])].find(x => x.type.startsWith('image/'));
+  if (!f) { toast('Yalnız resim dosyaları sprite sayfası olabilir'); return; }
+  const clip = aeClip(); if (!clip) return;
+  const url = URL.createObjectURL(f);
+  mut('Sprite sayfası', () => {
+    clip.sayfa = clip.sayfa || { sutun: 4, satir: 2, hiz: 0, src: '' };
+    clip.sayfa.src = url;
+  });
+  toast('Sayfa resmi bağlandı');
+}
+A.aeSheetImg = () => { $('#sheetfile')?.click(); };
 A.aeLoop = () => aeClipSet('loop', !aeClip().loop);
 A.aeExpr = el => { const w = aeOwner(); menu(el, S.characters[w.cid].exprs.map(e => ({ label: e.name, icon: e.id === (U.aeExpr || S.characters[w.cid].exprs[0].id) ? 'check' : '', run: () => { U.aeExpr = e.id; render(); } }))); };
 document.addEventListener('keydown', e => {
-  if (U.view !== 'animasyon' || e.target.closest('input,textarea,select') || $('.scrim') || $('#menu')) return;
+  if (!panelGorunur('animasyon') || e.target.closest('input,textarea,select') || $('.scrim') || $('#menu')) return;
   if (e.key === ' ') { e.preventDefault(); A.aePlay(); }
   else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); AE.playing = false; aeSetFrame(AE.f + (e.key === 'ArrowLeft' ? -1 : 1)); }
   else if ((e.key === 'Delete' || e.key === 'Backspace') && AE.key) { e.preventDefault(); A.aeKeyDel(); }

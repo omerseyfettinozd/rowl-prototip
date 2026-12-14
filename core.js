@@ -13,6 +13,7 @@ window._rowlKurtarmaGeriAl = () => { if (_kurtarmaBoot) _kurtarmaBoot.kapali = f
 window._rowlKurtarmaTemizle = () => { _kurtarmaBoot = null; try { localStorage.removeItem(RECOVERY_KEY); localStorage.removeItem(RECOVERY_KAPALI_KEY); } catch (e) { } };
 const V = {}; // görünüm çiziciler
 const A = {}; // eylemler
+const SAYFA = window.SAYFA = window.SAYFA || {}; // D2: sayfa panelleri (DOCK çizim anında okur)
 const $ = (q, r = document) => r.querySelector(q);
 const $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,6 +25,23 @@ const KIND = { narr: ['book', 'Anlatım'], line: ['talk', 'Konuşma'], choice: [
 const POS = { sol: 'Sol', orta: 'Orta', sag: 'Sağ' };
 const POSX = { sol: 26, orta: 50, sag: 74 };
 let uid = 100; const nid = p => p + (++uid);
+/* Z2-1: proje her yüklendiğinde (açılış, proje değişimi, içe aktarma, sürüm geri
+   yükleme, geri al) sayacı, projede görünen en büyük sayısal kimlik ekinin üstüne çıkar.
+   Böylece yenilenmiş sayfada yeni bloklar eski kimliklerle çakışmaz. */
+function uidYukselt(kok) {
+  let enBuyuk = uid;
+  const aday = s => { const m = /^([A-Za-z]+)(\d+)$/.exec(String(s)); if (m) enBuyuk = Math.max(enBuyuk, Number(m[2])); };
+  const gor = (v, derinlik) => {
+    if (derinlik > 40 || v == null) return;
+    if (typeof v === 'string') { aday(v); return; }
+    if (Array.isArray(v)) { v.forEach(x => gor(x, derinlik + 1)); return; }
+    if (typeof v === 'object') { for (const k of Object.keys(v)) { aday(k); gor(v[k], derinlik + 1); } }
+  };
+  try { gor(kok || S, 0); } catch (e) { }
+  if (enBuyuk > uid) uid = enBuyuk;
+  return uid;
+}
+window.ROWL_UID_YUKSELT = uidYukselt;
 
 /* proje ekran ayarı: yön, tasarım çözünürlüğü, uyum, bant rengi, güvenli alan */
 const SCREEN_KEY = 'rowl-screen-v1';
@@ -66,9 +84,39 @@ function logTime() {
   const p = n => String(n).padStart(2, '0');
   return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
 }
-function log(msg, level = 'info') {
+/* Z2/GT-05: yapılandırılmış günlük girdisi {zaman, seviye, kaynak, ileti};
+   eski alanlar (time/level/msg) geriye uyum için korunur. Kaynak verilmezse
+   çağıran dosyadan sezilir (oyna → oyun, betik → betik, ses → ses, öteki → editör). */
+const LOG_KAYNAKLARI = ['oyun', 'betik', 'editör', 'ses'];
+function logKaynakBul(kaynak) {
+  const duzelt = s => {
+    const t = String(s || '').toLocaleLowerCase('tr');
+    if (t.includes('oyun') || t === 'game') return 'oyun';
+    if (t.includes('betik') || t === 'script') return 'betik';
+    if (t.includes('ses') || t === 'audio') return 'ses';
+    if (t.includes('edit')) return 'editör';
+    return null;
+  };
+  const dogrudan = duzelt(kaynak);
+  if (dogrudan) return dogrudan;
+  try {
+    const satirlar = String(new Error().stack || '').split('\n');
+    for (const satir of satirlar) {
+      const m = /\/([A-Za-z0-9_.-]+\.js)(?::\d+)?(?::\d+)?/.exec(satir);
+      if (!m || m[1] === 'core.js') continue;
+      const dosya = m[1].toLocaleLowerCase('tr');
+      if (dosya.includes('betik')) return 'betik';
+      if (dosya.includes('ses')) return 'ses';
+      if (dosya.startsWith('oyna') || dosya.includes('oynatim') || dosya.includes('oyun-turleri')) return 'oyun';
+      return 'editör';
+    }
+  } catch (e) { }
+  return 'editör';
+}
+function log(msg, level = 'info', kaynak) {
   const norm = level === 'warn' || level === 'uyari' ? 'warn' : (level === 'err' || level === 'error' || level === 'hata' ? 'err' : 'info');
-  LOGS.unshift({ id: nid('lg'), time: logTime(), level: norm, msg: String(msg) });
+  const ileti = String(msg);
+  LOGS.unshift({ id: nid('lg'), zaman: new Date().toISOString(), time: logTime(), seviye: norm, level: norm, kaynak: logKaynakBul(kaynak), ileti: ileti, msg: ileti });
   if (LOGS.length > 200) LOGS.pop();
   if (window.DOCK && !window._inRender && $('[data-dk-panel="konsol"]')) DOCK.refresh(['konsol']);
 }
@@ -109,7 +157,10 @@ const H = {
     toast('Seçili geçmiş noktasına dönüldü');
   },
 };
-function snap() { return JSON.stringify({ project: S.project, scenes: S.scenes, chapters: S.chapters, assets: S.assets, characters: S.characters, folders: S.folders, start: S.start, vars: S.vars, scripts: S.scripts, saves: S.saves, translations: S.translations, playerUi: S.playerUi, gallery: S.gallery, achievements: S.achievements, mixer: S.mixer, voices: S.voices }); }
+/* Geri alma anlık görüntüsüne giren kök alanlar. `projects` (genel proje listesi; rowlSVer'de proje değişiminde korunur)
+   ve `versions` (içinde tam proje kopyaları taşır, kendi deposu rowl-surumler:<ad>) bilinçli olarak dışarıda kalır. */
+const SNAP_KEYS = ['project', 'scenes', 'chapters', 'assets', 'characters', 'folders', 'start', 'vars', 'scripts', 'saves', 'translations', 'playerUi', 'gallery', 'achievements', 'mixer', 'voices', 'sozluk', 'esyalar', 'haritalar', 'yayin', 'muzikOdasi', 'mods', 'sesAyar', 'builds', 'telemetry'];
+function snap() { const o = {}; for (const k of SNAP_KEYS) if (S[k] !== undefined) o[k] = S[k]; return JSON.stringify(o); }
 function mut(label, fn) {
   H.syncMeta();
   H.past.push(snap());
@@ -128,7 +179,7 @@ function mut(label, fn) {
   log('Değişiklik: ' + label, 'info');
   render();
 }
-function restore(j) { const o = JSON.parse(j); Object.assign(S, o); applyProjectScreen(); saveProjectScreen(); }
+function restore(j) { const o = JSON.parse(j); for (const k of SNAP_KEYS) if (!(k in o)) delete S[k]; Object.assign(S, o); uidYukselt(); applyProjectScreen(); saveProjectScreen(); }
 A.undo = () => { if (!H.past.length) return; H.syncMeta(); H.fut.push(snap()); H.futMeta.push(H.meta.pop() || { label: 'Düzenleme', time: logTime() }); restore(H.past.pop()); log('Geri alındı', 'info'); render(); toast('Geri alındı'); };
 A.redo = () => { if (!H.fut.length) return; H.syncMeta(); H.past.push(snap()); H.meta.push(H.futMeta.pop() || { label: 'Düzenleme', time: logTime() }); restore(H.fut.pop()); log('Yinelendi', 'info'); render(); };
 A.saveProj = () => { window._rowlKurtarmaTemizle?.(); U.dirty = false; U.unsaved = false; U.unsavedCount = 0; const e = $('#saved'); if (e) e.textContent = 'Kaydedildi'; log('Proje kaydedildi: ' + (S.project?.name || ''), 'info'); toast('Kaydedildi (bu tarayıcı oturumu)'); };
@@ -154,13 +205,20 @@ function rowlDurumuSifirla() {
   U.asset = null; U.ascope = 'proje'; U.afolder = null;
   if (window.OY) { OY.inline = false; OY.st = null; OY.stop?.(); }
 }
+function rowlNormalize() { if (window.ROWL) ROWL.cagir('normalize', S); }
+function rowlOrnek() { if (window.ROWL) ROWL.cagir('ornek', S); }
+function rowlOrnekMi(veri) { return !!(veri && veri.project && typeof SEED !== 'undefined' && SEED.project && veri.project.name === SEED.project.name && veri.start === SEED.start && veri.scenes && veri.scenes.s1); }
 function rowlSVer(veri) {
   const projeler = Array.isArray(S.projects) ? S.projects : null;
+  const ornekMi = rowlOrnekMi(veri);
   for (const k of Object.keys(S)) delete S[k];
   Object.assign(S, JSON.parse(JSON.stringify(veri)));
   if (projeler) S.projects = projeler;
   rowlDurumuSifirla();
   applyProjectScreen();
+  rowlNormalize();
+  if (ornekMi) rowlOrnek();
+  uidYukselt();
 }
 window.ROWL_BOS_PROJE = (ad, sablon) => {
   const adTemiz = String(ad ?? '').trim() || 'Yeni hikâye';
@@ -186,6 +244,53 @@ window.ROWL_BOS_PROJE = (ad, sablon) => {
   saveProjectScreen();
   log('Boş proje oluşturuldu: ' + S.project.name, 'info');
   go('yaz');
+};
+window.ROWL_ORNEK_PROJE = () => {
+  const ad = SEED.project?.name;
+  if (S.project?.name !== ad) rowlProjeyiKaydet();
+  rowlSVer(JSON.parse(JSON.stringify(SEED)));
+  saveProjectScreen();
+  log('Örnek proje açıldı: ' + S.project.name, 'info');
+  go('yaz');
+};
+
+/* Hikâyem kaydı: öğrencinin kendi oyunu localStorage['rowl-hikayem'] içinde (S'nin JSON'u). */
+const HIKAYEM_KEY = 'rowl-hikayem';
+window.ROWL_HIKAYEM_KEY = HIKAYEM_KEY;
+window.ROWL_HIKAYEM_OKU = () => {
+  try {
+    const kayit = JSON.parse(localStorage.getItem(HIKAYEM_KEY) || 'null');
+    if (kayit && kayit.project && kayit.scenes && typeof kayit.scenes === 'object') return kayit;
+  } catch (e) { }
+  return null;
+};
+window.ROWL_HIKAYEM_VAR = () => !!window.ROWL_HIKAYEM_OKU();
+window.ROWL_HIKAYEM_KAYDET = (zorla) => {
+  try {
+    if (!S.project || typeof S.project !== 'object') return false;
+    if (!zorla && !S.project.hikayem) return false;
+    S.project.hikayem = true;
+    S.project.hikayemTime = Date.now();
+    localStorage.setItem(HIKAYEM_KEY, JSON.stringify(S));
+    return true;
+  } catch (e) { return false; }
+};
+window.ROWL_HIKAYEM_YAZ = window.ROWL_HIKAYEM_KAYDET;
+window.ROWL_HIKAYEM_AC = () => {
+  const kayit = window.ROWL_HIKAYEM_OKU();
+  if (!kayit) return false;
+  if (S.project?.name !== kayit.project?.name) rowlProjeyiKaydet();
+  kayit.project.hikayem = true;
+  rowlSVer(kayit);
+  if (S.project && typeof S.project === 'object') S.project.hikayem = true;
+  try {
+    const ilkSahneId = (S.start && S.scenes?.[S.start]) ? S.start : Object.keys(S.scenes || {})[0];
+    if (ilkSahneId) { U.scene = ilkSahneId; U.sel = { k: 'scene', id: ilkSahneId }; }
+  } catch (e) { }
+  saveProjectScreen();
+  log('Hikâyem açıldı: ' + (S.project?.name || ''), 'info');
+  go('yaz');
+  return true;
 };
 
 /* yardımcılar */
@@ -420,26 +525,96 @@ let tipT; document.addEventListener('pointerover', e => {
 });
 document.addEventListener('pointerdown', () => { clearTimeout(tipT); $('.tip')?.remove(); });
 
+/* D2: çalışma alanı + sayfa paneli yardımcıları (D1 API'si yoksa bugünkü davranışa düş) */
+function calismaAlaninda(v = U.view) { return ['yaz', 'akis', 'sahne'].includes(v) || (typeof v === 'string' && v.startsWith('ca-')); }
+function panelGorunur(id) {
+  try { if (window.DOCK?.panelGorunur) return !!DOCK.panelGorunur(id); } catch (e) { }
+  if (document.querySelector(`[data-dk-panel="${id}"]`)) return true;
+  if (id === 'oyna') return U.view === 'onizleme';
+  return U.view === id;
+}
+function dockSayfaPaneliVar(id) {
+  const panels = window.DOCK?.panels;
+  if (Array.isArray(panels) && panels.some(p => p.id === id)) return true;
+  return !!(window.DOCK?.panelGorunur || window.DOCK?.calismaAlaniHtml);
+}
+function sayfaPanelAc(id, opts) {
+  if (!calismaAlaninda(U.view) || !window.DOCK?.openPanel || !dockSayfaPaneliVar(id)) return false;
+  DOCK.openPanel(id, opts);
+  return true;
+}
+/* sayfa panelini kapat: D1 closePanel'i varsa o, yoksa yüzen kapatma eylemi (aynı iç işlev) */
+function sayfaPanelKapat(id) {
+  try { if (window.DOCK?.closePanel) { DOCK.closePanel(id); return true; } } catch (e) { }
+  if (typeof A !== 'undefined' && A.dkCloseFloat) { A.dkCloseFloat({ dataset: { p: id } }); return true; }
+  return false;
+}
+/* editörde panel aç; DOCK tarafı yoksa eski tam sayfa görünümüne düş */
+function sayfaAc(id, opts) {
+  if (id === 'oyna') {
+    if (sayfaPanelAc('oyna', { tamEkran: true, ...(opts || {}) })) return true;
+    if (calismaAlaninda(U.view)) U.back = U.view;
+    go('onizleme');
+    return false;
+  }
+  if (sayfaPanelAc(id, opts)) return true;
+  if (calismaAlaninda(U.view)) U.back = U.view;
+  go(id);
+  return false;
+}
+/* DOM'a giren sayfa panellerinin sonra() bağlamalarını tek tek yap (çift bağlama sonra() içindeki işaretle önlenir) */
+function baglaSayfaPanelleri(kok = document) {
+  const sayfa = window.SAYFA || {};
+  kok.querySelectorAll?.('[data-dk-panel]').forEach(el => {
+    const id = el.dataset.dkPanel;
+    if (sayfa[id]?.sonra) { try { sayfa[id].sonra(el); } catch (e) { console.error(e); } }
+  });
+  /* eski DOCK: ana panelin gövdesinde çalışma alanı paneli — id U.view'dan gelir */
+  if (calismaAlaninda(U.view) && SAYFA[U.view]?.sonra && !kok.querySelector?.(`[data-dk-panel="${U.view}"]`)) {
+    const ana = kok.querySelector?.('[data-dk-panel="ana"]');
+    const hedef = ana || kok;
+    if (hedef) { try { SAYFA[U.view].sonra(hedef); } catch (e) { console.error(e); } }
+  }
+}
+
 /* yönlendirme */
 const VIEWS = ['projeler', 'yaz', 'akis', 'sahne', 'onizleme', 'varliklar', 'karakter', 'animasyon', 'oyuncu-arayuzu'];
 let _bootParamsHandled = false;
 function go(v) { if (location.hash.slice(1) !== v) location.hash = v; else route(); }
+const SAYFA_HASH = { karakter: 'karakter', varliklar: 'varliklar', animasyon: 'animasyon', 'oyuncu-arayuzu': 'oyuncu-arayuzu', onizleme: 'oyna' };
 function route() {
   const h = location.hash.slice(1);
   const qs = !_bootParamsHandled ? new URLSearchParams(location.search) : null;
   const qPanel = qs?.get('panel');
   const qDlg = qs?.get('dlg');
   const qTab = qs?.get('tab');
-  U.view = VIEWS.includes(h) ? h : (qPanel ? 'yaz' : 'projeler');
-  if (U.view !== 'sahne' && U.stagePlay) {
-    U.stagePlay = false;
-    if (window.OY) { OY.inline = false; OY.stop(); OY.st = null; }
+  const sayfaId = SAYFA_HASH[h];
+  if (sayfaId) {
+    /* doğrudan sayfa adresi: önce Yaz çalışma alanını çiz, sonra paneli aç; adres #yaz olur */
+    U.view = 'yaz';
+    if (U.stagePlay) { U.stagePlay = false; if (typeof OY !== 'undefined') { OY.inline = false; OY.stop(); OY.st = null; } }
+    closeMenu();
+    render();
+    if (sayfaId === 'oyna' && typeof OY !== 'undefined' && !OY.st) OY.reset(U.scene);
+    if (sayfaPanelAc(sayfaId, sayfaId === 'oyna' ? { tamEkran: true } : undefined)) {
+      try { history.replaceState(null, '', '#yaz'); } catch (e) { location.hash = 'yaz'; }
+    } else {
+      /* DOCK tarafı yok: eski tam sayfa görünümü (adres korunur) */
+      U.view = h;
+      render();
+    }
+  } else {
+    U.view = VIEWS.includes(h) || (typeof h === 'string' && h.startsWith('ca-')) ? h : (qPanel ? 'yaz' : 'projeler');
+    if (!panelGorunur('sahne') && U.stagePlay) {
+      U.stagePlay = false;
+      if (typeof OY !== 'undefined') { OY.inline = false; OY.stop(); OY.st = null; }
+    }
+    closeMenu();
+    render();
   }
-  closeMenu();
-  render();
   if (!_bootParamsHandled) {
     _bootParamsHandled = true;
-    if (qPanel && ['yaz', 'akis', 'sahne'].includes(U.view) && window.DOCK?.openPanel) {
+    if (qPanel && calismaAlaninda(U.view) && window.DOCK?.openPanel) {
       DOCK.openPanel(qPanel);
     }
     if (qDlg) {
@@ -459,8 +634,15 @@ function render() {
   const app = $('#app'); const keep = document.activeElement && document.activeElement.dataset.keep;
   if (window.DOCK) DOCK.saveScroll();
   try {
-    (V[U.view] || V.projeler)(app);
-    if (window.DOCK) DOCK.afterRender();
+    if (calismaAlaninda(U.view)) {
+      /* editörde çalışma alanı çizimi tek işleve iner */
+      app.innerHTML = shell(U.view);
+      if (window.DOCK) DOCK.afterRender();
+      baglaSayfaPanelleri(app);
+    } else {
+      (V[U.view] || V.projeler)(app);
+      if (window.DOCK) DOCK.afterRender();
+    }
   } finally {
     window._inRender = false;
   }
@@ -483,11 +665,20 @@ document.addEventListener('keydown', e => {
   if (mod && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); e.shiftKey ? A.redo() : A.undo(); return; }
   if (mod && e.key.toLowerCase() === 'y' && !typing) { e.preventDefault(); A.redo(); return; }
   if (typing || $('.scrim') || $('#menu')) return;
-  if (e.key === 'Escape' && U.view === 'sahne' && U.stagePlay) { e.preventDefault(); A.stageEdit(); return; }
-  if (['yaz', 'akis', 'sahne'].includes(U.view)) { if (e.key === '1') go('yaz'); if (e.key === '2') go('akis'); if (e.key === '3') go('sahne'); if (e.key === 'F5' || (e.key === 'p' && !mod)) { e.preventDefault(); A.play(); } }
-  if (e.key === 'Escape' && ['onizleme', 'varliklar', 'karakter', 'oyuncu-arayuzu'].includes(U.view)) go(U.back || 'yaz');
-  if (e.key === 'Escape' && U.view === 'animasyon') go(U.animBack || 'karakter');
+  /* oyun paneli: Esc önce oyunun kendi menüsüne gider; menüdeki "Düzenleyiciye dön" paneli kapatır */
+  if (e.key === 'Escape' && calismaAlaninda(U.view) && panelGorunur('oyna') && !U.stagePlay && typeof OY !== 'undefined' && !OY.inline) {
+    if (OY.handleEsc?.()) { e.preventDefault(); return; }
+    e.preventDefault(); A.oyPanelKapat?.(); return;
+  }
+  if (e.key === 'Escape' && panelGorunur('sahne') && U.stagePlay) { e.preventDefault(); A.stageEdit(); return; }
+  if (calismaAlaninda(U.view) || panelGorunur('yaz') || panelGorunur('akis') || panelGorunur('sahne')) { if (e.key === '1') go('yaz'); if (e.key === '2') go('akis'); if (e.key === '3') go('sahne'); if (e.key === 'F5' || (e.key === 'p' && !mod)) { e.preventDefault(); A.play(); } }
+  if (e.key === 'Escape' && !calismaAlaninda(U.view) && ['onizleme', 'varliklar', 'karakter', 'oyuncu-arayuzu'].includes(U.view)) go(U.back || 'yaz');
+  if (e.key === 'Escape' && U.view === 'animasyon' && !calismaAlaninda(U.view)) go(U.animBack || 'karakter');
 });
+
+/* açılış kancaları: kayit.js ve ek modüller core.js'ten sonra yüklenir; kayıtlar hazır olunca bir kez çalışır */
+function rowlAcilisKancalari() { rowlNormalize(); rowlOrnek(); uidYukselt(); }
+if (window.ROWL) rowlAcilisKancalari(); else addEventListener('load', rowlAcilisKancalari, { once: true });
 
 /* tema */
 A.theme = () => { const r = document.documentElement; const cur = r.dataset.theme === 'light' ? 'dark' : 'light'; r.dataset.theme = cur; try { localStorage.setItem('rowl-theme', cur); } catch (e) { } if (window.DOCK) DOCK.syncPopoutsTheme(); toast(cur === 'light' ? 'Açık tema' : 'Koyu tema'); };

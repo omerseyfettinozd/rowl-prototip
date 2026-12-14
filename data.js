@@ -45,7 +45,7 @@ window.SEED = {
       { id: 'b2', t: 'line', who: 'nuri', face: 'endiseli', pos: 'orta', text: 'Fırtına yaklaşıyor evlat. Kırk yıldır bu feneri yakarım, ama bu gece lamba titriyor.' },
       { id: 'b3', t: 'line', who: 'nuri', face: 'endiseli', pos: 'orta', text: 'Ne yapalım?' },
       { id: 'b4', t: 'choice', options: [
-        { text: 'Kuleye çık, lambaya bak', to: 's2', set: { cesaret: 1 } },
+        { text: 'Kuleye çık, lambaya bak', to: 's2', set: { cesaret: 1 }, ops: [{ var: 'guven', op: 'add', value: 1 }] },
         { text: 'Limana in, haber al', to: 's3', set: { merak: 1 } },
       ] },
     ], objs: [
@@ -62,12 +62,13 @@ window.SEED = {
       { id: 'b6', t: 'line', who: 'nuri', face: 'endiseli', pos: 'sol', text: 'Merdivenin sonunda cam kırıkları var. Biri lambaya bizden önce ulaşmış.' },
       { id: 'b7', t: 'choice', options: [
         { text: 'Camları topla, iz ara', to: 's7', set: { merak: 1 } },
-        { text: 'Lambayı hemen yak', to: 's7', set: { fener: true, guven: 1 } },
+        { text: 'Lambayı hemen yak', to: 's7', set: { fener: true, guven: 1 }, when: { var: 'merak', op: '>=', value: 1 }, ifFalse: 'kilitli', ipucu: 'Önce camlardaki izi gör: merakın artsın.' },
       ] },
     ] },
     s3: { title: 'Liman', bg: 'town', x: 420, y: 330, blocks: [
       { id: 'b8', t: 'narr', text: 'İskelede kimse yok. Teknelerin halatları gıcırdıyor.' },
       { id: 'b9', t: 'line', who: 'nuri', face: 'kizgin', pos: 'sag', anim: 'k4', text: 'Bu havada liman boş kalmaz. Herkes nereye gitti?' },
+      { id: 'b18', t: 'cond', var: 'guven', op: '>=', value: 3, to: 's4', elseTo: null, text: 'Güven yüksekse vadiye çık' },
       { id: 'b10', t: 'jump', to: 's7' },
     ] },
     s7: { title: 'Sabaha Karşı', bg: 'cliff', x: 790, y: 180, blocks: [

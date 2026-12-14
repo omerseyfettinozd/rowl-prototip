@@ -7,17 +7,30 @@
    - Tablet (761-1180px): sol 44px ikon rayı + yüzen çekmece, sade dock (masaüstü ağacı bozulmaz)
    - Telefon dikey / yatay: tek panel + üstte sekme şeridi (+ düğmesi). */
 (function () {
-  const LAYOUT_KEY = 'rowl-dock-v2';
+  const LAYOUT_KEY = 'rowl-dock-v3';
+  const LAYOUT_KEY_V2 = 'rowl-dock-v2';
+  const MOBILE_STRIP_KEY = 'rowl-dock-mobile-v1';
+  const DK_MIN_W = 260;
+  const DK_MIN_H = 180;
   const PREFS_KEY = 'rowl-prefs-v1';
   const CLOSE_HINT_KEY = 'rowl-close-hint-v1';
   const MIN_PANEL = 160;
   const MODES = ['yaz', 'akis', 'sahne'];
+  const MAIN_PANELS = ['yaz', 'akis', 'sahne'];
+  const SAYFA_PANELS = ['karakter', 'varliklar', 'animasyon', 'oyuncu-arayuzu', 'oyna'];
+  const MAIN_OR_SAYFA = [...MAIN_PANELS, ...SAYFA_PANELS];
+  const DEFAULT_WORKSPACES = [
+    { id: 'yaz', ad: 'Yaz' },
+    { id: 'akis', ad: 'Akış' },
+    { id: 'sahne', ad: 'Sahne' },
+  ];
   const ZONE_LABELS = {
     left: 'Sola yerleştir',
     right: 'Sağa yerleştir',
     top: 'Üste yerleştir',
     bottom: 'Alta yerleştir',
     center: 'Sekme olarak ekle',
+    swap: 'Yer değiştir',
   };
 
   let dkSeq = 1;
@@ -49,7 +62,8 @@
   const PANELS = [];
   const PANEL_MAP = {};
   function registerPanel(def) {
-    const p = { closable: true, kipler: [...MODES], ...def };
+    const p = { closable: true, ...def };
+    delete p.kipler;
     PANELS.push(p);
     PANEL_MAP[p.id] = p;
     return p;
@@ -57,18 +71,41 @@
   const getPanel = id => PANEL_MAP[id];
   const panelName = (p, mode) => typeof p.ad === 'function' ? p.ad(mode) : p.ad;
   const panelIcon = (p, mode) => typeof p.ikon === 'function' ? p.ikon(mode) : p.ikon;
-  const panelsForMode = mode => PANELS.filter(p => !p.kipler || p.kipler.includes(mode));
+  const panelsForMode = () => PANELS.slice();
+  const sayfaDef = id => (typeof window !== 'undefined' && window.SAYFA && window.SAYFA[id]) || null;
+  function registerSayfaPanel(id, fallbackAd, fallbackIcon) {
+    return registerPanel({
+      id,
+      ad: () => sayfaDef(id)?.ad || fallbackAd,
+      ikon: () => sayfaDef(id)?.ikon || fallbackIcon,
+      ciz() {
+        const sf = sayfaDef(id);
+        if (sf && typeof sf.ciz === 'function') {
+          try { return sf.ciz(); } catch (e) { return panelEmpty(fallbackIcon, 'Yükleniyor'); }
+        }
+        return panelEmpty(fallbackIcon, 'Yükleniyor');
+      },
+    });
+  }
 
   function panelEmpty(icon, text, actionHtml = '') {
     return `<div class="dk-empty">${ic(icon, 24, 'var(--t3)')}<p>${esc(text)}</p>${actionHtml}</div>`;
   }
+
+  /* Yerinde yardım: düğme yalnız TUR.yardimVar(id) doğruysa çizilir. */
+  function panelYardimBtn(id) {
+    let show = false;
+    try { show = !!window.TUR?.yardimVar?.(id); } catch (e) { show = false; }
+    if (!show) return '';
+    return `<button type="button" class="b ghost panel-yardim" data-a="panelYardim" data-p="${esc(id)}" data-tip="Bu panel nasıl kullanılır" aria-label="Bu panel nasıl kullanılır">?</button>`;
+  }
+  window.panelYardimBtn = panelYardimBtn;
 
   /* Bu turdaki paneller — sonraki turda yeni paneller tek registerPanel({...}) satırıyla eklenir */
   registerPanel({
     id: 'sahneler',
     ad: 'Sahneler',
     ikon: 'image',
-    kipler: ['yaz', 'akis', 'sahne'],
     ciz() {
       const total = Object.keys(S.scenes).length;
       if (!total) return panelEmpty('image', 'Projede henüz sahne yok.', `<button class="b pri" data-a="newScene" data-tur="yeni-sahne">${ic('plus', 13)}Yeni sahne</button>`);
@@ -86,12 +123,11 @@
     id: 'karakterler',
     ad: 'Karakterler',
     ikon: 'person',
-    kipler: ['yaz', 'akis', 'sahne'],
     ciz() {
       const entries = Object.entries(S.characters);
       const topBtn = `<div class="dk-char-top"><button class="b pri" style="width:100%" data-a="dockNewChar">${ic('plus', 13)}Yeni karakter</button></div>`;
       if (!entries.length) return topBtn + panelEmpty('person', 'Projede henüz karakter yok.');
-      const body = entries.map(([id, c]) => `<div class="row p2-char-row" style="padding-left:8px;min-height:44px;cursor:pointer" data-a="openChar" data-c="${id}" data-char-ctx="${id}"><span style="width:28px;height:28px;border-radius:14px;overflow:hidden;background:var(--rai);display:flex;align-items:center;justify-content:center;color:var(--t3);flex:none">${!c.exprs.length ? ic('person', 14) : exprArt(id, c.exprs[0]?.id, '', { bg: true })}</span><span style="display:flex;flex-direction:column;flex:1;min-width:0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.name)}</span><span class="sub ${!c.exprs.length ? 'warn' : ''}">${!c.exprs.length ? 'İfade yok' : esc(c.role || `${c.exprs.length} ifade`)}</span></span><span class="char-edit-hint">Düzenle</span><button class="ib p2-row-more" data-a="p2CharMenu" data-c="${id}" aria-label="Karakter seçenekleri">${ic('more', 13)}</button></div>`).join('');
+      const body = entries.map(([id, c]) => `<div class="row p2-char-row" style="padding-left:8px;min-height:44px;cursor:pointer" data-a="openChar" data-c="${id}" data-char-ctx="${id}"><span style="width:28px;height:28px;border-radius:14px;overflow:hidden;background:var(--rai);display:flex;align-items:center;justify-content:center;color:var(--t3);flex:none">${!c.exprs.length ? ic('person', 14) : exprArt(id, c.exprs[0]?.id, '', { bg: true })}</span><span class="char-dot" style="background:${typeof charColorCss === 'function' && charColorCss(c.color) || 'var(--acc-t)'}" aria-hidden="true"></span><span style="display:flex;flex-direction:column;flex:1;min-width:0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.name)}</span><span class="sub ${!c.exprs.length ? 'warn' : ''}">${!c.exprs.length ? 'İfade yok' : esc(c.role || `${c.exprs.length} ifade`)}</span></span><span class="char-edit-hint">Düzenle</span><button class="ib p2-row-more" data-a="p2CharMenu" data-c="${id}" aria-label="Karakter seçenekleri">${ic('more', 13)}</button></div>`).join('');
       return `${topBtn}<div class="search" style="margin-top:8px">${ic('search', 13)}<input placeholder="Karakter ara" data-a="noop" oninput="filterChars(this.value)" aria-label="Karakter ara"></div><div class="tree" id="tree-chars">${body}</div>`;
     },
   });
@@ -100,7 +136,6 @@
     id: 'nesneler',
     ad: 'Nesneler',
     ikon: 'layers',
-    kipler: ['sahne'],
     ciz() {
       const objs = ensureObjs(U.scene);
       if (!objs.length) return panelEmpty('layers', 'Bu sahnede nesne yok.', `<button class="b pri" data-a="objAdd">${ic('plus', 13)}Nesne ekle</button>`);
@@ -108,22 +143,19 @@
     },
   });
 
-  registerPanel({
-    id: 'ana',
-    ad: mode => ({ yaz: 'Yaz', akis: 'Akış', sahne: 'Sahne' }[mode] || 'Ana alan'),
-    ikon: mode => ({ yaz: 'edit', akis: 'branch', sahne: 'image' }[mode] || 'edit'),
-    kipler: ['yaz', 'akis', 'sahne'],
-    closable: false,
-    ciz(ctx) {
-      return ctx.midHtml || panelEmpty('edit', 'Çalışma alanı hazır değil.');
-    },
-  });
+  registerSayfaPanel('yaz', 'Yaz', 'edit');
+  registerSayfaPanel('akis', 'Akış', 'branch');
+  registerSayfaPanel('sahne', 'Sahne', 'image');
+  registerSayfaPanel('karakter', 'Karakter düzenleyici', 'person');
+  registerSayfaPanel('varliklar', 'Varlıklar', 'grid');
+  registerSayfaPanel('animasyon', 'Animasyon', 'speed');
+  registerSayfaPanel('oyuncu-arayuzu', 'Oyuncu arayüzü', 'layers');
+  registerSayfaPanel('oyna', 'Oyna', 'play');
 
   registerPanel({
     id: 'onizleme',
     ad: 'Önizleme',
     ikon: 'eye',
-    kipler: ['yaz', 'akis', 'sahne'],
     ciz() {
       const s = scene();
       if (!s) return panelEmpty('eye', 'Önizlenecek sahne bulunamadı.');
@@ -151,8 +183,8 @@
       const boxHtml = !blocks.length
         ? `<div class="pvbox">Bu sahnede henüz satır yok. Yaz kipinde ilk satırını ekle.</div>`
         : isChoice
-        ? `<div class="pvopts">${blk.options.map((o, i) => `<button class="pvopt" data-a="pvPick" data-i="${i}">${esc(o.text || 'Seçenek')}</button>`).join('')}</div>`
-        : `<div class="pvbox">${blk?.t === 'line' ? (S.characters[blk.who] ? `<b>${esc(S.characters[blk.who].name)}</b><br>${esc(blk.text)}` : esc(blk.text)) : blk?.t === 'narr' ? `<i>${esc(blk.text)}</i>` : esc(blocks[0]?.text || '')}</div>`;
+        ? `<div class="pvopts">${blk.options.map((o, i) => `<button class="pvopt" data-a="pvPick" data-i="${i}">${window.ROWL ? ROWL.metin(o.text || 'Seçenek', { b: blk, yer: 'onizleme-secimi', baglantiSpan: true }) : esc(o.text || 'Seçenek')}</button>`).join('')}</div>`
+        : `<div class="pvbox">${blk?.t === 'line' ? (S.characters[blk.who] ? `<b${typeof charNameColorStyle === 'function' ? charNameColorStyle(S.characters[blk.who].color) : ''}>${esc(S.characters[blk.who].name)}</b><br>${window.ROWL ? ROWL.metin(blk.text, { b: blk, yer: 'onizleme' }) : esc(blk.text)}` : (window.ROWL ? ROWL.metin(blk.text, { b: blk, yer: 'onizleme' }) : esc(blk.text))) : blk?.t === 'narr' ? `<i>${window.ROWL ? ROWL.metin(blk.text, { b: blk, yer: 'onizleme' }) : esc(blk.text)}</i>` : (window.ROWL ? ROWL.metin(blocks[0]?.text || '', { b: blocks[0], yer: 'onizleme' }) : esc(blocks[0]?.text || ''))}</div>`;
       return `<div class="dk-pv-wrap" data-tur="onizleme">
         <div class="dk-pv-stage">
           <div class="pv" data-a="pvStep" style="cursor:pointer" data-tip="İlerletmek için tıkla">${sceneArt(s)}${showChr ? `<div style="position:absolute;bottom:0;left:${chrX}%;width:${chrW}%;transform:translateX(-50%);${blk && blk.t !== 'line' ? 'filter:brightness(.55)' : ''}">${animHtml(speakBlk.who, speakBlk.face)}</div>` : ''}${boxHtml}${sc.safe ? '<div class="safe-guide safe-mini"></div>' : ''}</div>
@@ -166,14 +198,8 @@
     id: 'denetci',
     ad: 'Denetçi',
     ikon: 'sliders',
-    kipler: ['yaz', 'akis', 'sahne'],
     ciz(ctx) {
-      let html = ctx.inspHtml;
-      if (ctx.refreshing) {
-        if (ctx.mode === 'yaz' && typeof inspector === 'function') html = inspector();
-        else if (ctx.mode === 'akis' && typeof akisInsp === 'function') html = akisInsp();
-        else if (ctx.mode === 'sahne' && typeof sahneInsp === 'function') html = sahneInsp();
-      }
+      const html = denetciHtmlForFocus(ctx);
       return html || panelEmpty('sliders', 'Seçili öğenin özellikleri burada görünür.');
     },
   });
@@ -197,13 +223,23 @@
     return { rLeft, rMid };
   }
 
+  function wsList() { return (state && Array.isArray(state.workspaces) && state.workspaces.length) ? state.workspaces : DEFAULT_WORKSPACES; }
+  function isWorkspace(id) { return !!id && wsList().some(w => w.id === id); }
+  function isDefaultWorkspace(id) { return DEFAULT_WORKSPACES.some(w => w.id === id); }
+  function mainPanelForWorkspace(wsId) { return MAIN_PANELS.includes(wsId) ? wsId : 'yaz'; }
+  function resolveWorkspace(id) { return isWorkspace(id) ? id : (wsList().find(w => w.id === 'yaz')?.id || wsList()[0]?.id || 'yaz'); }
+  function buildEmptyLayout() {
+    return { tree: mkGroup([], null, { keepEmpty: true }), floats: [], pinned: [], collapsed: { left: null, right: null, bottom: null }, maximized: null, preset: null };
+  }
+
   function buildPresetLayout(presetId, mode) {
     const { rLeft, rMid } = defaultRatios();
+    const mainId = mainPanelForWorkspace(mode);
     let tree;
     if (presetId === 'oyun-testi') {
       tree = mkSplit(
         mkSplit(
-          mkGroup(['onizleme', 'ana'], 'onizleme'),
+          mkGroup(['onizleme', mainId], 'onizleme'),
           mkGroup(['degiskenler', 'denetci'], 'degiskenler'),
           'x',
           0.72
@@ -213,11 +249,11 @@
         0.7
       );
     } else if (presetId === 'sahne-odagi') {
-      tree = mkSplit(mkGroup(['ana']), mkGroup(['denetci']), 'x', 0.75);
+      tree = mkSplit(mkGroup([mainId]), mkGroup(['denetci']), 'x', 0.75);
     } else {
       if (mode === 'akis') {
         const midCol = mkSplit(
-          mkGroup(['ana']),
+          mkGroup([mainId]),
           mkGroup(['konsol', 'sorunlar'], 'konsol', { collapsed: true, collapsible: true }),
           'y',
           0.74
@@ -230,7 +266,7 @@
         );
       } else if (mode === 'sahne') {
         const midCol = mkSplit(
-          mkGroup(['ana']),
+          mkGroup([mainId]),
           mkGroup(['konsol', 'sorunlar'], 'konsol', { collapsed: true, collapsible: true }),
           'y',
           0.74
@@ -246,7 +282,7 @@
         );
       } else {
         const midCol = mkSplit(
-          mkGroup(['ana']),
+          mkGroup([mainId]),
           mkGroup(['konsol', 'sorunlar', 'gecmis'], 'konsol', { collapsed: true, collapsible: true }),
           'y',
           0.74
@@ -276,7 +312,7 @@
   function buildTabletLayout(mode) {
     const rMain = innerWidth < 960 ? 0.58 : 0.65;
     return {
-      tree: mkSplit(mkGroup(['ana']), mkGroup(['denetci', 'onizleme'], 'denetci'), 'x', rMain),
+      tree: mkSplit(mkGroup([mainPanelForWorkspace(mode)]), mkGroup(['denetci', 'onizleme'], 'denetci'), 'x', rMain),
       rail: defaultTabletRail(mode),
       floats: [],
       pinned: [],
@@ -293,18 +329,27 @@
   ];
 
   /* ---- 3) DURUM VE KALICILIK ---- */
-  const prefs = { paper: false, modeHint: false, sameLayout: false, playView: 'inline' };
+  const prefs = { paper: false, modeHint: false, sameLayout: false, playView: 'inline', newPanel: 'bol', panelGap: 0, panelRadius: 10 };
   let layoutsReady = false;
   const state = {
+    workspaces: DEFAULT_WORKSPACES.map(w => ({ ...w })),
     modes: { yaz: null, akis: null, sahne: null },
     shared: null,
     userPresets: [],
   };
+  let odakPid = null;
+  let lastMainOdak = null;
+  const focusByWs = {};
   function ensureLayoutsReady() {
     if (layoutsReady) return;
     layoutsReady = true;
     for (const m of MODES) state.modes[m] = buildPresetLayout('varsayilan', m);
     loadLayouts();
+    for (const w of state.workspaces) {
+      if (!state.modes[w.id] || !state.modes[w.id].tree) {
+        state.modes[w.id] = isDefaultWorkspace(w.id) ? buildPresetLayout('varsayilan', w.id) : buildEmptyLayout();
+      }
+    }
   }
   const tabletState = {
     modes: { yaz: null, akis: null, sahne: null },
@@ -327,6 +372,9 @@
         if (typeof p.modeHint === 'boolean') prefs.modeHint = p.modeHint;
         if (typeof p.sameLayout === 'boolean') prefs.sameLayout = p.sameLayout;
         if (p.playView === 'inline' || p.playView === 'panel') prefs.playView = p.playView;
+        if (p.newPanel === 'bol' || p.newPanel === 'sekme') prefs.newPanel = p.newPanel;
+        if ([0, 4, 8, 12].includes(Number(p.panelGap))) prefs.panelGap = Number(p.panelGap);
+        if ([0, 6, 10].includes(Number(p.panelRadius))) prefs.panelRadius = Number(p.panelRadius);
       }
     } catch (e) { }
     applyPrefs();
@@ -339,26 +387,53 @@
     const r = document.documentElement;
     if (prefs.paper) r.dataset.paper = '1'; else delete r.dataset.paper;
     if (prefs.modeHint) r.dataset.modeHint = '1'; else delete r.dataset.modeHint;
+    r.style.setProperty('--dk-gap', prefs.panelGap + 'px');
+    r.style.setProperty('--dk-kose', prefs.panelRadius + 'px');
     syncPopoutsTheme();
+  }
+
+  function sanitizeWorkspaces(list) {
+    if (!Array.isArray(list)) return null;
+    const seen = new Set();
+    const out = [];
+    for (const w of list) {
+      if (!w || typeof w.id !== 'string' || !w.id || typeof w.ad !== 'string' || !w.ad.trim()) continue;
+      if (seen.has(w.id)) continue;
+      seen.add(w.id);
+      out.push({ id: w.id, ad: w.ad.trim() });
+    }
+    return out.length ? out : null;
   }
 
   function loadLayouts() {
     try {
-      const raw = localStorage.getItem(LAYOUT_KEY);
+      let raw = localStorage.getItem(LAYOUT_KEY);
+      let migrated = false;
+      if (!raw) {
+        raw = localStorage.getItem(LAYOUT_KEY_V2);
+        if (raw) migrated = true;
+      }
       if (!raw) return;
       const saved = JSON.parse(raw);
       if (!saved || typeof saved !== 'object') throw new Error('bad');
+      const savedWs = sanitizeWorkspaces(saved.workspaces);
+      if (savedWs) state.workspaces = savedWs;
       if (saved.modes && typeof saved.modes === 'object') {
-        for (const m of MODES) {
-          if (saved.modes[m] && saved.modes[m].tree) {
-            const clean = sanitizeLayout(saved.modes[m], m);
-            state.modes[m] = clean.tree ? clean : buildPresetLayout('varsayilan', m);
+        for (const key of Object.keys(saved.modes)) {
+          if (!saved.modes[key] || !saved.modes[key].tree) continue;
+          if (/^ca-\d+$/.test(key) && !state.workspaces.some(w => w.id === key)) {
+            state.workspaces.push({ id: key, ad: 'Alan ' + key.slice(3) });
           }
+          const clean = sanitizeLayout(saved.modes[key], key);
+          state.modes[key] = clean.tree ? clean : (isDefaultWorkspace(key) ? buildPresetLayout('varsayilan', key) : buildEmptyLayout());
         }
       }
       if (saved.shared && saved.shared.tree) state.shared = sanitizeLayout(saved.shared, 'yaz');
       if (Array.isArray(saved.userPresets)) {
         state.userPresets = saved.userPresets.filter(x => x && x.id && x.ad && x.layout && x.layout.tree);
+      }
+      if (migrated) {
+        try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(state)); } catch (e) { }
       }
     } catch (e) {
       for (const m of MODES) state.modes[m] = buildPresetLayout('varsayilan', m);
@@ -371,10 +446,70 @@
     try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(state)); } catch (e) { }
   }
 
-  function sanitizeNode(node) {
+  /* Telefon şeridi masaüstü yerleşiminden ayrı kaydedilir */
+  const mobileStripState = { lists: {} };
+  let mobileStripLoaded = false;
+  function loadMobileStrip() {
+    if (mobileStripLoaded) return;
+    mobileStripLoaded = true;
+    try {
+      const raw = localStorage.getItem(MOBILE_STRIP_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (saved && typeof saved === 'object' && saved.lists && typeof saved.lists === 'object') {
+        for (const k of Object.keys(saved.lists)) {
+          if (Array.isArray(saved.lists[k])) mobileStripState.lists[k] = [...saved.lists[k]];
+        }
+      }
+    } catch (e) { }
+  }
+  function saveMobileStrip() {
+    try { localStorage.setItem(MOBILE_STRIP_KEY, JSON.stringify(mobileStripState)); } catch (e) { }
+  }
+  function mobileDefaultStrip(ws) {
+    return [mainPanelForWorkspace(ws), 'sahneler', 'denetci', 'onizleme']
+      .filter((pid, i, a) => pid && PANEL_MAP[pid] && a.indexOf(pid) === i);
+  }
+  function mobileStripList(ws) {
+    loadMobileStrip();
+    const mode = resolveWorkspace(ws);
+    if (!Array.isArray(mobileStripState.lists[mode])) {
+      mobileStripState.lists[mode] = mobileDefaultStrip(mode);
+      saveMobileStrip();
+    }
+    const clean = [...new Set(mobileStripState.lists[mode].filter(pid => PANEL_MAP[pid]))];
+    mobileStripState.lists[mode] = clean;
+    return clean;
+  }
+  function mobileStripAdd(ws, pid) {
+    const mode = resolveWorkspace(ws);
+    const list = mobileStripList(mode);
+    if (pid && PANEL_MAP[pid] && !list.includes(pid)) {
+      list.push(pid);
+      saveMobileStrip();
+    }
+  }
+  function mobileStripRemove(ws, pid) {
+    const mode = resolveWorkspace(ws);
+    loadMobileStrip();
+    if (!Array.isArray(mobileStripState.lists[mode])) return;
+    const next = mobileStripState.lists[mode].filter(x => x !== pid);
+    if (next.length !== mobileStripState.lists[mode].length) {
+      mobileStripState.lists[mode] = next;
+      saveMobileStrip();
+    }
+  }
+
+  function migratePanelId(id, wsId) {
+    if (id === 'ana') return mainPanelForWorkspace(wsId || 'yaz');
+    return id;
+  }
+
+  function sanitizeNode(node, wsId) {
     if (!node || typeof node !== 'object') return null;
     if (node.type === 'group') {
-      const tabs = Array.isArray(node.tabs) ? [...new Set(node.tabs.filter(id => PANEL_MAP[id]))] : [];
+      const mapped = Array.isArray(node.tabs) ? node.tabs.map(id => migratePanelId(id, wsId)) : [];
+      const tabs = [...new Set(mapped.filter(id => PANEL_MAP[id]))];
       if (!tabs.length && !node.keepEmpty) return null;
       return {
         type: 'group',
@@ -387,7 +522,7 @@
       };
     }
     if (node.type === 'split') {
-      const a = sanitizeNode(node.a), b = sanitizeNode(node.b);
+      const a = sanitizeNode(node.a, wsId), b = sanitizeNode(node.b, wsId);
       if (!a) return b;
       if (!b) return a;
       return { type: 'split', id: node.id || dkId('sp'), axis: node.axis === 'y' ? 'y' : 'x', ratio: clamp(Number(node.ratio) || 0.5, 0.12, 0.88), a, b };
@@ -396,59 +531,63 @@
   }
 
   function sanitizeLayout(lay, mode) {
+    const wsId = mode || 'yaz';
     const out = {
-      tree: sanitizeNode(lay.tree),
-      floats: Array.isArray(lay.floats) ? lay.floats.filter(f => f && PANEL_MAP[f.panel]).map(f => ({
-        id: f.id || dkId('fl'), panel: f.panel,
-        x: Number(f.x) || 120, y: Number(f.y) || 90,
-        w: Math.max(220, Number(f.w) || 340), h: Math.max(180, Number(f.h) || 280),
-        z: Number(f.z) || ++floatZ,
-      })) : [],
-      pinned: Array.isArray(lay.pinned) ? lay.pinned.filter(id => PANEL_MAP[id]) : [],
+      tree: sanitizeNode(lay.tree, wsId),
+      floats: Array.isArray(lay.floats) ? lay.floats.filter(f => f && PANEL_MAP[migratePanelId(f.panel, wsId)]).map(f => {
+        const panelId = migratePanelId(f.panel, wsId);
+        return {
+          id: f.id || dkId('fl'), panel: panelId,
+          x: Number(f.x) || 120, y: Number(f.y) || 90,
+          w: Math.max(220, Number(f.w) || 340), h: Math.max(180, Number(f.h) || 280),
+          z: Number(f.z) || ++floatZ,
+        };
+      }) : [],
+      pinned: Array.isArray(lay.pinned) ? [...new Set(lay.pinned.map(id => migratePanelId(id, wsId)).filter(id => PANEL_MAP[id]))] : [],
       collapsed: lay.collapsed && typeof lay.collapsed === 'object' ? {
         left: lay.collapsed.left || null, right: lay.collapsed.right || null, bottom: lay.collapsed.bottom || null,
       } : { left: null, right: null, bottom: null },
       maximized: lay.maximized || null,
       preset: lay.preset || null,
     };
-    if (Array.isArray(lay.rail)) out.rail = lay.rail.filter(id => PANEL_MAP[id]);
-    ensureAnaPresent(out);
+    if (Array.isArray(lay.rail)) out.rail = [...new Set(lay.rail.map(id => migratePanelId(id, wsId)).filter(id => PANEL_MAP[id]))];
+    ensureTreePresent(out);
     if (out.maximized && !findGroup(out.tree, out.maximized)) out.maximized = null;
     return out;
   }
 
-  function ensureAnaPresent(lay) {
-    const hasAna = treeContains(lay.tree, 'ana') || lay.floats.some(f => f.panel === 'ana') || popouts.has('ana');
-    if (!hasAna) {
-      lay.tree = lay.tree ? mkSplit(mkGroup(['ana']), lay.tree, 'x', 0.65) : mkGroup(['ana']);
-    }
+  function ensureTreePresent(lay) {
+    if (!lay) return;
     if (!lay.tree) lay.tree = mkGroup([], null, { keepEmpty: true });
   }
 
-  function curMode() { return MODES.includes(U.view) ? U.view : 'yaz'; }
+  function curMode() { return resolveWorkspace(typeof U !== 'undefined' ? U.view : 'yaz'); }
   function curLayout(mode = curMode()) {
     ensureLayoutsReady();
+    const ws = resolveWorkspace(mode);
     if (isTablet()) {
-      if (!tabletState.modes[mode]) tabletState.modes[mode] = buildTabletLayout(mode);
-      ensureAnaPresent(tabletState.modes[mode]);
-      return tabletState.modes[mode];
+      if (!tabletState.modes[ws]) tabletState.modes[ws] = buildTabletLayout(ws);
+      ensureTreePresent(tabletState.modes[ws]);
+      return tabletState.modes[ws];
     }
     if (prefs.sameLayout) {
-      if (!state.shared) state.shared = clone(state.modes[mode]);
-      ensureAnaPresent(state.shared);
+      if (!state.shared) state.shared = clone(state.modes[ws] || buildPresetLayout('varsayilan', ws));
+      ensureTreePresent(state.shared);
       return state.shared;
     }
-    ensureAnaPresent(state.modes[mode]);
-    return state.modes[mode];
+    if (!state.modes[ws]) state.modes[ws] = isDefaultWorkspace(ws) ? buildPresetLayout('varsayilan', ws) : buildEmptyLayout();
+    ensureTreePresent(state.modes[ws]);
+    return state.modes[ws];
   }
   function setCurLayout(next, mode = curMode()) {
     ensureLayoutsReady();
+    const ws = resolveWorkspace(mode);
     if (isTablet()) {
-      tabletState.modes[mode] = next;
+      tabletState.modes[ws] = next;
       return;
     }
     if (prefs.sameLayout) state.shared = next;
-    else state.modes[mode] = next;
+    else state.modes[ws] = next;
     saveLayouts();
   }
   function isNodeCollapsed(node) {
@@ -479,6 +618,43 @@
     if (node.type === 'group') return node.tabs.includes(pid);
     return treeContains(node.a, pid) || treeContains(node.b, pid);
   }
+  function treeContainsMain(node) { return MAIN_PANELS.some(pid => treeContains(node, pid)); }
+  function ancestorChain(node, gid, chain = []) {
+    if (!node || node.type === 'group') return node && node.id === gid ? chain : null;
+    const left = ancestorChain(node.a, gid, [...chain, { split: node, side: 'a' }]);
+    if (left) return left;
+    return ancestorChain(node.b, gid, [...chain, { split: node, side: 'b' }]);
+  }
+  function replaceGroupNode(node, gid, repl) {
+    if (!node) return node;
+    if (node.type === 'group') return node.id === gid ? repl : node;
+    return { ...node, a: replaceGroupNode(node.a, gid, repl), b: replaceGroupNode(node.b, gid, repl) };
+  }
+  function swapGroupsInTree(tree, gidA, gidB) {
+    const a = findGroup(tree, gidA), b = findGroup(tree, gidB);
+    if (!a || !b || gidA === gidB) return tree;
+    const ca = clone(a), cb = clone(b);
+    const rec = n => {
+      if (n.type === 'group') {
+        if (n.id === gidA) return cb;
+        if (n.id === gidB) return ca;
+        return n;
+      }
+      return { ...n, a: rec(n.a), b: rec(n.b) };
+    };
+    return rec(tree);
+  }
+  function removeGroupNodeFromTree(tree, gid) {
+    const rec = n => {
+      if (!n) return null;
+      if (n.type === 'group') return n.id === gid ? null : n;
+      const a = rec(n.a), b = rec(n.b);
+      if (!a) return b;
+      if (!b) return a;
+      return { ...n, a, b };
+    };
+    return rec(tree);
+  }
   function findGroup(node, gid) {
     if (!node) return null;
     if (node.type === 'group') return node.id === gid ? node : null;
@@ -496,6 +672,177 @@
       || popouts.has(pid);
   }
   function isPinned(lay, pid) { return lay.pinned.includes(pid); }
+
+  function focusPid() {
+    try { if (typeof U !== 'undefined' && U.odak) return U.odak; } catch (e) { }
+    return odakPid;
+  }
+  function denetciCandidateFor(ctx) {
+    const ws = (ctx && ctx.mode) || curMode();
+    let lay = null;
+    try { lay = curLayout(ws); } catch (e) { lay = null; }
+    const openHere = pid => !pid || !lay || isPanelOpen(lay, pid);
+    const hasDenetci = pid => {
+      if (!pid || pid === 'denetci') return false;
+      const sf = sayfaDef(pid);
+      if (sf && typeof sf.denetci === 'function') return true;
+      return MAIN_PANELS.includes(pid);
+    };
+    const focused = focusPid();
+    if (hasDenetci(focused) && openHere(focused)) return focused;
+    if (hasDenetci(lastMainOdak) && openHere(lastMainOdak)) return lastMainOdak;
+    const mainId = mainPanelForWorkspace(ws);
+    if (lay && isPanelOpen(lay, mainId)) return mainId;
+    const firstMain = MAIN_PANELS.find(pid => lay && isPanelOpen(lay, pid));
+    if (firstMain) return firstMain;
+    if (hasDenetci(focused)) return focused;
+    if (hasDenetci(lastMainOdak)) return lastMainOdak;
+    return mainId;
+  }
+  function denetciHtmlForPanel(pid, ctx) {
+    if (!pid) return '';
+    const sf = sayfaDef(pid);
+    if (sf && typeof sf.denetci === 'function') {
+      try { const h = sf.denetci(); if (h) return h; } catch (e) { }
+    }
+    if (pid === 'yaz' && typeof inspector === 'function') { try { return inspector(); } catch (e) { } }
+    if (pid === 'akis' && typeof akisInsp === 'function') { try { return akisInsp(); } catch (e) { } }
+    if (pid === 'sahne' && typeof sahneInsp === 'function') { try { return sahneInsp(); } catch (e) { } }
+    if (ctx && typeof ctx.inspHtml === 'string' && ctx.inspHtml && ctx.mode === pid) return ctx.inspHtml;
+    return '';
+  }
+  function denetciHtmlForFocus(ctx) {
+    const cand = denetciCandidateFor(ctx);
+    const html = denetciHtmlForPanel(cand, ctx);
+    if (html) return html;
+    if (ctx && ctx.refreshing && ctx.inspHtml) return ctx.inspHtml;
+    return '';
+  }
+  function focusedMainPanel(wsId) {
+    const ws = wsId || curMode();
+    let lay = null;
+    try { lay = curLayout(ws); } catch (e) { }
+    const inLay = pid => MAIN_PANELS.includes(pid) && (!lay || isPanelOpen(lay, pid));
+    const f = focusPid();
+    if (inLay(f)) return f;
+    if (inLay(lastMainOdak)) return lastMainOdak;
+    const mainId = mainPanelForWorkspace(ws);
+    if (inLay(mainId)) return mainId;
+    const first = MAIN_PANELS.find(pid => inLay(pid));
+    return first || mainId;
+  }
+  function currentMidPanelId() {
+    const f = focusPid();
+    if (MAIN_PANELS.includes(f)) return f;
+    if (MAIN_PANELS.includes(lastMainOdak)) return lastMainOdak;
+    return null;
+  }
+  function syncFocusDom() {
+    const f = focusPid();
+    $$('.dk-group').forEach(el => {
+      const lay = curLayout();
+      const g = findGroup(lay.tree, el.dataset.gid);
+      const active = g ? (g.tabs.includes(g.active) ? g.active : g.tabs[0]) : null;
+      el.classList.toggle('dk-odakli', !!f && active === f);
+    });
+    $$('.dk-float').forEach(el => el.classList.toggle('dk-odakli', el.dataset.fpanel === f));
+  }
+  function setFocus(pid, opts = {}) {
+    if (!pid || !getPanel(pid)) return;
+    const prevCand = denetciCandidateFor(DOCK.ctx || { mode: curMode() });
+    odakPid = pid;
+    try { if (typeof U !== 'undefined') U.odak = pid; } catch (e) { }
+    if (MAIN_OR_SAYFA.includes(pid)) lastMainOdak = pid;
+    try { focusByWs[curMode()] = pid; } catch (e) { }
+    syncFocusDom();
+    if (opts.noRefresh) return;
+    refreshActionBar();
+    const nextCand = denetciCandidateFor(DOCK.ctx || { mode: curMode() });
+    if (pid !== 'denetci' && nextCand !== prevCand && panelGorunurSafe('denetci')) refreshPanels(['denetci']);
+  }
+  function panelGorunurSafe(pid) {
+    try { return panelGorunur(pid); } catch (e) { return false; }
+  }
+  function panelGorunur(pid) {
+    if (!pid || !isWorkspace(typeof U !== 'undefined' ? U.view : '')) return false;
+    const ws = curMode();
+    const lay = curLayout(ws);
+    if (isMobile()) return mobileSelectedPanel(ws, lay) === pid;
+    if (lay.floats.some(fl => fl.panel === pid)) return true;
+    if (isTablet() && tabletState.drawer[ws] === pid) return true;
+    const grp = findPanelGroup(lay.tree, pid);
+    if (!grp) return false;
+    if (grp.collapsed) return false;
+    if (lay.maximized && lay.maximized !== grp.id) return false;
+    const active = grp.tabs.includes(grp.active) ? grp.active : grp.tabs[0];
+    return active === pid;
+  }
+  function mobileSelectedPanel(ws, lay) {
+    const mode = resolveWorkspace(ws);
+    const l = lay || curLayout(mode);
+    const list = mobilePanelList(l, mode);
+    const sel = mobileSheet[mode];
+    if (sel && list.includes(sel)) return sel;
+    const mainId = mainPanelForWorkspace(mode);
+    if (list.includes(mainId)) return mainId;
+    return list[0] || null;
+  }
+  function mobilePanelList(lay, ws) {
+    return mobileStripList(resolveWorkspace(ws || curMode())).slice();
+  }
+  function callSayfaSonra(el) {
+    if (!el || !el.dataset) return;
+    const pid = el.dataset.dkPanel;
+    if (!MAIN_OR_SAYFA.includes(pid)) return;
+    const sf = sayfaDef(pid);
+    if (sf && typeof sf.sonra === 'function') {
+      try { sf.sonra(el); } catch (e) { }
+    }
+  }
+  function callSayfaSonraAll(rootEl) {
+    const scope = rootEl || document;
+    $$('[data-dk-panel]', scope).forEach(el => callSayfaSonra(el));
+  }
+  function defaultFocusForLayout(ws, lay) {
+    const byWs = focusByWs[ws];
+    if (byWs && isPanelOpen(lay, byWs)) return byWs;
+    const mainId = mainPanelForWorkspace(ws);
+    if (isPanelOpen(lay, mainId)) return mainId;
+    const firstMain = MAIN_PANELS.find(pid => isPanelOpen(lay, pid));
+    if (firstMain) return firstMain;
+    const groups = allGroups(lay.tree).filter(g => g.tabs.length);
+    if (groups.length) {
+      const g = groups.find(gg => gg.tabs.includes(odakPid)) || groups[0];
+      return g.tabs.includes(g.active) ? g.active : g.tabs[0];
+    }
+    if (lay.floats && lay.floats.length) return lay.floats[lay.floats.length - 1].panel;
+    return null;
+  }
+  function syncInitialFocus(ws, lay) {
+    if (isMobile()) {
+      const sel = mobileSelectedPanel(ws, lay);
+      if (sel) {
+        odakPid = sel;
+        try { if (typeof U !== 'undefined') U.odak = sel; } catch (e) { }
+        if (MAIN_OR_SAYFA.includes(sel)) lastMainOdak = sel;
+        focusByWs[ws] = sel;
+      }
+      return sel;
+    }
+    const f = focusPid();
+    if (f && isPanelOpen(lay, f)) {
+      if (MAIN_OR_SAYFA.includes(f)) lastMainOdak = f;
+      return f;
+    }
+    const cand = defaultFocusForLayout(ws, lay);
+    if (cand) {
+      odakPid = cand;
+      try { if (typeof U !== 'undefined') U.odak = cand; } catch (e) { }
+      if (MAIN_OR_SAYFA.includes(cand)) lastMainOdak = cand;
+      focusByWs[ws] = cand;
+    }
+    return cand;
+  }
 
   function mapTree(node, fn) {
     if (!node) return null;
@@ -568,7 +915,7 @@
     return closed.map(p => ({
       label: panelName(p, mode),
       icon: panelIcon(p, mode),
-      run: () => addPanelToGroup(gid, p.id),
+      run: () => openPanel(p.id),
     }));
   }
   function dockAtEdge(lay, pid, edge) {
@@ -629,21 +976,96 @@
     updateSplitRatio(tree.b, splitId, ratio);
   }
 
+  function swapPanelWithGroupActive(lay, pid, targetGid) {
+    const srcGrp = findPanelGroup(lay.tree, pid);
+    const tgtGrp = findGroup(lay.tree, targetGid);
+    if (!srcGrp || !tgtGrp) return false;
+    if (srcGrp.id === tgtGrp.id) {
+      srcGrp.active = pid;
+      srcGrp.collapsed = false;
+      return true;
+    }
+    const tgtActive = tgtGrp.tabs.includes(tgtGrp.active) ? tgtGrp.active : tgtGrp.tabs[0];
+    if (!tgtActive || tgtActive === pid) return true;
+    if (isPinned(lay, pid) || isPinned(lay, tgtActive)) { toast('Sabit panel yer değiştirilemez'); return false; }
+    const idx = srcGrp.tabs.indexOf(pid);
+    srcGrp.tabs.splice(idx, 1, tgtActive);
+    if (srcGrp.active === pid) srcGrp.active = tgtActive;
+    const tidx = tgtGrp.tabs.indexOf(tgtActive);
+    tgtGrp.tabs.splice(tidx, 1, pid);
+    tgtGrp.active = pid;
+    tgtGrp.collapsed = false;
+    return true;
+  }
+
+  function moveGroupToTarget(lay, srcGid, targetGid, zone) {
+    const srcGrp = findGroup(lay.tree, srcGid);
+    const tgtGrp = findGroup(lay.tree, targetGid);
+    if (!srcGrp || !tgtGrp || srcGid === targetGid) return false;
+    if (zone === 'center' || zone === 'tabbar') {
+      srcGrp.tabs.forEach(tid => { if (!tgtGrp.tabs.includes(tid)) tgtGrp.tabs.push(tid); });
+      lay.tree = removeGroupNodeFromTree(lay.tree, srcGid) || tgtGrp;
+      if (lay.maximized === srcGid) lay.maximized = targetGid;
+      return true;
+    }
+    const srcClone = clone(srcGrp);
+    lay.tree = removeGroupNodeFromTree(lay.tree, srcGid);
+    if (!lay.tree || !findGroup(lay.tree, targetGid)) { lay.tree = srcClone; return false; }
+    const axis = (zone === 'left' || zone === 'right') ? 'x' : 'y';
+    const before = (zone === 'left' || zone === 'top');
+    lay.tree = replaceGroupNode(lay.tree, targetGid, mkSplit(before ? srcClone : findGroup(lay.tree, targetGid), before ? findGroup(lay.tree, targetGid) : srcClone, axis, 0.5));
+    return true;
+  }
+
+  function finishSwapDrag(drag) {
+    const lay = curLayout();
+    captureMotion();
+    if (drag.kind === 'group') {
+      lay.tree = swapGroupsInTree(lay.tree, drag.gid, drag.target.gid);
+      const g = findGroup(lay.tree, drag.gid);
+      if (g && g.tabs.length) {
+        const ap = g.tabs.includes(g.active) ? g.active : g.tabs[0];
+        odakPid = ap;
+        try { if (typeof U !== 'undefined') U.odak = ap; } catch (e) { }
+      }
+    } else if (drag.kind === 'tab') {
+      if (!swapPanelWithGroupActive(lay, drag.pid, drag.target.gid)) return;
+      odakPid = drag.pid;
+      try { if (typeof U !== 'undefined') U.odak = drag.pid; } catch (e) { }
+      if (MAIN_OR_SAYFA.includes(drag.pid)) lastMainOdak = drag.pid;
+    } else if (drag.kind === 'float') {
+      const fl = lay.floats.find(f => f.id === drag.fid);
+      const tgtGrp = findGroup(lay.tree, drag.target.gid);
+      if (!fl || !tgtGrp) return;
+      const tgtActive = tgtGrp.tabs.includes(tgtGrp.active) ? tgtGrp.active : tgtGrp.tabs[0];
+      if (!tgtActive) return;
+      const tidx = tgtGrp.tabs.indexOf(tgtActive);
+      tgtGrp.tabs.splice(tidx, 1, drag.pid);
+      tgtGrp.active = drag.pid;
+      fl.panel = tgtActive;
+      fl.z = ++floatZ;
+    }
+    lay.preset = null;
+    if (lay.maximized && !findGroup(lay.tree, lay.maximized)) lay.maximized = null;
+    saveLayouts();
+    render();
+  }
+
   /* ---- 5) KENAR GRUPLARI AÇ/KAPA (DURUM ÇUBUĞU) ---- */
   function findEdgeBranch(tree, side) {
     if (!tree || tree.type !== 'split') return null;
     if (side === 'left') {
-      if (tree.axis === 'x' && !treeContains(tree.a, 'ana')) return { splitId: tree.id, branch: 'a', node: tree.a, ratio: tree.ratio };
+      if (tree.axis === 'x' && !treeContainsMain(tree.a)) return { splitId: tree.id, branch: 'a', node: tree.a, ratio: tree.ratio };
       return null;
     }
     if (side === 'right') {
       let cur = tree;
       while (cur && cur.type === 'split') {
         if (cur.axis === 'x') {
-          if (!treeContains(cur.b, 'ana')) return { splitId: cur.id, branch: 'b', node: cur.b, ratio: cur.ratio };
+          if (!treeContainsMain(cur.b)) return { splitId: cur.id, branch: 'b', node: cur.b, ratio: cur.ratio };
           cur = cur.b;
         } else {
-          cur = treeContains(cur.a, 'ana') ? cur.a : cur.b;
+          cur = treeContainsMain(cur.a) ? cur.a : cur.b;
         }
       }
       return null;
@@ -652,7 +1074,7 @@
       let found = null;
       const walk = n => {
         if (!n || n.type !== 'split' || found) return;
-        if (n.axis === 'y' && treeContains(n.a, 'ana') && !treeContains(n.b, 'ana')) {
+        if (n.axis === 'y' && treeContainsMain(n.a) && !treeContainsMain(n.b)) {
           found = { splitId: n.id, branch: 'b', node: n.b, ratio: n.ratio };
           return;
         }
@@ -701,7 +1123,7 @@
       animateExit(removedPanels, () => {
         lay.collapsed[side] = { node: clone(edge.node), ratio: edge.ratio };
         lay.tree = removeSplitBranch(lay.tree, edge.splitId, edge.branch);
-        ensureAnaPresent(lay);
+        ensureTreePresent(lay);
         lay.preset = null;
         saveLayouts();
         render();
@@ -757,10 +1179,107 @@
     render();
   }
 
+  function targetGroupForInsert(lay, wsId) {
+    const groups = allGroups(lay.tree).filter(g => g.tabs.length);
+    if (!groups.length) return allGroups(lay.tree)[0] || null;
+    const byFocus = focusByWs[wsId] && findPanelGroup(lay.tree, focusByWs[wsId]);
+    if (byFocus && byFocus.tabs.length) return byFocus;
+    const focused = focusPid() && findPanelGroup(lay.tree, focusPid());
+    if (focused && focused.tabs.length) return focused;
+    const mainGrp = findPanelGroup(lay.tree, mainPanelForWorkspace(wsId));
+    if (mainGrp && mainGrp.tabs.length) return mainGrp;
+    let best = groups[0], bestArea = -1;
+    for (const g of groups) {
+      const el = document.querySelector(`.dk-group[data-gid="${g.id}"]`);
+      if (el) {
+        const r = el.getBoundingClientRect();
+        const area = r.width * r.height;
+        if (area > bestArea) { bestArea = area; best = g; }
+      }
+    }
+    return best;
+  }
+
+  function groupRectsForLayout(lay) {
+    const rects = {};
+    allGroups(lay.tree).forEach(g => {
+      const el = document.querySelector(`.dk-group[data-gid="${g.id}"]`);
+      if (el) {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) rects[g.id] = { width: r.width, height: r.height };
+      }
+    });
+    const rootEl = document.querySelector('#dk-root');
+    const walk = (node, rect) => {
+      if (!node || !rect) return;
+      if (node.type === 'group') {
+        if (!rects[node.id]) rects[node.id] = { width: rect.width, height: rect.height };
+        return;
+      }
+      const ratio = clamp(Number(node.ratio) || 0.5, 0.1, 0.9);
+      if (node.axis === 'x') {
+        walk(node.a, { width: rect.width * ratio, height: rect.height });
+        walk(node.b, { width: rect.width * (1 - ratio), height: rect.height });
+      } else {
+        walk(node.a, { width: rect.width, height: rect.height * ratio });
+        walk(node.b, { width: rect.width, height: rect.height * (1 - ratio) });
+      }
+    };
+    walk(lay.tree, {
+      width: rootEl ? rootEl.clientWidth : innerWidth,
+      height: rootEl ? rootEl.clientHeight : innerHeight,
+    });
+    return rects;
+  }
+
+  function insertPanelSplitting(lay, pid, wsId) {
+    const emptyGrp = allGroups(lay.tree).find(g => !g.tabs.length);
+    if (emptyGrp) {
+      emptyGrp.tabs = [pid];
+      emptyGrp.active = pid;
+      emptyGrp.collapsed = false;
+      delete emptyGrp.keepEmpty;
+      return emptyGrp;
+    }
+    const groups = allGroups(lay.tree).filter(g => g.tabs.length);
+    if (!groups.length) {
+      lay.tree = mkGroup([pid]);
+      return lay.tree;
+    }
+    const rects = groupRectsForLayout(lay);
+    let best = null;
+    for (const g of groups) {
+      const sz = rects[g.id];
+      if (!sz) continue;
+      const axis = sz.width >= sz.height ? 'x' : 'y';
+      const fits = axis === 'x'
+        ? (sz.width / 2 >= DK_MIN_W && sz.height >= DK_MIN_H)
+        : (sz.height / 2 >= DK_MIN_H && sz.width >= DK_MIN_W);
+      if (!fits) continue;
+      const area = sz.width * sz.height;
+      if (!best || area > best.area) best = { g, axis, area };
+    }
+    if (best) {
+      const ng = mkGroup([pid]);
+      lay.tree = mapTree(lay.tree, g => g.id === best.g.id ? mkSplit(g, ng, best.axis, 0.5) : g);
+      return ng;
+    }
+    const target = targetGroupForInsert(lay, wsId) || groups[0];
+    if (target) {
+      if (!target.tabs.includes(pid)) target.tabs.push(pid);
+      target.active = pid;
+      target.collapsed = false;
+      delete target.keepEmpty;
+      return target;
+    }
+    lay.tree = mkGroup([pid]);
+    return lay.tree;
+  }
+
   function placeClosedPanel(lay, pid) {
-    const leftPanels = ['sahneler', 'karakterler', 'nesneler', 'varliklar', 'dugum', 'degiskenler'];
+    const leftPanels = ['sahneler', 'karakterler', 'nesneler', 'varliklar', 'dugum', 'degiskenler', 'karakter', 'animasyon', 'oyuncu-arayuzu'];
     const bottomPanels = ['konsol', 'sorunlar', 'gecmis', 'kayit'];
-    const widePanels = ['betik', 'ceviri', 'magaza'];
+    const widePanels = ['betik', 'ceviri', 'magaza', ...MAIN_PANELS, 'oyna'];
     if (isTablet() && leftPanels.includes(pid)) {
       if (!Array.isArray(lay.rail)) lay.rail = [];
       if (!lay.rail.includes(pid)) lay.rail.push(pid);
@@ -783,7 +1302,7 @@
         lay.tree = mkSplit(lay.tree, mkGroup([pid], pid, { collapsible: true }), 'y', 0.74);
       }
     } else if (widePanels.includes(pid)) {
-      const mainGrp = findPanelGroup(lay.tree, 'ana');
+      const mainGrp = findPanelGroup(lay.tree, mainPanelForWorkspace(curMode())) || targetGroupForInsert(lay, curMode());
       if (mainGrp) {
         mainGrp.tabs.push(pid);
         mainGrp.active = pid;
@@ -802,31 +1321,31 @@
     }
   }
 
-  function openOrFocusPanel(pid) {
+  function openPanel(pid, opts = {}) {
+    const tamEkran = !!(opts && opts.tamEkran);
     const mode = curMode();
     const lay = curLayout(mode);
     const p = getPanel(pid); if (!p) return;
 
     if (isMobile()) {
-      if (pid === 'ana') {
-        mobileSheet[mode] = null;
-        render();
-        return;
-      }
-      if (!isPanelOpen(lay, pid)) {
-        placeClosedPanel(lay, pid);
-        lay.preset = null;
-        saveLayouts();
-      }
+      mobileStripAdd(mode, pid);
       mobileSheet[mode] = pid;
       mobileSheetSnap = 'half';
+      odakPid = pid;
+      try { if (typeof U !== 'undefined') U.odak = pid; } catch (e) { }
+      if (MAIN_OR_SAYFA.includes(pid)) lastMainOdak = pid;
+      focusByWs[mode] = pid;
       render();
       return;
     }
 
-    // Tablet sol rayındaysa çekmeceyi aç
-    if (isTablet() && Array.isArray(lay.rail) && lay.rail.includes(pid)) {
+    // Tablet sol rayındaysa çekmeceyi aç (tam ekran değilse)
+    if (!tamEkran && isTablet() && Array.isArray(lay.rail) && lay.rail.includes(pid)) {
       tabletState.drawer[mode] = pid;
+      odakPid = pid;
+      try { if (typeof U !== 'undefined') U.odak = pid; } catch (e) { }
+      if (MAIN_OR_SAYFA.includes(pid)) lastMainOdak = pid;
+      focusByWs[mode] = pid;
       render();
       return;
     }
@@ -838,29 +1357,82 @@
     }
     // Yüzen penceredeyse öne getir
     const fl = lay.floats.find(f => f.panel === pid);
-    if (fl) { fl.z = ++floatZ; saveLayouts(); render(); return; }
+    if (fl) {
+      if (tamEkran) {
+        captureMotion();
+        lay.floats = lay.floats.filter(f => f.panel !== pid);
+        const ng = insertPanelSplitting(lay, pid, mode);
+        const g2 = findPanelGroup(lay.tree, pid);
+        if (g2) lay.maximized = g2.id;
+      } else {
+        fl.z = ++floatZ;
+      }
+      lay.preset = null;
+      odakPid = pid;
+      try { if (typeof U !== 'undefined') U.odak = pid; } catch (e) { }
+      if (MAIN_OR_SAYFA.includes(pid)) lastMainOdak = pid;
+      focusByWs[mode] = pid;
+      saveLayouts();
+      render();
+      return;
+    }
     // Yerleşik gruptaysa etkinleştir (daraltılmışsa aç)
     const grp = findPanelGroup(lay.tree, pid);
     if (grp) {
-      if (lay.maximized && lay.maximized !== grp.id) lay.maximized = null;
+      const wasMax = lay.maximized === grp.id;
+      if (lay.maximized && !wasMax) lay.maximized = null;
       if (grp.collapsed) {
         captureMotion();
         grp.collapsed = false;
         if (typeof log === 'function') log('Panel açıldı: ' + panelName(p, mode), 'info');
       }
       grp.active = pid;
+      if (tamEkran) lay.maximized = wasMax ? null : grp.id;
+      odakPid = pid;
+      try { if (typeof U !== 'undefined') U.odak = pid; } catch (e) { }
+      if (MAIN_OR_SAYFA.includes(pid)) lastMainOdak = pid;
+      focusByWs[mode] = pid;
       saveLayouts();
       render();
       return;
     }
-    // Kapalıysa uygun yere yerleştir
+    // Kapalıysa odağı bölerek (ya da ayara göre sekme olarak) yerleştir
     captureMotion();
-    placeClosedPanel(lay, pid);
+    removePanelEverywhere(lay, pid);
+    if (isTablet() && !tamEkran && ['sahneler', 'karakterler', 'nesneler', 'varliklar', 'dugum', 'degiskenler', 'karakter', 'animasyon', 'oyuncu-arayuzu'].includes(pid)) {
+      placeClosedPanel(lay, pid);
+    } else if (prefs.newPanel === 'sekme' && !tamEkran) {
+      const target = targetGroupForInsert(lay, mode);
+      if (target && target.tabs.length) {
+        if (!target.tabs.includes(pid)) target.tabs.push(pid);
+        target.active = pid;
+        target.collapsed = false;
+        delete target.keepEmpty;
+      } else if (target) {
+        target.tabs = [pid];
+        target.active = pid;
+        delete target.keepEmpty;
+      } else {
+        lay.tree = mkGroup([pid]);
+      }
+    } else {
+      insertPanelSplitting(lay, pid, mode);
+      if (tamEkran) {
+        const g2 = findPanelGroup(lay.tree, pid);
+        if (g2) lay.maximized = g2.id;
+      }
+    }
     lay.preset = null;
     if (typeof log === 'function') log('Panel açıldı: ' + panelName(p, mode), 'info');
+    odakPid = pid;
+    try { if (typeof U !== 'undefined') U.odak = pid; } catch (e) { }
+    if (MAIN_OR_SAYFA.includes(pid)) lastMainOdak = pid;
+    focusByWs[mode] = pid;
     saveLayouts();
     render();
   }
+
+  function openOrFocusPanel(pid) { return openPanel(pid); }
 
   function togglePanelFromMenu(pid) {
     const mode = curMode();
@@ -868,9 +1440,15 @@
     const p = getPanel(pid); if (!p) return;
 
     if (isMobile()) {
-      if (pid === 'ana') { mobileSheet[mode] = null; render(); return; }
-      if (!isPanelOpen(lay, pid)) { openOrFocusPanel(pid); return; }
-      if (mobileSheet[mode] !== pid) { mobileSheet[mode] = pid; mobileSheetSnap = 'half'; render(); return; }
+      if (!mobilePanelList(lay, mode).includes(pid)) { openPanel(pid); return; }
+      if (mobileSheet[mode] !== pid) {
+        mobileSheet[mode] = pid; mobileSheetSnap = 'half';
+        odakPid = pid;
+        try { if (typeof U !== 'undefined') U.odak = pid; } catch (e) { }
+        if (MAIN_OR_SAYFA.includes(pid)) lastMainOdak = pid;
+        focusByWs[mode] = pid;
+        render(); return;
+      }
       mobileSheet[mode] = null;
       render();
       return;
@@ -886,7 +1464,7 @@
     const grp = findPanelGroup(lay.tree, pid);
     if (grp && grp.collapsed) { openOrFocusPanel(pid); return; }
     if (grp && grp.active !== pid) { grp.active = pid; saveLayouts(); render(); return; }
-    if (p.closable === false || isPinned(lay, pid)) { openOrFocusPanel(pid); return; }
+    if (isPinned(lay, pid)) { openPanel(pid); return; }
     closePanel(pid);
   }
 
@@ -894,14 +1472,18 @@
     const mode = curMode();
     const lay = curLayout(mode);
     const p = getPanel(pid); if (!p) return;
-    if (p.closable === false) { toast(`${panelName(p, mode)} kapatılamaz`); return; }
     if (isPinned(lay, pid)) { toast(`${panelName(p, mode)} sabit; önce sabitlemeyi kaldır`); return; }
     const before = clone(lay);
     const beforeMob = mobileSheet[mode];
+    const beforeStrip = isMobile() ? mobileStripList(mode).slice() : null;
     const grp = findPanelGroup(lay.tree, pid);
     const finishClose = () => {
+      if (grp && lay.maximized === grp.id && pid === (grp.tabs.includes(grp.active) ? grp.active : grp.tabs[0])) lay.maximized = null;
+      if (isMobile()) mobileStripRemove(mode, pid);
       removePanelEverywhere(lay, pid);
-      ensureAnaPresent(lay);
+      ensureTreePresent(lay);
+      if (odakPid === pid) odakPid = null;
+      try { if (typeof U !== 'undefined' && U.odak === pid) U.odak = null; } catch (e) { }
       if (mobileSheet[mode] === pid) mobileSheet[mode] = null;
       lay.preset = null;
       if (typeof log === 'function') log('Panel kapatıldı: ' + panelName(p, mode), 'info');
@@ -910,7 +1492,10 @@
       toast(`${panelName(p, mode)} kapatıldı`, () => {
         captureMotion();
         setCurLayout(before, mode);
-        if (isMobile()) mobileSheet[mode] = beforeMob;
+        if (isMobile()) {
+          mobileSheet[mode] = beforeMob;
+          if (beforeStrip) { mobileStripState.lists[mode] = beforeStrip.slice(); saveMobileStrip(); }
+        }
         render();
       });
       if (!hasSeenCloseHint()) {
@@ -931,8 +1516,8 @@
     if (isPinned(lay, pid)) { toast('Sabit panel yüzen pencere yapılamaz'); return; }
     captureMotion();
     removePanelEverywhere(lay, pid);
-    const w = pid === 'onizleme' ? 420 : pid === 'ana' ? 620 : 340;
-    const h = pid === 'onizleme' ? 300 : pid === 'ana' ? 460 : 420;
+    const w = pid === 'onizleme' ? 420 : MAIN_PANELS.includes(pid) ? 620 : 340;
+    const h = pid === 'onizleme' ? 300 : MAIN_PANELS.includes(pid) ? 460 : 420;
     const x = clamp((pos?.x ?? (innerWidth / 2 - w / 2)), 16, Math.max(16, innerWidth - w - 16));
     const y = clamp((pos?.y ?? (innerHeight / 2 - h / 2)), 56, Math.max(56, innerHeight - h - 36));
     lay.floats.push({ id: dkId('fl'), panel: pid, x, y, w, h, z: ++floatZ });
@@ -949,7 +1534,7 @@
     lay.floats = lay.floats.filter(f => f.panel !== pid);
     const emptyGrp = allGroups(lay.tree).find(g => !g.tabs.length);
     if (emptyGrp) { emptyGrp.tabs = [pid]; emptyGrp.active = pid; delete emptyGrp.keepEmpty; }
-    else if (pid === 'ana') lay.tree = mkSplit(mkGroup([pid]), lay.tree, 'x', 0.65);
+    else if (MAIN_PANELS.includes(pid)) lay.tree = mkSplit(mkGroup([pid]), lay.tree, 'x', 0.65);
     else if (pid === 'sahneler' || pid === 'karakterler' || pid === 'nesneler') lay.tree = mkSplit(mkGroup([pid]), lay.tree, 'x', 0.22);
     else lay.tree = mkSplit(lay.tree, mkGroup([pid]), 'x', 0.72);
     lay.preset = null;
@@ -1028,7 +1613,7 @@
     const theme = document.documentElement.dataset.theme || '';
     const paper = prefs.paper ? '1' : '';
     win.document.open();
-    win.document.write(`<!DOCTYPE html><html lang="tr" ${theme ? `data-theme="${esc(theme)}"` : ''} ${paper ? 'data-paper="1"' : ''}><head><meta charset="utf-8"><title>Rowl: ${esc(panelName(p, mode))}</title>${links}</head><body class="dk-pop-body"><div class="dk-pop-hd"><span class="dk-pop-t">${ic(panelIcon(p, mode), 14, 'var(--t2)')}<span>${esc(panelName(p, mode))}</span></span><button class="b sec" id="dk-pop-back" style="height:26px;padding:0 10px">${ic('restore', 12)}Ana pencereye yerleştir</button></div><div class="dk-pop-main" id="dk-pop-main"></div></body></html>`);
+    win.document.write(`<!DOCTYPE html><html lang="tr" ${theme ? `data-theme="${esc(theme)}"` : ''} ${paper ? 'data-paper="1"' : ''}><head><meta charset="utf-8"><title>Rowl: ${esc(panelName(p, mode))}</title>${links}</head><body class="dk-pop-body"><div class="dk-pop-hd"><span class="dk-pop-t">${ic(panelIcon(p, mode), 14, 'var(--t2)')}<span>${esc(panelName(p, mode))}</span></span>${panelYardimBtn(pid)}<button class="b sec" id="dk-pop-back" style="height:26px;padding:0 10px">${ic('restore', 12)}Ana pencereye yerleştir</button></div><div class="dk-pop-main" id="dk-pop-main"></div></body></html>`);
     win.document.close();
     bridgePopoutGlobals(win);
     win.document.addEventListener('click', e => {
@@ -1052,7 +1637,7 @@
   }
 
   function bridgePopoutGlobals(win) {
-    const names = ['S', 'U', 'A', 'DOCK', 'P2', 'LOGS', 'log', 'setLine', 'objNum', 'objName', 'objVisMode', 'objVisNum', 'compSet', 'compSetS', 'compText', 'compTextS', 'fxSet', 'editFlowNote', 'filterTree', 'filterChars', 'editText', 'editOpt', 'nlKey', 'titleEdit'];
+    const names = ['S', 'U', 'A', 'DOCK', 'P2', 'LOGS', 'log', 'setLine', 'objNum', 'objName', 'objVisMode', 'objVisNum', 'compSet', 'compSetS', 'compText', 'compTextS', 'fxSet', 'editFlowNote', 'filterTree', 'filterChars', 'editText', 'editOpt', 'nlKey', 'titleEdit', 'panelYardimBtn', 'charColorCss', 'charNameColorStyle', 'TUR'];
     names.forEach(k => { try { if (window[k] !== undefined) win[k] = window[k]; } catch (e) { } });
   }
 
@@ -1065,13 +1650,16 @@
     const prevScroll = new Map();
     [...box.querySelectorAll('.doc,.tree,.otree,.insp,.dk-body')].forEach((el, i) => prevScroll.set(i, [el.scrollTop, el.scrollLeft]));
     const ctx = { ...DOCK.ctx, mode, refreshing: true };
-    const bodyCls = pid === 'ana' ? 'dk-body mid' : 'dk-body';
-    box.innerHTML = `<div class="${bodyCls}" ${pid === 'ana' ? 'id="mid"' : ''} data-dk-panel="${pid}">${p.ciz(ctx)}</div>`;
+    const isMainP = MAIN_PANELS.includes(pid);
+    const bodyCls = isMainP ? 'dk-body mid' : 'dk-body';
+    box.innerHTML = `<div class="${bodyCls}" ${pid === currentMidPanelId() ? 'id="mid"' : ''} data-dk-panel="${pid}">${p.ciz(ctx)}</div>`;
     const titleEl = win.document.querySelector('.dk-pop-t span');
     if (titleEl) titleEl.textContent = panelName(p, mode);
     [...box.querySelectorAll('.doc,.tree,.otree,.insp,.dk-body')].forEach((el, i) => {
       const sc = prevScroll.get(i); if (sc) { el.scrollTop = sc[0]; el.scrollLeft = sc[1]; }
     });
+    const bodyEl = box.querySelector(`[data-dk-panel="${pid}"]`);
+    if (bodyEl) callSayfaSonra(bodyEl);
   }
 
   function syncPopoutsTheme() {
@@ -1082,6 +1670,8 @@
       else delete win.document.documentElement.dataset.theme;
       if (prefs.paper) win.document.documentElement.dataset.paper = '1';
       else delete win.document.documentElement.dataset.paper;
+      win.document.documentElement.style.setProperty('--dk-gap', prefs.panelGap + 'px');
+      win.document.documentElement.style.setProperty('--dk-kose', prefs.panelRadius + 'px');
     }
   }
 
@@ -1202,17 +1792,20 @@
     }).join('');
 
     const isMax = lay.maximized === g.id;
-    const bodyTag = activeId === 'ana' ? 'main' : 'div';
-    const bodyCls = activeId === 'ana' ? 'dk-body mid' : 'dk-body';
-    const bodyIdAttr = activeId === 'ana' ? 'id="mid"' : '';
+    const isMainPanel = MAIN_PANELS.includes(activeId);
+    const bodyTag = isMainPanel ? 'main' : 'div';
+    const bodyCls = isMainPanel ? 'dk-body mid' : 'dk-body';
+    const bodyIdAttr = activeId === currentMidPanelId() ? 'id="mid"' : '';
+    const isFocused = activeId === focusPid();
     const content = isCol ? '' : (activePanel ? activePanel.ciz(ctx) : panelEmpty('grid', 'Panel bulunamadı.'));
 
-    return `<section class="isl dk-group ${isMax ? 'dk-max' : ''} ${isCol ? 'dk-collapsed' : ''}" data-gid="${g.id}">
+    return `<section class="isl dk-group ${isMax ? 'dk-max' : ''} ${isCol ? 'dk-collapsed' : ''} ${isFocused ? 'dk-odakli' : ''}" data-gid="${g.id}">
       <div class="dk-tabbar" role="tablist" data-gid="${g.id}">
         <div class="dk-tabs">${tabsHtml}</div>
         <button class="ib dk-addtab" data-a="dkAddTab" data-g="${g.id}" data-tip="Panel ekle" aria-label="Panel ekle">${ic('plus', 13)}</button>
         <div class="dk-tabbar-sp"></div>
         <div class="dk-tact">
+          ${panelYardimBtn(activeId)}
           ${(isCol || g.collapsible) && !isMax ? `<button class="ib dk-more dk-colbtn" data-a="dkToggleCollapse" data-g="${g.id}" data-tip="${isCol ? 'Genişlet' : 'Daralt'}" aria-label="${isCol ? 'Genişlet' : 'Daralt'}"><span style="display:inline-flex;transform:${isCol ? 'rotate(180deg)' : 'none'}">${ic('down', 13)}</span></button>` : ''}
           ${isMax ? `<button class="ib dk-more" data-a="dkUnmax" data-tip="Eski boyuta dön|Esc" aria-label="Eski boyuta dön">${ic('restore', 14)}</button>` : ''}
           <button class="ib dk-more" data-a="dkPanelMenu" data-g="${g.id}" data-p="${activeId}" aria-label="Panel seçenekleri" data-tip="Panel menüsü">${ic('more', 14)}</button>
@@ -1244,15 +1837,16 @@
     const mode = ctx.mode;
     return `<div class="dk-floats">${lay.floats.map(fl => {
       const p = getPanel(fl.panel); if (!p) return '';
-      const bodyTag = fl.panel === 'ana' ? 'main' : 'div';
-      const bodyCls = fl.panel === 'ana' ? 'dk-body mid' : 'dk-body';
-      const bodyIdAttr = fl.panel === 'ana' ? 'id="mid"' : '';
-      return `<section class="fl dk-float" data-fid="${fl.id}" data-fpanel="${fl.panel}" style="left:${fl.x}px;top:${fl.y}px;width:${fl.w}px;height:${fl.h}px;z-index:${fl.z}">
+      const bodyTag = MAIN_PANELS.includes(fl.panel) ? 'main' : 'div';
+      const bodyCls = MAIN_PANELS.includes(fl.panel) ? 'dk-body mid' : 'dk-body';
+      const bodyIdAttr = fl.panel === currentMidPanelId() ? 'id="mid"' : '';
+      return `<section class="fl dk-float ${fl.panel === focusPid() ? 'dk-odakli' : ''}" data-fid="${fl.id}" data-fpanel="${fl.panel}" style="left:${fl.x}px;top:${fl.y}px;width:${fl.w}px;height:${fl.h}px;z-index:${fl.z}">
         <div class="dk-fl-hd" data-fdrag="${fl.id}">
           ${ic(panelIcon(p, mode), 13, 'var(--t2)')}
           <span class="dk-fl-title">${esc(panelName(p, mode))}</span>
+          ${panelYardimBtn(fl.panel)}
           <button class="ib dk-more" data-a="dkDockBack" data-p="${fl.panel}" data-tip="Yerleştir" aria-label="Yerleştir">${ic('restore', 13)}</button>
-          ${p.closable === false ? '' : `<button class="ib dk-more" data-a="dkCloseFloat" data-p="${fl.panel}" data-tip="Kapat" aria-label="Kapat">${ic('close', 13)}</button>`}
+          <button class="ib dk-more" data-a="dkCloseFloat" data-p="${fl.panel}" data-tip="Kapat" aria-label="Kapat">${ic('close', 13)}</button>
         </div>
         <${bodyTag} class="${bodyCls}" ${bodyIdAttr} data-dk-panel="${fl.panel}">${p.ciz(ctx)}</${bodyTag}>
         <div class="dk-fl-resize" data-fres="${fl.id}" aria-hidden="true"></div>
@@ -1278,6 +1872,7 @@
           <div class="dk-drawer-hd">
             ${ic(panelIcon(dp, mode), 14, 'var(--t2)')}
             <span class="dk-fl-title">${esc(panelName(dp, mode))}</span>
+            ${panelYardimBtn(openId)}
             <button class="ib dk-more" data-a="dkDrawerDock" data-p="${openId}" data-tip="Sol kenara yerleştir" aria-label="Sol kenara yerleştir">${ic('panelLeft', 14)}</button>
             <button class="ib dk-more" data-a="dkCloseDrawer" data-tip="Çekmeceyi kapat|Esc" aria-label="Kapat">${ic('close', 14)}</button>
           </div>
@@ -1330,8 +1925,18 @@
     ];
   }
 
+  function actionBarModeFor(mode) {
+    const ws = isWorkspace(mode) ? mode : curMode();
+    if (isMobile()) {
+      const sel = mobileSelectedPanel(ws, curLayout(ws));
+      if (MAIN_PANELS.includes(sel)) return sel;
+    }
+    return focusedMainPanel(ws);
+  }
+
   function renderActionBarInner(mode) {
-    return getActionBarItems(mode).map(it => `<button type="button" class="dk-actbtn ${it.on ? 'on' : ''} ${it.danger ? 'dan' : ''}" data-a="${it.a || 'dkAct'}" data-act="${it.id}" ${it.tur ? `data-tur="${it.tur}"` : ''} ${it.aria ? `aria-label="${esc(it.aria)}"` : ''} ${it.disabled ? 'disabled' : ''}>${ic(it.icon, 16)}<span>${esc(it.label)}</span></button>`).join('');
+    const mainMode = actionBarModeFor(mode);
+    return getActionBarItems(mainMode).map(it => `<button type="button" class="dk-actbtn ${it.on ? 'on' : ''} ${it.danger ? 'dan' : ''}" data-a="${it.a || 'dkAct'}" data-act="${it.id}" ${it.tur ? `data-tur="${it.tur}"` : ''} ${it.aria ? `aria-label="${esc(it.aria)}"` : ''} ${it.disabled ? 'disabled' : ''}>${ic(it.icon, 16)}<span>${esc(it.label)}</span></button>`).join('');
   }
 
   function renderActionBarHtml(mode, extraCls = '') {
@@ -1340,53 +1945,59 @@
 
   function refreshActionBar() {
     const bar = $('#dk-actbar');
-    if (bar && MODES.includes(U.view)) bar.innerHTML = renderActionBarInner(curMode());
+    if (bar && isWorkspace(U.view)) bar.innerHTML = renderActionBarInner(curMode());
+  }
+
+  function renderWorkspaceEmptyHtml(mode) {
+    const quick = ['yaz', 'akis', 'sahne', 'sahneler', 'denetci', 'onizleme'];
+    const btns = quick.filter(id => getPanel(id)).map(id => {
+      const pp = getPanel(id);
+      return `<button class="b sec" data-a="dkEmptyOpen" data-p="${id}">${ic(panelIcon(pp, mode), 14)}<span>${esc(panelName(pp, mode))}</span></button>`;
+    }).join('');
+    return `<div class="dk-empty dk-ws-empty"><p>Bu alanda panel yok</p><div class="dk-ws-empty-btns">${btns}</div></div>`;
   }
 
   function renderMobileHtml(ctx) {
     const mode = ctx.mode;
     const lay = curLayout(mode);
-    const list = panelsForMode(mode).filter(p => p.id === 'ana' || isPanelOpen(lay, p.id));
-    if (mobileSheet[mode] && !list.some(p => p.id === mobileSheet[mode])) mobileSheet[mode] = null;
-    const sheetId = mobileSheet[mode];
-    const anaPanel = getPanel('ana');
-    const sheetPanel = sheetId ? getPanel(sheetId) : null;
-    const tabs = list.map(p => {
-      const bdg = panelBadge(p, mode);
-      const on = p.id === 'ana' ? !sheetId : p.id === sheetId;
-      return `<button class="dk-mtab ${on ? 'on' : ''}" role="tab" aria-selected="${on}" data-a="dkMobileTab" data-p="${p.id}" ${p.id === 'sorunlar' ? 'data-tur="sorunlar"' : ''}>${ic(panelIcon(p, mode), 14, on ? 'var(--t1)' : 'var(--t3)')}<span>${esc(panelName(p, mode))}</span>${bdg ? `<span class="dk-tbadge num">${esc(bdg)}</span>` : ''}</button>`;
+    syncInitialFocus(mode, lay);
+    const ids = mobilePanelList(lay, mode);
+    const panels = ids.map(id => getPanel(id)).filter(Boolean);
+    const selectedId = mobileSelectedPanel(mode, lay);
+    if (selectedId) mobileSheet[mode] = selectedId;
+    const selectedPanel = selectedId ? getPanel(selectedId) : null;
+    const tabs = panels.map(pp => {
+      const bdg = panelBadge(pp, mode);
+      const on = pp.id === selectedId;
+      return `<button class="dk-mtab ${on ? 'on' : ''}" role="tab" aria-selected="${on}" data-a="dkMobileTab" data-p="${pp.id}" ${pp.id === 'sorunlar' ? 'data-tur="sorunlar"' : ''}>${ic(panelIcon(pp, mode), 14, on ? 'var(--t1)' : 'var(--t3)')}<span>${esc(panelName(pp, mode))}</span>${bdg ? `<span class="dk-tbadge num">${esc(bdg)}</span>` : ''}</button>`;
     }).join('');
     const addBtn = `<button class="dk-mtab dk-madd" data-a="dkMobileAddTab" data-tip="Panel ekle" aria-label="Panel ekle">${ic('plus', 15)}</button>`;
-    const sheetHtml = sheetPanel ? `<div class="dk-msheet-bg" data-a="dkCloseSheet" aria-hidden="true"></div>
-      <section class="fl dk-msheet snap-${mobileSheetSnap}" id="dk-msheet" role="dialog" aria-label="${esc(panelName(sheetPanel, mode))}">
-        <div class="dk-msheet-hd" id="dk-msheet-hd">
-          <div class="dk-msheet-grab" aria-hidden="true"></div>
-          <div class="dk-msheet-bar">
-            ${ic(panelIcon(sheetPanel, mode), 14, 'var(--t2)')}
-            <span class="dk-fl-title">${esc(panelName(sheetPanel, mode))}</span>
-            <button type="button" class="ib dk-msheet-btn" data-a="dkToggleSheetSnap" aria-label="${mobileSheetSnap === 'full' ? 'Yarım yükseklik' : 'Tam ekran'}">${ic(mobileSheetSnap === 'full' ? 'restore' : 'maximize', 14)}</button>
-            <button type="button" class="ib dk-msheet-btn" data-a="dkCloseSheet" aria-label="Kapat">${ic('close', 14)}</button>
-          </div>
-        </div>
-        <div class="dk-body" data-dk-panel="${sheetId}">${sheetPanel.ciz(ctx)}</div>
-      </section>` : '';
+    const stageHtml = selectedPanel
+      ? (MAIN_PANELS.includes(selectedId)
+          ? `<main class="dk-body mid" ${selectedId === currentMidPanelId() ? 'id="mid"' : ''} data-dk-panel="${selectedId}">${selectedPanel.ciz(ctx)}</main>`
+          : `<div class="dk-body" data-dk-panel="${selectedId}">${selectedPanel.ciz(ctx)}</div>`)
+      : renderWorkspaceEmptyHtml(mode);
+    const mobileHeadHtml = selectedPanel ? `<div class="dk-mpanel-hd">${ic(panelIcon(selectedPanel, mode), 14, 'var(--t2)')}<span class="dk-fl-title">${esc(panelName(selectedPanel, mode))}</span>${panelYardimBtn(selectedId)}</div>` : '';
     return `<div class="work dk-work dk-mobile ${isPhoneLandscape() ? 'dk-mobile-land' : ''}">
       <div class="dk-mtabs" role="tablist" aria-label="Paneller">${tabs}${addBtn}</div>
-      <div class="dk-mstage">
-        <main class="dk-body mid" id="mid" data-dk-panel="ana">${anaPanel ? anaPanel.ciz(ctx) : ''}</main>
-        ${sheetHtml}
-      </div>
+      ${mobileHeadHtml}
+      <div class="dk-mstage">${stageHtml}</div>
       ${renderActionBarHtml(mode)}
     </div>`;
   }
 
   function renderWorkspaceHtml(mode, midHtml, inspHtml) {
-    DOCK.ctx = { mode, midHtml, inspHtml, refreshing: false };
+    const ws = resolveWorkspace(mode);
+    DOCK.ctx = { mode: ws, midHtml, inspHtml, refreshing: false };
     if (isMobile()) return renderMobileHtml(DOCK.ctx);
-    const lay = curLayout(mode);
-    const rootContent = lay.maximized && findGroup(lay.tree, lay.maximized)
-      ? renderGroupHtml(findGroup(lay.tree, lay.maximized), lay, DOCK.ctx)
-      : renderNodeHtml(lay.tree, lay, DOCK.ctx);
+    const lay = curLayout(ws);
+    syncInitialFocus(ws, lay);
+    const hasDocked = allDockedPanels(lay.tree).length > 0;
+    const rootContent = !hasDocked
+      ? renderWorkspaceEmptyHtml(ws)
+      : (lay.maximized && findGroup(lay.tree, lay.maximized)
+        ? renderGroupHtml(findGroup(lay.tree, lay.maximized), lay, DOCK.ctx)
+        : renderNodeHtml(lay.tree, lay, DOCK.ctx));
     if (isTablet()) {
       const railHtml = renderTabletRailHtml(lay, DOCK.ctx);
       return `<div class="work dk-work dk-tablet"><div class="dk-tablet-main">${railHtml}<div class="dk-root" id="dk-root">${rootContent}</div></div>${renderActionBarHtml(mode, 'dk-tablet-actbar')}${renderFloatsHtml(lay, DOCK.ctx)}</div>`;
@@ -1428,6 +2039,7 @@
         const sc = [el, ...$$('.doc,.tree,.otree,.insp', el)].map(x => [x.scrollTop, x.scrollLeft]);
         el.innerHTML = p.ciz(ctx);
         [el, ...$$('.doc,.tree,.otree,.insp', el)].forEach((x, i) => { if (sc[i]) { x.scrollTop = sc[i][0]; x.scrollLeft = sc[i][1]; } });
+        callSayfaSonra(el);
       });
       if (popouts.has(pid)) refreshPopoutContent(pid);
     });
@@ -1710,7 +2322,7 @@
 
   function showQuickBar(target) {
     if (!(isMobile() || isTabletPortrait())) return;
-    if (!MODES.includes(U.view)) return;
+    if (!isWorkspace(U.view)) return;
     clearTimeout(qbarHideT);
     qbarTarget = target;
     if (!qbarEl) {
@@ -1795,7 +2407,7 @@
 
   function syncQuickBar() {
     const ae = document.activeElement;
-    if (ae && isWriteTarget(ae) && (isMobile() || isTabletPortrait()) && MODES.includes(U.view)) showQuickBar(ae);
+    if (ae && isWriteTarget(ae) && (isMobile() || isTabletPortrait()) && isWorkspace(U.view)) showQuickBar(ae);
     else hideQuickBar();
   }
 
@@ -1902,6 +2514,7 @@
             saveLayouts();
             render();
           }
+          setFocus(pid);
         }
       };
 
@@ -1914,6 +2527,51 @@
       tab.addEventListener('pointermove', onMove);
       tab.addEventListener('pointerup', onUp);
       tab.addEventListener('pointercancel', onCancel);
+      document.addEventListener('pointerdown', onSecondPtr, true);
+    });
+
+    root.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      const tabbar = e.target.closest('.dk-tabbar');
+      if (!tabbar || e.target.closest('.dk-tab') || e.target.closest('button')) return;
+      const gid = tabbar.dataset.gid;
+      const lay = curLayout();
+      const grp = findGroup(lay.tree, gid);
+      if (!grp || !grp.tabs.length) return;
+      const pid = grp.tabs.includes(grp.active) ? grp.active : grp.tabs[0];
+      const startX = e.clientX, startY = e.clientY, ptrId = e.pointerId;
+      let dragging = false;
+      try { tabbar.setPointerCapture(ptrId); } catch (er) { }
+      const onMove = ev => {
+        if (ev.pointerId !== ptrId) return;
+        const dist = Math.hypot(ev.clientX - startX, ev.clientY - startY);
+        if (!dragging && dist >= 4) {
+          dragging = true;
+          startDockDrag({ kind: 'group', pid, gid, ptrId, label: panelName(getPanel(pid), curMode()), icon: panelIcon(getPanel(pid), curMode()), cancelCb: cleanupGrp });
+        }
+        if (dragging) updateDockDrag(ev.clientX, ev.clientY);
+      };
+      const onSecondPtr = ev => { if (dragging && ev.pointerId !== ptrId) cancelActiveDrag(); };
+      const cleanupGrp = () => {
+        tabbar.removeEventListener('pointermove', onMove);
+        tabbar.removeEventListener('pointerup', onUpGrp);
+        tabbar.removeEventListener('pointercancel', onCancelGrp);
+        document.removeEventListener('pointerdown', onSecondPtr, true);
+        try { tabbar.releasePointerCapture(ptrId); } catch (er) { }
+      };
+      const onUpGrp = ev => {
+        if (ev.pointerId !== ptrId) return;
+        cleanupGrp();
+        if (dragging) finishDockDrag();
+      };
+      const onCancelGrp = ev => {
+        if (ev.pointerId !== ptrId) return;
+        cleanupGrp();
+        if (dragging) cancelActiveDrag();
+      };
+      tabbar.addEventListener('pointermove', onMove);
+      tabbar.addEventListener('pointerup', onUpGrp);
+      tabbar.addEventListener('pointercancel', onCancelGrp);
       document.addEventListener('pointerdown', onSecondPtr, true);
     });
   }
@@ -1934,6 +2592,7 @@
       <div class="dk-cp dk-cp-center" data-z="center"></div>
       <div class="dk-cp dk-cp-right" data-z="right"></div>
       <div class="dk-cp dk-cp-bottom" data-z="bottom"></div>
+      <div class="dk-cp dk-cp-swap" data-z="swap" data-tip="Yer değiştir"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6h10M9.5 3l3 3-3 3M13.5 10h-10M6.5 7l-3 3 3 3"/></svg></div>
     </div>`;
     document.body.append(ov);
 
@@ -1996,11 +2655,11 @@
     const tabbar = $('.dk-tabbar', hovered);
     const tr = tabbar ? tabbar.getBoundingClientRect() : null;
     const lay = curLayout();
-    const srcGrp = kind === 'tab' ? findGroup(lay.tree, gid) : null;
-    const isSelfOnly = srcGrp && srcGrp.id === targetGid && srcGrp.tabs.length === 1;
+    const srcGrp = (kind === 'tab' || kind === 'group') ? findGroup(lay.tree, gid) : null;
+    const isSelfOnly = srcGrp && srcGrp.id === targetGid && (kind === 'group' || srcGrp.tabs.length === 1);
 
     // 1) Sekme şeridine bırakma
-    if (tr && y >= tr.top && y <= tr.bottom) {
+    if (tr && y >= tr.top && y <= tr.bottom && kind !== 'group') {
       compEl.style.display = 'none';
       rectEl.style.display = 'none';
       const tabs = $$('.dk-tab', tabbar);
@@ -2055,6 +2714,8 @@
       else if (gr.right - x < edge) zone = 'right';
       else if (y - bodyTop < edge) zone = 'top';
       else if (gr.bottom - y < edge) zone = 'bottom';
+    } else if (!zone && kind === 'group') {
+      zone = 'swap';
     }
 
     $$('.dk-cp', compEl).forEach(pad => pad.classList.toggle('on', pad.dataset.z === zone));
@@ -2096,12 +2757,29 @@
     clearDragUi();
     if (!drag || !drag.target) return;
     const lay = curLayout();
+    if (drag.target.zone === 'swap') {
+      finishSwapDrag(drag);
+      return;
+    }
+    if (drag.kind === 'group' && drag.target.kind === 'group') {
+      captureMotion();
+      if (moveGroupToTarget(lay, drag.gid, drag.target.gid, drag.target.zone)) {
+        lay.preset = null;
+        if (lay.maximized && !findGroup(lay.tree, lay.maximized)) lay.maximized = null;
+        saveLayouts();
+        render();
+      }
+      return;
+    }
     if (drag.target.kind === 'float') {
       floatPanel(drag.pid, { x: drag.target.x, y: drag.target.y });
+      setFocus(drag.pid);
     } else if (drag.target.kind === 'tabbar') {
       dockToTarget(lay, drag.pid, drag.target.gid, 'tabbar', drag.target.index);
+      setFocus(drag.pid);
     } else if (drag.target.kind === 'group') {
       dockToTarget(lay, drag.pid, drag.target.gid, drag.target.zone);
+      setFocus(drag.pid);
     }
   }
 
@@ -2116,6 +2794,97 @@
   }
 
   /* Ayırıcı sürükleme ve klavye */
+  function startResizerDrag(res, e) {
+    const splitId = res.dataset.split, axis = res.dataset.axis;
+    const splitEl = res.parentElement;
+    const paneA = splitEl.children[0], paneB = splitEl.children[2];
+    e.preventDefault();
+    try { res.setPointerCapture(e.pointerId); } catch (er) { }
+    res.classList.add('on');
+    document.body.classList.add('dk-dragging');
+    const sr = splitEl.getBoundingClientRect();
+    const total = Math.max(1, (axis === 'x' ? sr.width : sr.height) - 6);
+    const origRatio = parseFloat(splitEl.dataset.ratio) || 0.5;
+    let curRatio = origRatio;
+    const ptrId = e.pointerId;
+
+    const applyR = r => {
+      const minR = Math.min(0.45, MIN_PANEL / total);
+      curRatio = clamp(r, minR, 1 - minR);
+      paneA.style.flex = `${curRatio} 1 0%`;
+      paneB.style.flex = `${1 - curRatio} 1 0%`;
+      splitEl.dataset.ratio = curRatio;
+      res.setAttribute('aria-valuenow', String(Math.round(curRatio * 100)));
+      if (panelGorunurSafe('sahne') && typeof selBoxPlace === 'function') selBoxPlace();
+    };
+
+    const onMove = ev => {
+      if (ev.pointerId !== ptrId) return;
+      const pos = axis === 'x' ? (ev.clientX - sr.left - 3) : (ev.clientY - sr.top - 3);
+      applyR(pos / total);
+    };
+    const onKey = ev => {
+      if (ev.key === 'Escape') { ev.preventDefault(); cancel(); }
+    };
+    const cleanup = () => {
+      res.classList.remove('on');
+      document.body.classList.remove('dk-dragging');
+      res.removeEventListener('pointermove', onMove);
+      res.removeEventListener('pointerup', onUp);
+      res.removeEventListener('pointercancel', cancel);
+      document.removeEventListener('keydown', onKey, true);
+      try { res.releasePointerCapture(ptrId); } catch (er) { }
+    };
+    const onUp = ev => {
+      if (ev.pointerId !== ptrId) return;
+      cleanup();
+      const lay = curLayout();
+      updateSplitRatio(lay.tree, splitId, curRatio);
+      lay.preset = null;
+      saveLayouts();
+      if (panelGorunurSafe('sahne') && typeof selBoxPlace === 'function') requestAnimationFrame(selBoxPlace);
+    };
+    const cancel = () => {
+      cleanup();
+      applyR(origRatio);
+    };
+
+    res.addEventListener('pointermove', onMove);
+    res.addEventListener('pointerup', onUp);
+    res.addEventListener('pointercancel', cancel);
+    document.addEventListener('keydown', onKey, true);
+  }
+
+  function nearestResizerTo(panelEl, x, y) {
+    const root = $('#dk-root');
+    if (!root || !panelEl) return null;
+    const pr = panelEl.getBoundingClientRect();
+    let best = null, bestScore = Infinity;
+    $$('.dk-resizer:not(.dk-resizer-off)', root).forEach(res => {
+      const rr = res.getBoundingClientRect();
+      if (!rr.width && !rr.height) return;
+      const axis = res.dataset.axis;
+      let distToEdge, along;
+      if (axis === 'x') {
+        const edgeX = Math.abs(x - rr.left - rr.width / 2) < Math.abs(x - pr.left) && Math.abs(x - rr.right) < Math.abs(x - pr.right) ? (rr.left + rr.width / 2) : (x < pr.left + pr.width / 2 ? pr.left : pr.right);
+        distToEdge = Math.min(Math.abs((rr.left + rr.width / 2) - pr.left), Math.abs((rr.left + rr.width / 2) - pr.right));
+        along = rr.top <= pr.bottom && rr.bottom >= pr.top;
+        if (!along) return;
+        const cursorEdge = Math.min(Math.abs(x - pr.left), Math.abs(x - pr.right));
+        const score = distToEdge + cursorEdge * 0.01;
+        if (score < bestScore) { bestScore = score; best = res; }
+      } else {
+        const distToEdgeY = Math.min(Math.abs((rr.top + rr.height / 2) - pr.top), Math.abs((rr.top + rr.height / 2) - pr.bottom));
+        const alongY = rr.left <= pr.right && rr.right >= pr.left;
+        if (!alongY) return;
+        const cursorEdgeY = Math.min(Math.abs(y - pr.top), Math.abs(y - pr.bottom));
+        const score = distToEdgeY + cursorEdgeY * 0.01;
+        if (score < bestScore) { bestScore = score; best = res; }
+      }
+    });
+    return best;
+  }
+
   function bindResizers(root) {
     $$('.dk-resizer', root).forEach(res => {
       const splitId = res.dataset.split, axis = res.dataset.axis;
@@ -2124,61 +2893,7 @@
 
       res.addEventListener('pointerdown', e => {
         if (e.button !== 0) return;
-        e.preventDefault();
-        res.setPointerCapture(e.pointerId);
-        res.classList.add('on');
-        document.body.classList.add('dk-dragging');
-        const sr = splitEl.getBoundingClientRect();
-        const total = Math.max(1, (axis === 'x' ? sr.width : sr.height) - 6);
-        const origRatio = parseFloat(splitEl.dataset.ratio) || 0.5;
-        let curRatio = origRatio;
-        const ptrId = e.pointerId;
-
-        const applyR = r => {
-          const minR = Math.min(0.45, MIN_PANEL / total);
-          curRatio = clamp(r, minR, 1 - minR);
-          paneA.style.flex = `${curRatio} 1 0%`;
-          paneB.style.flex = `${1 - curRatio} 1 0%`;
-          splitEl.dataset.ratio = curRatio;
-          res.setAttribute('aria-valuenow', String(Math.round(curRatio * 100)));
-          if (U.view === 'sahne' && typeof selBoxPlace === 'function') selBoxPlace();
-        };
-
-        const onMove = ev => {
-          if (ev.pointerId !== ptrId) return;
-          const pos = axis === 'x' ? (ev.clientX - sr.left - 3) : (ev.clientY - sr.top - 3);
-          applyR(pos / total);
-        };
-        const onKey = ev => {
-          if (ev.key === 'Escape') { ev.preventDefault(); cancel(); }
-        };
-        const cleanup = () => {
-          res.classList.remove('on');
-          document.body.classList.remove('dk-dragging');
-          res.removeEventListener('pointermove', onMove);
-          res.removeEventListener('pointerup', onUp);
-          res.removeEventListener('pointercancel', cancel);
-          document.removeEventListener('keydown', onKey, true);
-          try { res.releasePointerCapture(ptrId); } catch (er) { }
-        };
-        const onUp = ev => {
-          if (ev.pointerId !== ptrId) return;
-          cleanup();
-          const lay = curLayout();
-          updateSplitRatio(lay.tree, splitId, curRatio);
-          lay.preset = null;
-          saveLayouts();
-          if (U.view === 'sahne' && typeof selBoxPlace === 'function') requestAnimationFrame(selBoxPlace);
-        };
-        const cancel = () => {
-          cleanup();
-          applyR(origRatio);
-        };
-
-        res.addEventListener('pointermove', onMove);
-        res.addEventListener('pointerup', onUp);
-        res.addEventListener('pointercancel', cancel);
-        document.addEventListener('keydown', onKey, true);
+        startResizerDrag(res, e);
       });
 
       res.addEventListener('keydown', e => {
@@ -2201,7 +2916,7 @@
         updateSplitRatio(lay.tree, splitId, next);
         lay.preset = null;
         saveLayouts();
-        if (U.view === 'sahne' && typeof selBoxPlace === 'function') requestAnimationFrame(selBoxPlace);
+        if (panelGorunurSafe('sahne') && typeof selBoxPlace === 'function') requestAnimationFrame(selBoxPlace);
       });
     });
   }
@@ -2294,7 +3009,7 @@
             fl.h = clamp(oh + ev.clientY - sy, 180, innerHeight - fl.y - 8);
             el.style.width = fl.w + 'px';
             el.style.height = fl.h + 'px';
-            if (pid === 'ana' && U.view === 'sahne' && typeof selBoxPlace === 'function') selBoxPlace();
+            if (panelGorunurSafe('sahne') && typeof selBoxPlace === 'function') selBoxPlace();
           };
           const onKey = ev => { if (ev.key === 'Escape') { ev.preventDefault(); cancel(); } };
           const cleanup = () => {
@@ -2316,6 +3031,468 @@
     });
   }
 
+  /* ---- 11b) ÇALIŞMA ALANLARI, ODAK, ALT SÜRÜKLE/KLAVYE ---- */
+  function calismaAlaniHtml(activeId) {
+    const active = resolveWorkspace(activeId || (typeof U !== 'undefined' ? U.view : 'yaz'));
+    const btns = wsList().map((w, i) => {
+      const on = w.id === active;
+      return `<button class="${on ? 'on' : ''}" data-a="mode" data-m="${w.id}" data-tur="kip-${w.id}" data-tip="${esc(w.ad)}|${i + 1}" aria-label="${esc(w.ad)}" aria-selected="${on}">${esc(w.ad)}</button>`;
+    }).join('');
+    return `<div class="seg dk-ca-seg" role="tablist" aria-label="Çalışma alanları" data-tur="kipler">${btns}<button data-a="dkNewWorkspace" data-tip="Yeni çalışma alanı" aria-label="Yeni çalışma alanı">${ic('plus', 13)}</button></div>`;
+  }
+
+  function nextWorkspaceNumber() {
+    let max = 3;
+    wsList().forEach(w => {
+      const m = /^ca-(\d+)$/.exec(w.id);
+      if (m) max = Math.max(max, Number(m[1]));
+    });
+    return max + 1;
+  }
+
+  let switchSeq = 0;
+  function switchWorkspace(id) {
+    if (!isWorkspace(id)) return;
+    const mySeq = ++switchSeq;
+    try { if (typeof go === 'function') go(id); } catch (e) { }
+    setTimeout(() => {
+      if (mySeq !== switchSeq) return;
+      if (isWorkspace(id) && (typeof U === 'undefined' || U.view !== id)) {
+        try { U.view = id; } catch (e) { }
+        try { history.replaceState(null, '', '#' + id); } catch (e) { }
+        render();
+      }
+    }, 40);
+  }
+
+  function addWorkspace() {
+    const n = nextWorkspaceNumber();
+    const id = 'ca-' + n;
+    state.workspaces.push({ id, ad: 'Alan ' + n });
+    state.modes[id] = buildEmptyLayout();
+    tabletState.modes[id] = { tree: mkGroup([], null, { keepEmpty: true }), rail: [], floats: [], pinned: [], collapsed: { left: null, right: null, bottom: null }, maximized: null, preset: null };
+    tabletState.drawer[id] = null;
+    delete mobileSheet[id];
+    saveLayouts();
+    switchWorkspace(id);
+  }
+
+  function renameWorkspace(id) {
+    const w = wsList().find(x => x.id === id);
+    if (!w || $('.scrim')) return;
+    const box = document.createElement('div');
+    box.className = 'scrim';
+    box.innerHTML = `<div class="fl dlgw" role="dialog" aria-labelledby="dk-ws-t">
+      <div id="dk-ws-t" style="font-size:15px;line-height:22px;font-weight:600">Çalışma alanını yeniden adlandır</div>
+      <p style="margin:6px 0 12px;color:var(--t2);line-height:19px">Yeni ad üst çubuktaki alan seçicisinde görünür.</p>
+      <input class="field" id="dk-ws-in" maxlength="24" aria-label="Çalışma alanı adı">
+      <div style="margin-top:18px;display:flex;justify-content:flex-end;gap:8px">
+        <button class="b sec" data-x="0">Vazgeç</button>
+        <button class="b pri" data-x="1">Yeniden adlandır</button>
+      </div>
+    </div>`;
+    const input = box.querySelector('#dk-ws-in');
+    input.value = w.ad;
+    const close = () => { box.remove(); document.removeEventListener('keydown', onKey); };
+    const save = () => {
+      const name = input.value.trim();
+      if (!name) { input.focus(); return; }
+      w.ad = name;
+      saveLayouts();
+      close();
+      render();
+    };
+    const onKey = e => {
+      if (e.key === 'Escape') close();
+      else if (e.key === 'Enter') { e.preventDefault(); save(); }
+    };
+    box.onclick = e => {
+      if (e.target === box) close();
+      const x = e.target.closest('[data-x]');
+      if (x) x.dataset.x === '1' ? save() : close();
+    };
+    document.addEventListener('keydown', onKey);
+    document.body.append(box);
+    input.focus();
+    input.select();
+  }
+
+  function deleteWorkspace(id) {
+    if (!isWorkspace(id)) return;
+    if (wsList().length <= 1) { toast('En az bir çalışma alanı kalmalı'); return; }
+    const wasActive = curMode() === id || (typeof U !== 'undefined' && U.view === id);
+    const idx = state.workspaces.findIndex(w => w.id === id);
+    if (idx < 0) return;
+    state.workspaces.splice(idx, 1);
+    delete state.modes[id];
+    delete tabletState.modes[id];
+    delete tabletState.drawer[id];
+    delete mobileSheet[id];
+    loadMobileStrip();
+    if (mobileStripState.lists[id]) { delete mobileStripState.lists[id]; saveMobileStrip(); }
+    focusByWs[id] = undefined;
+    saveLayouts();
+    if (wasActive) {
+      const target = state.workspaces.some(w => w.id === 'yaz') ? 'yaz' : state.workspaces[0].id;
+      switchWorkspace(target);
+    } else {
+      render();
+    }
+  }
+
+  function movePanelToWorkspace(pid, targetId) {
+    const src = curMode();
+    if (!pid || !isWorkspace(targetId) || targetId === src) return;
+    if (prefs.sameLayout) { toast('Hep aynı yerleşimde alanlar arası taşıma yapılamaz'); return; }
+    const srcLay = curLayout(src);
+    if (isPinned(srcLay, pid)) { toast('Sabit panel taşınamaz'); return; }
+    if (!isPanelOpen(srcLay, pid) && !popouts.has(pid)) return;
+    captureMotion();
+    if (popouts.has(pid)) closePopoutOnly(pid);
+    removePanelEverywhere(srcLay, pid);
+    srcLay.preset = null;
+    const tgtLay = curLayout(targetId);
+    insertPanelSplitting(tgtLay, pid, targetId);
+    tgtLay.preset = null;
+    focusByWs[targetId] = pid;
+    odakPid = null;
+    try { if (typeof U !== 'undefined') U.odak = null; } catch (e) { }
+    saveLayouts();
+    render();
+  }
+
+  function enhanceShellNav() {
+    const seg = $('.top-nav .seg');
+    if (seg && !seg.querySelector('[data-a="dkNewWorkspace"]') && seg.parentElement) {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = calismaAlaniHtml();
+      const fresh = tmp.firstElementChild;
+      if (fresh) seg.parentElement.replaceChild(fresh, seg);
+    }
+    const knav = $('.knav');
+    if (knav && isMobile() && !knav.querySelector('[data-a="dkKnaveMore"]')) {
+      knav.classList.add('dk-knav-extra');
+      knav.insertAdjacentHTML('beforeend', `<button data-a="dkKnaveMore" data-tip="Diğer alanlar" aria-label="Diğer çalışma alanları"><span>${ic('more', 20)}</span>Diğer</button>`);
+    }
+  }
+
+  function focusedGroupInfo() {
+    const lay = curLayout();
+    const f = focusPid();
+    if (f) {
+      const flEl = document.querySelector(`.dk-float[data-fpanel="${f}"]`);
+      if (flEl) return { rect: flEl.getBoundingClientRect(), gid: null, pid: f, floatEl: flEl };
+      const g = findPanelGroup(lay.tree, f);
+      if (g) {
+        const el = document.querySelector(`.dk-group[data-gid="${g.id}"]`);
+        if (el) return { rect: el.getBoundingClientRect(), gid: g.id, pid: f, el };
+      }
+    }
+    const el = $('.dk-group');
+    if (el) {
+      const g = findGroup(lay.tree, el.dataset.gid);
+      const pid = g ? (g.tabs.includes(g.active) ? g.active : g.tabs[0]) : null;
+      return { rect: el.getBoundingClientRect(), gid: el.dataset.gid, pid, el };
+    }
+    return null;
+  }
+
+  function neighborGroup(dir, fromRect, excludeGid) {
+    const root = $('#dk-root');
+    if (!root) return null;
+    const curCx = fromRect.left + fromRect.width / 2, curCy = fromRect.top + fromRect.height / 2;
+    let best = null, bestScore = Infinity;
+    $$('.dk-group', root).forEach(el => {
+      if (el.dataset.gid === excludeGid) return;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      let ok = false, dist = 0, off = 0;
+      if (dir === 'right') { ok = cx > curCx && r.top < fromRect.bottom && r.bottom > fromRect.top; dist = Math.max(0, r.left - fromRect.right); off = Math.abs(cy - curCy); }
+      else if (dir === 'left') { ok = cx < curCx && r.top < fromRect.bottom && r.bottom > fromRect.top; dist = Math.max(0, fromRect.left - r.right); off = Math.abs(cy - curCy); }
+      else if (dir === 'down') { ok = cy > curCy && r.left < fromRect.right && r.right > fromRect.left; dist = Math.max(0, r.top - fromRect.bottom); off = Math.abs(cx - curCx); }
+      else { ok = cy < curCy && r.left < fromRect.right && r.right > fromRect.left; dist = Math.max(0, fromRect.top - r.bottom); off = Math.abs(cx - curCx); }
+      if (!ok) return;
+      const score = dist * 1000 + off;
+      if (score < bestScore) { bestScore = score; best = { el, gid: el.dataset.gid, rect: r }; }
+    });
+    return best;
+  }
+
+  function dirFromArrow(key) {
+    return { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[key] || null;
+  }
+
+  function focusNeighbor(dir) {
+    const cur = focusedGroupInfo();
+    if (!cur) return false;
+    const n = neighborGroup(dir, cur.rect, cur.gid);
+    if (!n) return false;
+    const lay = curLayout();
+    const g = findGroup(lay.tree, n.gid);
+    if (!g || !g.tabs.length) return false;
+    const pid = g.tabs.includes(g.active) ? g.active : g.tabs[0];
+    setFocus(pid);
+    return true;
+  }
+
+  function swapFocusedWithNeighbor(dir) {
+    const cur = focusedGroupInfo();
+    if (!cur || !cur.gid) return false;
+    const n = neighborGroup(dir, cur.rect, cur.gid);
+    if (!n) return false;
+    const lay = curLayout();
+    captureMotion();
+    lay.tree = swapGroupsInTree(lay.tree, cur.gid, n.gid);
+    lay.preset = null;
+    saveLayouts();
+    render();
+    if (cur.pid) setFocus(cur.pid);
+    return true;
+  }
+
+  function resizeFocusedSplit(dir) {
+    const cur = focusedGroupInfo();
+    if (!cur || !cur.gid) return false;
+    const lay = curLayout();
+    const chain = ancestorChain(lay.tree, cur.gid);
+    if (!chain || !chain.length) return false;
+    const wantAxis = (dir === 'left' || dir === 'right') ? 'x' : 'y';
+    for (let i = chain.length - 1; i >= 0; i--) {
+      const { split, side } = chain[i];
+      if (split.axis !== wantAxis) continue;
+      if ((dir === 'right' || dir === 'down') && side !== 'a') continue;
+      if ((dir === 'left' || dir === 'up') && side !== 'b') continue;
+      const splitEl = document.querySelector(`.dk-split[data-split="${split.id}"]`);
+      let total = 600;
+      if (splitEl) {
+        const sr = splitEl.getBoundingClientRect();
+        total = Math.max(1, (split.axis === 'x' ? sr.width : sr.height) - 6);
+      }
+      const minR = Math.min(0.45, MIN_PANEL / total);
+      const delta = ((dir === 'right' || dir === 'down') ? 32 : -32) / total;
+      const next = clamp(split.ratio + delta, minR, 1 - minR);
+      if (next === split.ratio) return true;
+      updateSplitRatio(lay.tree, split.id, next);
+      lay.preset = null;
+      saveLayouts();
+      if (splitEl) {
+        const paneA = splitEl.children[0], paneB = splitEl.children[2];
+        const res = splitEl.querySelector('.dk-resizer');
+        if (paneA) paneA.style.flex = `${next} 1 0%`;
+        if (paneB) paneB.style.flex = `${1 - next} 1 0%`;
+        splitEl.dataset.ratio = next;
+        if (res) res.setAttribute('aria-valuenow', String(Math.round(next * 100)));
+      }
+      if (panelGorunurSafe('sahne') && typeof selBoxPlace === 'function') requestAnimationFrame(selBoxPlace);
+      return true;
+    }
+    return false;
+  }
+
+  function flipFocusedParent() {
+    const cur = focusedGroupInfo();
+    if (!cur || !cur.gid) return false;
+    const lay = curLayout();
+    const chain = ancestorChain(lay.tree, cur.gid);
+    if (!chain || !chain.length) return false;
+    captureMotion();
+    const parent = chain[chain.length - 1].split;
+    parent.axis = parent.axis === 'x' ? 'y' : 'x';
+    lay.preset = null;
+    saveLayouts();
+    render();
+    if (cur.pid) setFocus(cur.pid);
+    return true;
+  }
+
+  function toggleFocusedFloat() {
+    const f = focusPid();
+    if (!f) return;
+    const lay = curLayout();
+    if (popouts.has(f)) { dockBackPopout(f); setFocus(f); return; }
+    if (lay.floats.some(fl => fl.panel === f)) dockBackFloating(f);
+    else floatPanel(f);
+    setFocus(f);
+  }
+
+  function digitFromKeyEvent(e) {
+    if (e.code && /^Digit[1-9]$/.test(e.code)) return Number(e.code.slice(5));
+    if (/^[1-9]$/.test(e.key || '')) return Number(e.key);
+    const shifted = { '!': 1, '@': 2, '#': 3, '$': 4, '%': 5, '^': 6, '&': 7, '*': 8, '(': 9 };
+    return shifted[e.key] || 0;
+  }
+
+  document.addEventListener('pointerdown', e => {
+    const tabEl = e.target.closest && e.target.closest('.dk-tab');
+    if (tabEl && tabEl.dataset.dkTab) { setFocus(tabEl.dataset.dkTab); return; }
+    const bodyEl = e.target.closest && e.target.closest('[data-dk-panel]');
+    if (bodyEl && bodyEl.dataset.dkPanel) setFocus(bodyEl.dataset.dkPanel);
+  });
+
+  document.addEventListener('contextmenu', e => {
+    if (e.altKey && e.target.closest && e.target.closest('[data-dk-panel]')) e.preventDefault();
+  }, true);
+
+  document.addEventListener('dblclick', e => {
+    const btn = e.target.closest && e.target.closest('.dk-ca-seg [data-m], .top-nav .seg [data-m]');
+    if (!btn || !isWorkspace(btn.dataset.m)) return;
+    renameWorkspace(btn.dataset.m);
+  });
+
+  document.addEventListener('contextmenu', e => {
+    const btn = e.target.closest && e.target.closest('.dk-ca-seg [data-m], .top-nav .seg [data-m]');
+    if (!btn || !isWorkspace(btn.dataset.m)) return;
+    e.preventDefault();
+    const id = btn.dataset.m;
+    menu(btn, [
+      { label: 'Yeniden adlandır', icon: 'edit', run: () => renameWorkspace(id) },
+      { label: 'Sil', icon: 'trash', danger: true, disabled: wsList().length <= 1, run: () => deleteWorkspace(id) },
+    ], { x: e.clientX, y: e.clientY });
+  }, true);
+
+  document.addEventListener('pointerdown', e => {
+    if (!isWorkspace(typeof U !== 'undefined' ? U.view : '')) return;
+    if (e.altKey && e.button === 2) {
+      const panelEl = e.target.closest && e.target.closest('[data-dk-panel]');
+      const grpEl = e.target.closest && e.target.closest('.dk-group');
+      const anchorEl = grpEl || panelEl;
+      if (!anchorEl) return;
+      const res = nearestResizerTo(anchorEl, e.clientX, e.clientY);
+      if (!res) return;
+      e.preventDefault();
+      startResizerDrag(res, e);
+      return;
+    }
+    if (!e.altKey || e.button !== 0) return;
+    if (activeDrag) return;
+    const t = e.target;
+    if (!t.closest) return;
+    if (t.closest('.dk-tab') || t.closest('.dk-tabbar') || t.closest('button') || t.closest('a') || t.closest('select') || t.closest('.dk-resizer') || t.closest('.dk-fl-hd')) return;
+    const floatEl = t.closest('.dk-float');
+    const grpEl = t.closest('.dk-group');
+    const bodyEl = t.closest('[data-dk-panel]');
+    if (!floatEl && !grpEl && !bodyEl) return;
+    const lay = curLayout();
+    let dragInfo = null;
+    let fl = null, ox = 0, oy = 0;
+    if (floatEl) {
+      fl = lay.floats.find(f => f.id === floatEl.dataset.fid);
+      if (!fl) return;
+      ox = fl.x; oy = fl.y;
+      dragInfo = { kind: 'float', pid: fl.panel, fid: fl.id, alt: true, label: panelName(getPanel(fl.panel), curMode()), icon: panelIcon(getPanel(fl.panel), curMode()) };
+    } else if (grpEl) {
+      const gid = grpEl.dataset.gid;
+      const g = findGroup(lay.tree, gid);
+      if (!g || !g.tabs.length) return;
+      const pid = g.tabs.includes(g.active) ? g.active : g.tabs[0];
+      dragInfo = { kind: 'group', pid, gid, alt: true, label: panelName(getPanel(pid), curMode()), icon: panelIcon(getPanel(pid), curMode()) };
+    } else {
+      return;
+    }
+    e.preventDefault();
+    const ptrId = e.pointerId, sx = e.clientX, sy = e.clientY;
+    let dragging = false;
+    const onMove = ev => {
+      if (ev.pointerId !== ptrId) return;
+      const dist = Math.hypot(ev.clientX - sx, ev.clientY - sy);
+      if (!dragging && dist >= 4) {
+        dragging = true;
+        startDockDrag({ ...dragInfo, ptrId, cancelCb: cleanupAlt, revertCb: fl ? () => { fl.x = ox; fl.y = oy; floatEl.style.left = ox + 'px'; floatEl.style.top = oy + 'px'; } : undefined });
+        if (fl && activeDrag && activeDrag.ghost) activeDrag.ghost.style.display = 'none';
+      }
+      if (dragging) {
+        if (fl) {
+          fl.x = clamp(ox + ev.clientX - sx, 8, Math.max(8, innerWidth - 80));
+          fl.y = clamp(oy + ev.clientY - sy, 48, Math.max(48, innerHeight - 48));
+          floatEl.style.left = fl.x + 'px';
+          floatEl.style.top = fl.y + 'px';
+        }
+        updateDockDrag(ev.clientX, ev.clientY);
+      }
+    };
+    const onUp = ev => {
+      if (ev.pointerId !== ptrId) return;
+      cleanupAlt();
+      if (dragging) {
+        if (activeDrag && activeDrag.target) finishDockDrag();
+        else { clearDragUi(); if (fl) saveLayouts(); }
+      }
+    };
+    const onCancel = ev => {
+      if (ev.pointerId !== ptrId) return;
+      cleanupAlt();
+      if (dragging) cancelActiveDrag();
+    };
+    function cleanupAlt() {
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onUp);
+      document.removeEventListener('pointercancel', onCancel);
+    }
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', onUp);
+    document.addEventListener('pointercancel', onCancel);
+  }, true);
+
+  document.addEventListener('keydown', e => {
+    if (!e.altKey || e.metaKey) return;
+    if (!isWorkspace(typeof U !== 'undefined' ? U.view : '')) return;
+    if (document.querySelector('.scrim')) return;
+    const dir = dirFromArrow(e.key);
+    if (e.ctrlKey && dir) {
+      e.preventDefault(); e.stopPropagation();
+      resizeFocusedSplit(dir);
+      return;
+    }
+    if (dir) {
+      e.preventDefault(); e.stopPropagation();
+      if (e.shiftKey) swapFocusedWithNeighbor(dir);
+      else focusNeighbor(dir);
+      return;
+    }
+    const digit = digitFromKeyEvent(e);
+    if (digit) {
+      e.preventDefault(); e.stopPropagation();
+      const ws = wsList()[digit - 1];
+      if (!ws) return;
+      if (e.shiftKey) {
+        const f = focusPid();
+        if (f) movePanelToWorkspace(f, ws.id);
+      } else {
+        switchWorkspace(ws.id);
+      }
+      return;
+    }
+    const key = (e.key || '').toLowerCase();
+    if (key === 'f' && !e.ctrlKey) {
+      const cur = focusedGroupInfo();
+      if (cur && cur.gid) {
+        e.preventDefault(); e.stopPropagation();
+        toggleMaximize(cur.gid);
+        if (cur.pid) setFocus(cur.pid);
+      }
+      return;
+    }
+    if (e.code === 'Space' || e.key === ' ') {
+      e.preventDefault(); e.stopPropagation();
+      toggleFocusedFloat();
+      return;
+    }
+    if (key === 'q' && !e.ctrlKey) {
+      const f = focusPid();
+      if (f) { e.preventDefault(); e.stopPropagation(); closePanel(f); }
+      return;
+    }
+    if (key === 'j' && !e.ctrlKey) {
+      e.preventDefault(); e.stopPropagation();
+      flipFocusedParent();
+    }
+  }, true);
+
+  document.addEventListener('keyup', e => {
+    if (e.altKey && e.code === 'Space') e.preventDefault();
+  }, true);
+
   /* ---- 12) PANEL MENÜSÜ (⋯ VE SEKME SAĞ TIK) ---- */
   function openPanelMenu(anchor, gid, pid, posOpt) {
     const mode = curMode();
@@ -2330,6 +3507,11 @@
           return { label: ap ? panelName(ap, mode) : 'Grup', icon: ap ? panelIcon(ap, mode) : 'layout', run: () => dockToTarget(lay, pid, g.id, zone) };
         })
       : [{ label: 'Başka grup yok', disabled: true }];
+
+    const wsTargets = wsList().filter(w => w.id !== mode);
+    const moveWsSub = wsTargets.length
+      ? wsTargets.map(w => ({ label: w.ad, icon: 'layout', run: () => movePanelToWorkspace(pid, w.id) }))
+      : [{ label: 'Başka alan yok', disabled: true }];
 
     const moveSub = [
       { label: 'Sol kenara', icon: 'panelLeft', run: () => dockAtEdge(lay, pid, 'left') },
@@ -2347,6 +3529,7 @@
     const isCol = !!curGrp?.collapsed;
     menu(anchor, [
       { label: 'Taşı', icon: 'move', disabled: pinned, sub: moveSub },
+      { label: 'Başka alana taşı', icon: 'layout', disabled: pinned, sub: () => moveWsSub },
       { label: 'Sağa böl', icon: 'splitRight', disabled: pinned && (curGrp?.tabs.length || 0) > 1, run: () => splitGroupFromTab(gid, pid, 'x') },
       { label: 'Aşağı böl', icon: 'splitDown', disabled: pinned && (curGrp?.tabs.length || 0) > 1, run: () => splitGroupFromTab(gid, pid, 'y') },
       '-',
@@ -2356,7 +3539,7 @@
       { label: isMax ? 'Eski boyuta dön' : 'Büyüt', icon: isMax ? 'restore' : 'maximize', run: () => toggleMaximize(gid) },
       '-',
       { label: pinned ? 'Sabitlemeyi kaldır' : 'Sabitle', icon: 'pin', checked: pinned, run: () => togglePin(pid) },
-      { label: 'Kapat', icon: 'close', danger: true, disabled: pinned || p.closable === false, run: () => closePanel(pid) },
+      { label: 'Kapat', icon: 'close', danger: true, disabled: pinned, run: () => closePanel(pid) },
     ], posOpt || {});
   }
 
@@ -2366,7 +3549,7 @@
     const walk = (n, x, y, w, h) => {
       if (!n) return;
       if (n.type === 'group') {
-        const isMain = n.tabs.includes('ana');
+        const isMain = n.tabs.some(t => MAIN_PANELS.includes(t));
         rects.push(`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(2, w).toFixed(1)}" height="${Math.max(2, h).toFixed(1)}" rx="2" fill="${isMain ? 'var(--acc-soft)' : 'var(--sec)'}" stroke="${isMain ? 'var(--acc)' : 'var(--line)'}" stroke-width="0.9"/>`);
         return;
       }
@@ -2571,13 +3754,45 @@
           <div class="dk-aphead"><span>Kipe göre yerleşim</span>
             <div class="seg"><button class="${!prefs.sameLayout ? 'on' : ''}" data-ap="sameLayout" data-v="0">Otomatik</button><button class="${prefs.sameLayout ? 'on' : ''}" data-ap="sameLayout" data-v="1">Hep aynı</button></div>
           </div>
-          <div class="cap">Otomatik her kipin düzenini ayrı hatırlar; hep aynı tüm kiplerde tek düzen kullanır.</div>
+          <div class="cap">Otomatik her çalışma alanının düzenini ayrı hatırlar; hep aynı tüm alanlarda tek düzen kullanır.</div>
         </div>
         <div class="dk-aprow">
           <div class="dk-aphead"><span>Oyun görünümü</span>
             <div class="seg"><button class="${prefs.playView !== 'panel' ? 'on' : ''}" data-ap="playView" data-v="inline">Tuvalde geçiş</button><button class="${prefs.playView === 'panel' ? 'on' : ''}" data-ap="playView" data-v="panel">Ayrı panel</button></div>
           </div>
           <div class="cap">Tuvalde geçiş Sahne kipinde Düzenle | Oyna ile oynatır; Ayrı panel Önizleme panelini Denetçi'nin altında açar.</div>
+        </div>
+        <div class="dk-aprow">
+          <div class="dk-aphead"><span>Yeni panel</span>
+            <div class="seg"><button class="${prefs.newPanel !== 'sekme' ? 'on' : ''}" data-ap="newPanel" data-v="bol">Odaktakini böl</button><button class="${prefs.newPanel === 'sekme' ? 'on' : ''}" data-ap="newPanel" data-v="sekme">Sekme olarak ekle</button></div>
+          </div>
+          <div class="cap">Böl, yeni paneli odaktaki grubun yanına ya da altına döşer; Sekme, onu odaktaki grubun sekmesi yapar.</div>
+        </div>
+        <div class="dk-aprow">
+          <div class="dk-aphead"><span>Panel aralığı</span>
+            <div class="seg">${[0, 4, 8, 12].map(v => `<button class="${prefs.panelGap === v ? 'on' : ''}" data-ap="panelGap" data-v="${v}">${v} px</button>`).join('')}</div>
+          </div>
+        </div>
+        <div class="dk-aprow">
+          <div class="dk-aphead"><span>Panel köşesi</span>
+            <div class="seg">${[0, 6, 10].map(v => `<button class="${prefs.panelRadius === v ? 'on' : ''}" data-ap="panelRadius" data-v="${v}">${v} px</button>`).join('')}</div>
+          </div>
+        </div>
+        <div class="dk-aprow">
+          <div class="dk-aphead"><span>Döşeme kısayolları</span></div>
+          <div class="cap dk-keys">
+            <div class="dk-keyrow"><span>Alt+1…9</span><span>Çalışma alanına geç</span></div>
+            <div class="dk-keyrow"><span>Alt+Shift+1…9</span><span>Odaktaki paneli alana taşı</span></div>
+            <div class="dk-keyrow"><span>Alt+Ok</span><span>Yöndeki panele odaklan</span></div>
+            <div class="dk-keyrow"><span>Alt+Shift+Ok</span><span>Grubu komşuyla takas et</span></div>
+            <div class="dk-keyrow"><span>Alt+Ctrl+Ok</span><span>Ayırıcıyı 32 px kaydır</span></div>
+            <div class="dk-keyrow"><span>Alt+F</span><span>Tam ekran aç/kapa</span></div>
+            <div class="dk-keyrow"><span>Alt+Boşluk</span><span>Yüzen/döşenmiş geçişi</span></div>
+            <div class="dk-keyrow"><span>Alt+Q</span><span>Odaktaki paneli kapat</span></div>
+            <div class="dk-keyrow"><span>Alt+J</span><span>Bölme yönünü çevir</span></div>
+            <div class="dk-keyrow"><span>Alt+sürükle</span><span>Paneli başlığından sürükle</span></div>
+            <div class="dk-keyrow"><span>Alt+sağ sürükle</span><span>En yakın ayırıcıyı boyutlandır</span></div>
+          </div>
         </div>
         <div style="margin-top:18px;display:flex;justify-content:flex-end">
           <button class="b pri" data-x="0">Tamam</button>
@@ -2605,13 +3820,25 @@
           ensurePreviewBelowInsp(state.modes.sahne);
           if (prefs.sameLayout && state.shared) ensurePreviewBelowInsp(state.shared);
           if (tabletState.modes.sahne) ensurePreviewBelowInsp(tabletState.modes.sahne);
-        } else if (state.modes.sahne.preset === 'varsayilan') {
+        } else if (state.modes.sahne && state.modes.sahne.preset === 'varsayilan') {
           state.modes.sahne = buildPresetLayout('varsayilan', 'sahne');
         }
         savePrefs();
         saveLayouts();
         draw();
         render();
+        return;
+      }
+      if (k === 'newPanel') {
+        prefs.newPanel = b.dataset.v === 'sekme' ? 'sekme' : 'bol';
+        savePrefs();
+        draw();
+        return;
+      }
+      if (k === 'panelGap' || k === 'panelRadius') {
+        prefs[k] = Number(b.dataset.v) || 0;
+        savePrefs();
+        draw();
         return;
       }
       const v = b.dataset.v === '1';
@@ -2636,6 +3863,7 @@
   };
 
   A.winMenu = el => openWinMenu(el);
+  A.panelYardim = (el, e) => { e?.stopPropagation(); try { window.TUR?.yardimAc?.(el.dataset.p, el); } catch (err) { } };
   A.dkPanelMenu = (el, e) => { e.stopPropagation(); openPanelMenu(el, el.dataset.g, el.dataset.p); };
   A.dkAddTab = (el, e) => { e.stopPropagation(); menu(el, closedPanelMenuItems(el.dataset.g, curMode())); };
   A.dkDockBack = el => dockBackFloating(el.dataset.p);
@@ -2645,10 +3873,23 @@
   A.dkEdge = el => toggleEdge(el.dataset.side);
   A.dkMobileTab = el => {
     const mode = curMode(), pid = el.dataset.p;
-    if (pid === 'ana') { mobileSheet[mode] = null; render(); return; }
-    if (mobileSheet[mode] === pid) mobileSheet[mode] = null;
-    else { mobileSheet[mode] = pid; mobileSheetSnap = 'half'; }
+    mobileSheet[mode] = pid;
+    mobileSheetSnap = 'half';
+    odakPid = pid;
+    try { if (typeof U !== 'undefined') U.odak = pid; } catch (e) { }
+    if (MAIN_OR_SAYFA.includes(pid)) lastMainOdak = pid;
+    focusByWs[mode] = pid;
     render();
+  };
+  A.dkNewWorkspace = () => addWorkspace();
+  A.dkEmptyOpen = el => openPanel(el.dataset.p);
+  A.dkKnaveMore = el => {
+    const extra = wsList().filter(w => !isDefaultWorkspace(w.id));
+    menu(el, [
+      ...(extra.length ? extra.map(w => ({ label: w.ad, icon: 'layout', checked: w.id === curMode(), run: () => switchWorkspace(w.id) })) : [{ label: 'Ek alan yok', disabled: true }]),
+      '-',
+      { label: 'Yeni çalışma alanı', icon: 'plus', run: () => addWorkspace() },
+    ]);
   };
   A.dkCloseSheet = () => { mobileSheet[curMode()] = null; render(); };
   A.dkToggleSheetSnap = () => { mobileSheetSnap = mobileSheetSnap === 'full' ? 'half' : 'full'; render(); };
@@ -2658,12 +3899,12 @@
     const mode = curMode();
     if (act === 'play') { A.play(); return; }
     if (act === 'add-line') {
-      if (mode !== 'yaz') go('yaz');
+      if (focusedMainPanel(mode) !== 'yaz') openPanel('yaz');
       if (typeof addBlock === 'function') addBlock('line', '', true);
       return;
     }
     if (act === 'add-choice') {
-      if (mode !== 'yaz') go('yaz');
+      if (focusedMainPanel(mode) !== 'yaz') openPanel('yaz');
       if (typeof addBlock === 'function') addBlock('choice', '', true);
       return;
     }
@@ -2767,12 +4008,13 @@
     e.stopPropagation();
     const mode = curMode();
     const lay = curLayout(mode);
-    const closed = panelsForMode(mode).filter(p => p.id !== 'ana' && !isPanelOpen(lay, p.id));
+    const inStrip = mobilePanelList(lay, mode);
+    const closed = panelsForMode(mode).filter(p => !inStrip.includes(p.id));
     const items = closed.length
       ? closed.map(p => ({
           label: panelName(p, mode),
           icon: panelIcon(p, mode),
-          run: () => openOrFocusPanel(p.id),
+          run: () => openPanel(p.id),
         }))
       : [{ label: 'Tüm paneller açık', disabled: true }];
     menu(el, items);
@@ -2809,7 +4051,7 @@
     const lay = curLayout();
     captureMotion();
     lay.tree = removeGroupFromTree(lay.tree, el.dataset.g);
-    ensureAnaPresent(lay);
+    ensureTreePresent(lay);
     saveLayouts();
     render();
   };
@@ -2849,7 +4091,7 @@
   A.pvReset = () => { U.pvStep = 0; refreshPanels(['onizleme']); };
 
   /* Ekran kırılım geçişlerinde düzeni yenile (masaüstü ağacı korunur) */
-  const onBpChange = () => { hideQuickBar(); if (MODES.includes(U.view)) render(); };
+  const onBpChange = () => { hideQuickBar(); if (isWorkspace(U.view)) render(); };
   mqPhonePortrait.addEventListener?.('change', onBpChange);
   mqPhoneLandscape.addEventListener?.('change', onBpChange);
   mqTablet.addEventListener?.('change', onBpChange);
@@ -2859,6 +4101,7 @@
     panels: PANELS,
     registerPanel,
     panelEmpty,
+    panelYardimBtn,
     prefs,
     ctx: null,
     renderWorkspaceHtml,
@@ -2866,7 +4109,8 @@
     openThumbDial,
     refreshActionBar,
     afterRender() {
-      if (!MODES.includes(U.view)) return;
+      if (!isWorkspace(U.view)) return;
+      enhanceShellNav();
       restoreScroll();
       bindDock();
       if (isMobile()) {
@@ -2878,15 +4122,23 @@
         }
       }
       playEnterMotion();
-      if (U.view !== 'sahne' && $('#otree') && !$('#otree')._dkBound && typeof bindTree === 'function') {
+      if (!panelGorunurSafe('sahne') && $('#otree') && !$('#otree')._dkBound && typeof bindTree === 'function') {
         $('#otree')._dkBound = 1;
         bindTree();
       }
+      callSayfaSonraAll();
       if (window.P2 && typeof P2.afterRender === 'function') P2.afterRender();
       for (const [pid] of [...popouts]) refreshPopoutContent(pid);
     },
     refresh: refreshPanels,
-    openPanel: openOrFocusPanel,
+    openPanel,
+    closePanel,
+    calismaAlaniHtml,
+    odak: () => focusPid(),
+    panelGorunur,
+    switchWorkspace,
+    movePanelToWorkspace,
+    get workspaces() { return wsList().map(w => ({ ...w })); },
     syncPopoutsTheme,
     isEdgeOpen(side) { return isEdgeOpen(curLayout(), side); },
     openAppearanceDlg,
@@ -2894,14 +4146,19 @@
     handleEsc() {
       if (activeDialClose) { activeDialClose(false); return true; }
       if (activeDrag) return cancelActiveDrag();
-      if (U.view === 'onizleme' && window.OY && typeof OY.handleEsc === 'function' && OY.handleEsc()) {
+      if (panelGorunurSafe('oyna') && typeof OY !== 'undefined' && OY && typeof OY.handleEsc === 'function' && OY.handleEsc()) {
         return true;
       }
-      if (MODES.includes(U.view)) {
-        if (isMobile() && mobileSheet[curMode()]) {
-          mobileSheet[curMode()] = null;
-          render();
-          return true;
+      if (isWorkspace(U.view)) {
+        if (isMobile()) {
+          const layM = curLayout();
+          const defSel = mobileSelectedPanel(curMode(), layM);
+          const mainDef = mobilePanelList(layM, curMode()).includes(mainPanelForWorkspace(curMode())) ? mainPanelForWorkspace(curMode()) : defSel;
+          if (mobileSheet[curMode()] && mobileSheet[curMode()] !== mainDef) {
+            mobileSheet[curMode()] = mainDef;
+            render();
+            return true;
+          }
         }
         if (isTablet() && tabletState.drawer[curMode()]) {
           tabletState.drawer[curMode()] = null;

@@ -21,8 +21,88 @@ const OY = {
   phoneFit: true,
   _noAnim: false,
   chg: new Set(), autoT: null,
+  screenStack: [],
+  _typeWaitT: null, _typeState: null, _bekleFxUntil: 0,
+  _hk(ad, ...a) { return window.ROWL ? ROWL.cagir(ad, ...a) : []; },
+  _hkHtml(ad, ...a) { return this._hk(ad, ...a).filter(x => typeof x === 'string' && x).join(''); },
+  tercih: null,
+  _kayitSayfa: 1,
+  debugDuraklat: false,
+  kesmede: null, _kesmeIzin: null, _adimIzin: false,
+  _sure: 0, _sureBasla: 0, _testVars: null, _tusBekle: null, _secimOdakOpt: 0, _sanalPad: false, _padBekle: null,
+  _histPush(s) {
+    this.hist.push(s);
+    const lim = Math.max(1, Math.min(500, Number(S.project?.geriAdim) || 50));
+    if (this.hist.length > lim) this.hist.splice(0, this.hist.length - lim);
+  },
+  _metni(b) {
+    if (!b || typeof b.text !== 'string') return (b && b.text) || '';
+    const dil = this.tercih?.dil;
+    if (dil && dil !== 'tr' && window.ROWL) {
+      const r = this._hk('ceviri', b, dil).find(x => typeof x === 'string' && x);
+      if (r) return r;
+    }
+    return b.text;
+  },
+  _uiMetni(ekran, anahtar, yedek) {
+    try { const t = S.playerUi?.screens?.[ekran]?.texts?.[anahtar]; if (typeof t === 'string' && t.trim()) return t; } catch (e) { }
+    return yedek;
+  },
+  _tusAd(k) {
+    const varsayilan = { ilerle: ' ', geri: 'ArrowLeft', hizliKayit: 'F5', hizliYukle: 'F9', otomatik: 'o', atlaTus: '.', gecmis: 'h', yukari: 'ArrowUp', asagi: 'ArrowDown', sol: 'ArrowLeft', sag: 'ArrowRight', duraklat: 'Escape' };
+    const t = this.tercih?.tuslar?.[k];
+    return t || varsayilan[k] || '';
+  },
+  /* Z2/OY-57: tema yazı tipi zinciri birincil → yedek → sistem */
+  _fontAile(ad) {
+    const a = String(ad || '').trim();
+    if (a === 'Inter') return "'Inter',system-ui,sans-serif";
+    if (a === 'Literata') return "'Literata',Georgia,serif";
+    if (a === 'Serif') return "Georgia,'Times New Roman',serif";
+    if (a === 'Sistem') return "system-ui,-apple-system,'Segoe UI',sans-serif";
+    if (!a) return '';
+    return "'" + a.replace(/'/g, '') + "',Georgia,serif";
+  },
+  _fontZinciri(th) {
+    let tema = th;
+    if (!tema) { try { tema = S.playerUi?.projectTheme; } catch (e) { } }
+    if (!tema || !tema.font) return '';
+    const parcalar = [];
+    const ekle = s => { if (s && !parcalar.includes(s)) parcalar.push(s); };
+    ekle(this._fontAile(tema.font));
+    ekle(this._fontAile(tema.fontYedek));
+    const birincil = this._fontAile(tema.font);
+    ekle(/serif/i.test(birincil) ? 'Georgia,serif' : 'system-ui,sans-serif');
+    return parcalar.join(',');
+  },
+  secenekDurumu(o) {
+    if (!o || !o.when || !o.when.var || !this.st) return 'acik';
+    const ok = window.ROWL ? ROWL.kosul(this.st.vars, o.when) : false;
+    if (ok) return 'acik';
+    return o.ifFalse === 'gizle' ? 'gizli' : 'kilitli';
+  },
+  devam() {
+    if (!this.st) return;
+    this.st.wait = null;
+    this.step();
+  },
+  git(sid) { if (sid && S.scenes[sid]) this.enter(sid); },
+  ekranAc(id) {
+    if (!id || !(window.ROWL && ROWL.ekranlar[id])) return false;
+    this.screenStack = this.screenStack || [];
+    this.screenStack.push(this.screen);
+    this.backScreen = this.screen;
+    this.screen = id;
+    this.draw(false);
+    return true;
+  },
   handleEsc() {
     if (this.inline) return false;
+    if (!['save', 'load', 'settings', 'log', 'gallery', 'pause', 'play', 'title'].includes(this.screen) && window.ROWL && ROWL.ekranlar[this.screen]) {
+      this.screen = (this.screenStack && this.screenStack.pop()) || this.backScreen || 'play';
+      this.draw(false);
+      return true;
+    }
     if (['save', 'load', 'settings', 'log', 'gallery'].includes(this.screen)) {
       this.screen = this.backScreen || 'play';
       this.draw(false);
@@ -59,17 +139,27 @@ const OY = {
     this.screen = 'play';
     this.backScreen = 'play';
     const startSid = sid || S.start;
-    this.st = { sid: startSid, startSid, bi: -1, vars: Object.fromEntries(S.vars.map(v => [v.id, v.v])), path: [startSid], last: null, choice: null, ended: false };
-    this.hist = []; this.chg = new Set(); this._noAnim = false; this.qmenuOpen = false; this.next(true);
+    this.st = { sid: startSid, startSid, bi: -1, vars: Object.fromEntries(S.vars.map(v => [v.id, v.v])), path: [startSid], last: null, choice: null, ended: false, wait: null };
+    if (this._testVars) { for (const [k, v] of Object.entries(this._testVars)) if (k in this.st.vars) this.st.vars[k] = v; this._testVars = null; }
+    this.hist = []; this.chg = new Set(); this._noAnim = false; this.qmenuOpen = false; this.screenStack = []; this._bekleFxUntil = 0;
+    this.debugDuraklat = false; this.kesmede = null; this._kesmeIzin = null; this._adimIzin = false;
+    this._sure = 0; this._sureBasla = Date.now();
+    this._hk('sahneGiris', startSid, this);
+    this.next(true);
   },
-  stop() { clearInterval(this.typing); this.typing = null; clearTimeout(this.autoT); },
+  stop() { clearInterval(this.typing); this.typing = null; clearTimeout(this.autoT); clearTimeout(this._typeWaitT); this._typeWaitT = null; this._typeState = null; },
   blocks() { return S.scenes[this.st.sid]?.blocks || []; },
   cur() { return this.blocks()[this.st.bi]; },
   next(first) {
     if (!this.st || this.st.ended) return;
-    if (this.typing) { this.finishType(); return; }
+    if (this.typing || this._typeWaitT) { this.finishType(); return; }
+    const kesmeAdimi = !!this.kesmede;
+    if (this.kesmede) { this._kesmeIzin = this.kesmede; this.kesmede = null; }
+    if (this.debugDuraklat && !this._adimIzin && !kesmeAdimi && !first) return;
+    if (this.st.wait) return;
+    if (this._bekleFxUntil && Date.now() < this._bekleFxUntil) return;
     if (this.st.choice) return;
-    if (!first) this.hist.push(JSON.stringify(this.st));
+    if (!first) this._histPush(JSON.stringify(this.st));
     this.chg = first ? this.chg : new Set();
     this.step();
   },
@@ -77,43 +167,156 @@ const OY = {
     const st = this.st; st.bi++;
     const b = this.cur();
     if (!b) { st.ended = true; this.draw(); return; }
-    if (b.t === 'narr' || b.t === 'line') { st.last = b.id; st.choice = null; this.draw(true); return; }
-    if (b.t === 'choice') { st.choice = b.id; this.draw(); return; }
+    if (b.t === 'narr' || b.t === 'line') {
+      st.last = b.id; st.choice = null;
+      this._bekleFxUntil = 0;
+      if (Array.isArray(b.effects)) for (const fx of b.effects) {
+        const reg = window.ROWL && ROWL.efektler && ROWL.efektler[fx.t];
+        if (reg && typeof reg.uygula === 'function') { try { reg.uygula(fx, b, this); } catch (e) { console.warn('Efekt hatası (' + fx.t + '): ' + (e && e.message ? e.message : e), e); if (typeof log === 'function') log('Efekt hatası (' + fx.t + ')', 'warn'); } }
+        if (fx.t === 'bekle') {
+          const ms = Math.max(0, (Number(fx.dur) || 0) * 1000);
+          if (ms > 0) this._bekleFxUntil = Math.max(this._bekleFxUntil || 0, Date.now() + ms);
+        }
+      }
+      this._hk('satir', b, this);
+      if (b.kesme && this._kesmeIzin !== b.id) { this.kesmede = b.id; this.debugDuraklat = true; }
+      this.draw(true); return;
+    }
+    if (b.t === 'choice') { st.choice = b.id; this._secimOdakOpt = 0; this.draw(); return; }
     if (b.t === 'jump') { if (b.to && S.scenes[b.to]) { this.enter(b.to); } else { log('Hedefi olmayan sahne geçişi: ' + (S.scenes[st.sid]?.title || st.sid), 'warn'); st.ended = true; this.draw(); } return; }
+    if (b.t === 'cond') {
+      if (b.op && b.var && window.ROWL) {
+        const ok = ROWL.kosul(st.vars, { var: b.var, op: b.op, value: b.value });
+        const hedef = ok ? b.to : b.elseTo;
+        if (hedef && S.scenes[hedef]) { this.enter(hedef); return; }
+      }
+      this.step(); return;
+    }
+    const kayitli = window.ROWL && ROWL.bloklar && ROWL.bloklar[b.t];
+    if (kayitli && typeof kayitli.calis === 'function') {
+      let sonuc;
+      try { sonuc = kayitli.calis(b, this); } catch (e) { console.warn('Blok çalışma hatası (' + b.t + '): ' + (e && e.message ? e.message : e), e); if (typeof log === 'function') log('Blok çalışma hatası (' + b.t + ')', 'warn'); sonuc = 'devam'; }
+      if (sonuc === 'bekle') { st.wait = b.id; this.draw(); return; }
+      this.step(); return;
+    }
     this.step();
   },
-  enter(sid) { const st = this.st; st.sid = sid; st.bi = -1; st.choice = null; st.path.push(sid); this.step(); },
+  enter(sid) { const st = this.st; st.sid = sid; st.bi = -1; st.choice = null; st.wait = null; st.path.push(sid); this.kesmede = null; this._kesmeIzin = null; this._hk('sahneGiris', sid, this); this.step(); },
   pick(i) {
     const st = this.st; const [b] = blockById(st.choice); const o = b?.options[i]; if (!o) return;
-    this.hist.push(JSON.stringify(st)); this.chg = new Set();
+    if (this.st.wait) return;
+    if (this.secenekDurumu(o) !== 'acik') return;
+    this._histPush(JSON.stringify(st)); this.chg = new Set();
     if (o.set) for (const [k, v] of Object.entries(o.set)) { st.vars[k] = typeof v === 'boolean' ? v : (st.vars[k] || 0) + v; this.chg.add(k); }
+    if (Array.isArray(o.ops)) for (const op of o.ops) {
+      if (!op || !op.var) continue;
+      st.vars[op.var] = window.ROWL ? ROWL.islem(st.vars, op) : st.vars[op.var];
+      this.chg.add(op.var);
+    }
+    this._hk('secim', b, o, this);
     st.choice = null;
     if (o.to && S.scenes[o.to]) this.enter(o.to); else { log('Hedefi olmayan seçenek: ' + (o.text || 'Seçenek'), 'warn'); st.ended = true; st.unlinked = o.text; this.draw(); }
   },
-  back() { if (!this.hist.length) return; this.stop(); this.st = JSON.parse(this.hist.pop()); this.chg = new Set(); this.draw(); },
-  skip() { this.stop(); let n = 0; while (!this.st.choice && !this.st.ended && n++ < 200) { this.hist.push(JSON.stringify(this.st)); this.step(); } this.finishType(); },
+  back() { if (!this.hist.length) return; this.stop(); this.st = JSON.parse(this.hist.pop()); this.kesmede = null; this._kesmeIzin = null; this.chg = new Set(); this.draw(); },
+  skip() {
+    this.stop(); this._bekleFxUntil = 0; this._atlama = true;
+    const sadeceOkunan = this.tercih?.atla !== 'hepsi';
+    let n = 0;
+    while (this.st && !this.st.choice && !this.st.wait && !this.st.ended && !this.kesmede && n++ < 200) {
+      let okunmamisSatir = false;
+      if (sadeceOkunan) {
+        const nb = this.blocks()[this.st.bi + 1];
+        if (nb && (nb.t === 'line' || nb.t === 'narr')) {
+          const ok = typeof this._okunduMu === 'function' ? this._okunduMu(nb.id) : true;
+          okunmamisSatir = !ok;
+        }
+      }
+      this._histPush(JSON.stringify(this.st));
+      this.step();
+      if (okunmamisSatir) break;
+    }
+    this._atlama = false;
+    this.finishType();
+  },
   finishType() {
-    clearInterval(this.typing); this.typing = null;
+    clearInterval(this.typing); this.typing = null; clearTimeout(this._typeWaitT); this._typeWaitT = null; this._typeState = null;
     const g = this.gameEl();
     g?.querySelector('.anim')?.removeAttribute('data-talk');
     const p = g?.querySelector('#say p');
     const b = this.st.last && blockById(this.st.last)[0];
-    if (p && b) p.textContent = b.text;
+    if (p && b) p.innerHTML = window.ROWL ? ROWL.metin(this._metni(b), { b, OY: this, yer: 'oyun' }) : esc(this._metni(b));
     const h = g?.querySelector('#hint');
     if (h) h.style.visibility = '';
     this.queueAuto();
   },
-  queueAuto() { clearTimeout(this.autoT); if (this.auto && (this.inline || this.screen === 'play') && !this.st.choice && !this.st.ended && (U.view === 'onizleme' || (U.view === 'sahne' && U.stagePlay))) this.autoT = setTimeout(() => this.next(), 1800 / this.speed); },
+  queueAuto() {
+    clearTimeout(this.autoT);
+    if (!this.st || this.debugDuraklat || this.kesmede) return;
+    const bekleKalan = this._bekleFxUntil && Date.now() < this._bekleFxUntil ? this._bekleFxUntil - Date.now() : 0;
+    const gorunur = this.inline || this.screen === 'play';
+    const panelde = panelGorunur('oyna') || (panelGorunur('sahne') && U.stagePlay);
+    if (!gorunur || !panelde || this.st.choice || this.st.wait || this.st.ended) return;
+    const lb = this.st.last && blockById(this.st.last)[0];
+    const satirAuto = lb && Number(lb.auto) > 0 ? Number(lb.auto) : 0;
+    if (satirAuto > 0) { this.autoT = setTimeout(() => this.next(), satirAuto * 1000 + bekleKalan); return; }
+    if (this.auto) this.autoT = setTimeout(() => this.next(), 1800 / this.speed + bekleKalan);
+  },
   type(text) {
     const g = this.gameEl();
     const p = g?.querySelector('#say p'); if (!p) return;
-    if (RM.matches || this.speed >= 4) { p.textContent = text; g?.querySelector('.anim')?.removeAttribute('data-talk'); this.queueAuto(); return; }
-    let i = 0; p.textContent = ''; const h = g?.querySelector('#hint'); if (h) h.style.visibility = 'hidden';
-    this.typing = setInterval(() => { i += 2; p.textContent = text.slice(0, i); if (i >= text.length) this.finishType(); }, 30 / this.speed);
+    const b = this.st.last && blockById(this.st.last)[0];
+    const html = window.ROWL ? ROWL.metin(text, { b, OY: this, yer: 'oyun' }) : esc(text);
+    if (RM.matches || this.tercih?.hareket || this.speed >= 4) { p.innerHTML = html; g?.querySelector('.anim')?.removeAttribute('data-talk'); this.queueAuto(); return; }
+    p.innerHTML = html;
+    /* metin düğümlerini sırayla aç; data-bekle durur, data-hiz çarpanı uygulanır */
+    const nodes = [], markers = [];
+    let total = 0;
+    const walk = (node, mul) => {
+      let m = mul;
+      if (node.nodeType === 1) {
+        const bek = node.getAttribute && node.getAttribute('data-bekle');
+        if (bek !== null && bek !== undefined && bek !== '') markers.push({ at: total, ms: Math.max(0, Number(bek) || 0), done: false });
+        const hz = node.getAttribute && node.getAttribute('data-hiz');
+        if (hz !== null && hz !== undefined && hz !== '') { const f = Number(hz); if (!isNaN(f) && f > 0) m = mul * f; }
+      }
+      if (node.nodeType === 3) {
+        if (node.nodeValue.length) { nodes.push({ node, full: node.nodeValue, mul: m, start: total }); total += node.nodeValue.length; node.nodeValue = ''; }
+        return;
+      }
+      [...node.childNodes].forEach(c => walk(c, m));
+    };
+    walk(p, 1);
+    if (!total) { this.finishType(); return; }
+    const h = g?.querySelector('#hint'); if (h) h.style.visibility = 'hidden';
+    const durum = { nodes, markers, total, pos: 0, b };
+    this._typeState = durum;
+    const render = () => {
+      for (const n of nodes) {
+        const vis = Math.max(0, Math.min(n.full.length, durum.pos - n.start));
+        n.node.nodeValue = n.full.slice(0, vis);
+      }
+    };
+    const mulAt = pos => { const n = nodes.find(x => pos >= x.start && pos < x.start + x.full.length); return n ? n.mul : 1; };
+    const adim = () => {
+      const mk = markers.find(x => !x.done && x.at <= durum.pos);
+      if (mk) {
+        mk.done = true;
+        clearInterval(this.typing); this.typing = null;
+        this._typeWaitT = setTimeout(() => { this._typeWaitT = null; if (this._typeState !== durum) return; this.typing = setInterval(adim, 30 / this.speed); }, mk.ms);
+        return;
+      }
+      durum.pos = Math.min(durum.total, durum.pos + Math.max(1, Math.round(2 * mulAt(durum.pos))));
+      render();
+      this._hk('harf', durum.pos, durum.b, this);
+      if (durum.pos >= durum.total) this.finishType();
+    };
+    this.typing = setInterval(adim, 30 / this.speed);
   },
   draw(animate) {
     this.stop();
     const g = this.gameEl(); if (!g) return;
+    if (typeof this._tercihUygula === 'function') { try { this._tercihUygula(g); } catch (e) { } }
+    try { const fz = this._fontZinciri(); if (fz) g.style.fontFamily = fz; } catch (e) { }
     const st = this.st; const s = S.scenes[st.sid]; const lb = st.last && blockById(st.last)[0];
     const lines = sceneLines(st.sid);
     const speaking = lb && blockById(lb.id)[1] === st.sid ? lb : null;
@@ -151,27 +354,35 @@ const OY = {
     if (!this.inline && this.screen === 'title') {
       const startScene = S.scenes[S.start] || s;
       const chName = S.chapters[0]?.name || '';
+      const baslikBtns = window.ROWL ? Object.entries(ROWL.ekranlar).filter(([, d]) => d && d.baslikta).map(([id, d]) => `<button class="oy-mbtn" data-a="oyEkranAc" data-ekran="${esc(id)}">${d.ikon ? ic(d.ikon, 13) : ''}${esc(d.ad || id)}</button>`).join('') : '';
       g.innerHTML = `${sceneArt(startScene)}
         <div class="game-in oy-title">
           <div class="oy-title-scrim"></div>
           <div class="oy-title-box">
             <div class="oy-title-kicker">${esc(chName ? `Bölüm I · ${chName}` : 'Görsel Roman')}</div>
-            <h2 class="oy-title-name">${esc(S.project.name)}</h2>
+            <h2 class="oy-title-name">${esc(this._uiMetni('baslik', 'title', S.project.name))}</h2>
+            <div class="cap" style="margin:-4px 0 2px">${esc(this._uiMetni('baslik', 'sub', ''))}</div>
             <nav class="oy-menu-list" aria-label="Başlık menüsü">
-              <button class="oy-mbtn pri" data-a="oyNewGame">Yeni oyun</button>
-              <button class="oy-mbtn" data-a="oyContinue">Devam et</button>
-              <button class="oy-mbtn" data-a="oyOpenSub" data-sub="load">Yükle</button>
-              <button class="oy-mbtn" data-a="oyOpenSub" data-sub="gallery">Galeri</button>
-              <button class="oy-mbtn" data-a="oyOpenSub" data-sub="settings">Ayarlar</button>
-              <button class="oy-mbtn" data-a="oyTitleQuit">Çıkış</button>
+              <button class="oy-mbtn pri" data-a="oyNewGame">${esc(this._uiMetni('baslik', 'btnNew', 'Yeni oyun'))}</button>
+              <button class="oy-mbtn" data-a="oyContinue">${esc(this._uiMetni('baslik', 'btnCont', 'Devam et'))}</button>
+              <button class="oy-mbtn" data-a="oyOpenSub" data-sub="load">${esc(this._uiMetni('baslik', 'btnLoad', 'Yükle'))}</button>
+              <button class="oy-mbtn" data-a="oyOpenSub" data-sub="gallery">${esc(this._uiMetni('baslik', 'btnGal', 'Galeri'))}</button>
+              <button class="oy-mbtn" data-a="oyOpenSub" data-sub="settings">${esc(this._uiMetni('baslik', 'btnOpt', 'Ayarlar'))}</button>
+              ${baslikBtns}
+              <button class="oy-mbtn" data-a="oyTitleQuit">${esc(this._uiMetni('baslik', 'btnQuit', 'Çıkış'))}</button>
             </nav>
             <div class="oy-theme-foot">Başlık ekranı · yazar teması varsayılanı</div>
           </div>
         </div>`;
       this.side();
+      this._hk('cizim', g, this);
       return;
     }
 
+    const hizliOgeler = this._hk('hizliMenu', this).reduce((acc, x) => { if (Array.isArray(x)) acc.push(...x); else if (x && typeof x === 'object') acc.push(x); return acc; }, []);
+    const hizliHtml = hizliOgeler.map(it => it.a
+      ? `<button class="oy-qbtn" data-a="${esc(it.a)}" data-tip="${esc(it.ad || '')}">${it.ikon ? ic(it.ikon, 12) : ''}<span>${esc(it.ad || '')}</span></button>`
+      : it.sub ? `<button class="oy-qbtn" data-a="oyOpenSub" data-sub="${esc(it.sub)}" data-tip="${esc(it.ad || '')}">${it.ikon ? ic(it.ikon, 12) : ''}<span>${esc(it.ad || '')}</span></button>` : '').join('');
     const qmenuHtml = `<div class="oy-qmenu ${this.qmenuOpen ? 'open' : ''}" role="toolbar" aria-label="Hızlı oyun menüsü">
       <button class="oy-qbtn oy-qmore" data-a="oyQmenu" aria-label="Hızlı menü" aria-expanded="${!!this.qmenuOpen}">${ic('more', 13)}<span>…</span></button>
       <button class="oy-qbtn" data-a="oyBack" data-tip="Bir adım geri|←" aria-label="Geri" ${this.hist.length ? '' : 'disabled style="opacity:.35"'}>${ic('rewind', 12)}</button>
@@ -181,39 +392,62 @@ const OY = {
       <button class="oy-qbtn ${this.auto ? 'on' : ''}" data-a="oyAuto" data-tip="Otomatik ilerle">${ic(this.auto ? 'pause' : 'play', 11)}<span>Otomatik</span></button>
       <button class="oy-qbtn" data-a="oySkip" data-tip="Sonraki seçime atla">${ic('speed', 12)}<span>Atla</span></button>
       <button class="oy-qbtn" data-a="oyOpenSub" data-sub="settings" data-tip="Oyun ayarları">${ic('settings', 12)}<span>Ayarlar</span></button>
+      ${hizliHtml}
       ${this.inline ? '' : `<button class="oy-qbtn" data-a="oyPause" data-tip="Duraklatma menüsü|Esc" aria-label="Menü">${ic('more', 13)}</button>`}
     </div>`;
+
+    const katmanlar = this._hk('katman', this);
+    let altHtml = '', ustHtml = '';
+    for (const k of katmanlar) { if (k && typeof k === 'object') { if (typeof k.alt === 'string') altHtml += k.alt; if (typeof k.ust === 'string') ustHtml += k.ust; } }
+    const waitBlk = st.wait ? blockById(st.wait)[0] : null;
+    let waitHtml = '';
+    const waitDef = waitBlk && window.ROWL && ROWL.bloklar ? ROWL.bloklar[waitBlk.t] : null;
+    if (waitDef && typeof waitDef.oyunHtml === 'function') { try { waitHtml = waitDef.oyunHtml(waitBlk, this) || ''; } catch (e) { console.warn('Blok oyun katmanı hatası (' + waitBlk.t + '): ' + (e && e.message ? e.message : e), e); if (typeof log === 'function') log('Blok oyun katmanı hatası (' + waitBlk.t + ')', 'warn'); } }
 
     const overlayHtml = !this.inline && this.screen !== 'play' ? this.overlayHtml() : '';
 
     g.innerHTML = `${sceneArt(s)}
       <div class="game-in">
-        ${extraObjsHtml}
+        ${extraObjsHtml}${altHtml}
         ${chrVisible ? `<div class="oy-chr" style="left:${chrLeft}%;width:calc(var(--uw) * ${chrFrac});${showChr !== speaking ? 'filter:brightness(.5)' : showChr.dim ? 'filter:brightness(.45) saturate(.6)' : ''}">${animHtml(showChr.who, showChr.face, { talk: showChr === speaking && animate && this.screen === 'play', elle: showChr === speaking ? showChr.anim : '' })}</div>` : ''}
         <div class="gscrim"></div>
-        ${speaking && !chb ? `<div class="say ${speaking.t === 'narr' ? 'narr' : ''}" id="say">${speaking.t === 'line' ? `<b>${esc(ch?.name || '')}</b>` : ''}<p>${esc(speaking.text)}</p></div>${isPhoneDev && this.devRot === 'dikey' && !matchMedia('(max-width:760px)').matches ? '' : `<div class="hint" id="hint">${matchMedia('(max-width:760px)').matches ? 'Dokun: ilerle' : 'Tıkla ya da boşluk · Esc: menü'}</div>`}` : ''}
-        ${chb ? `<div class="opts" role="group" aria-label="Seçimler">${chb.options.map((o, i) => `<button class="opt" data-a="oyPick" data-i="${i}"><span class="hide-sm" style="opacity:.5;margin-right:12px;font-family:Inter;font-size:12px">${i + 1}</span>${esc(o.text || 'Seçenek')}</button>`).join('')}</div>` : ''}
+        ${speaking && !chb ? `<div class="say ${speaking.t === 'narr' ? 'narr' : ''}" id="say">${speaking.t === 'line' ? `<b${typeof charNameColorStyle === 'function' ? charNameColorStyle(ch?.color) : ''}>${esc(ch?.name || '')}</b>` : ''}<p>${window.ROWL ? ROWL.metin(this._metni(speaking), { b: speaking, OY: this, yer: 'oyun' }) : esc(this._metni(speaking))}</p></div>${isPhoneDev && this.devRot === 'dikey' && !matchMedia('(max-width:760px)').matches ? '' : `<div class="hint" id="hint">${matchMedia('(max-width:760px)').matches ? 'Dokun: ilerle' : 'Tıkla ya da boşluk · Esc: menü'}</div>`}` : ''}
+        ${chb ? `<div class="opts" role="group" aria-label="Seçimler">${chb.options.map((o, i) => {
+          const durum = this.secenekDurumu(o);
+          if (durum === 'gizli') return '';
+          if (durum === 'kilitli') return `<button class="opt locked${this._secimOdakOpt === i ? ' odak' : ''}" data-a="oyPick" data-i="${i}" disabled aria-disabled="true" style="opacity:.5;cursor:not-allowed"><span class="hide-sm" style="opacity:.5;margin-right:12px;font-family:Inter;font-size:12px">${i + 1}</span>${ic('lock', 12)}${window.ROWL ? ROWL.metin(o.text || 'Seçenek', { b: chb, OY: this, yer: 'secim', baglantiSpan: true }) : esc(o.text || 'Seçenek')}</button>${o.ipucu ? `<div class="opt-ipucu" style="font-size:12px;color:var(--t2);padding:2px 10px 6px">${esc(o.ipucu)}</div>` : ''}`;
+          return `<button class="opt${this._secimOdakOpt === i ? ' odak' : ''}" data-a="oyPick" data-i="${i}"><span class="hide-sm" style="opacity:.5;margin-right:12px;font-family:Inter;font-size:12px">${i + 1}</span>${window.ROWL ? ROWL.metin(o.text || 'Seçenek', { b: chb, OY: this, yer: 'secim', baglantiSpan: true }) : esc(o.text || 'Seçenek')}</button>`;
+        }).join('')}</div>` : ''}
+        ${waitHtml}${ustHtml}
         ${qmenuHtml}
         ${st.ended && this.screen === 'play' ? `<div class="end"><div>${!(S.scenes[st.sid]?.blocks?.length) ? 'Bu sahnede henüz satır yok. Yaz kipinde ilk satırını ekle.' : st.unlinked ? 'Bu seçim bir yere bağlanmamış' : 'Hikâye burada bitiyor'}</div>${!(S.scenes[st.sid]?.blocks?.length) ? '' : `<div style="font-family:Inter;font-size:13px;color:#A8A290;max-width:420px;text-align:center;line-height:19px">${st.unlinked ? `“${esc(st.unlinked)}” seçeneğinin hedefi yok. Yaz kipinde seçeneğin yanındaki düğmeden bir sahne seç.` : 'Bu sahneden giden yol yok. Oyuncu burada son ekranı görür.'}</div>`}<div style="display:flex;gap:8px;margin-top:6px"><button class="b sec" data-a="oyRestart">${ic('rewind', 13)}Baştan oyna</button>${this.inline ? `<button class="b pri" data-a="stageEdit">${ic('edit', 13)}Düzenlemeye dön</button>` : `<button class="b pri" data-a="oyEdit">${ic('edit', 13)}Burayı düzenle</button>`}</div></div>` : ''}
         ${overlayHtml}
       </div>`;
-    if (animate && speaking && (this.inline || this.screen === 'play')) this.type(speaking.text);
+    if (animate && speaking && (this.inline || this.screen === 'play')) this.type(this._metni(speaking));
     else if (this.inline || this.screen === 'play') this.queueAuto();
     this.side();
     const pb = $('#oyAuto'); if (pb) pb.innerHTML = ic(this.auto ? 'pause' : 'play', 14);
+    this._hk('cizim', g, this);
   },
   overlayHtml() {
     const s = S.scenes[this.st?.sid];
+    if (!['pause', 'save', 'load', 'settings', 'log', 'gallery'].includes(this.screen) && window.ROWL && ROWL.ekranlar[this.screen] && typeof ROWL.ekranlar[this.screen].html === 'function') {
+      try { return ROWL.ekranlar[this.screen].html(this) || ''; }
+      catch (e) { console.warn('Ekran çizim hatası (' + this.screen + '): ' + (e && e.message ? e.message : e), e); if (typeof log === 'function') log('Ekran çizim hatası (' + this.screen + ')', 'warn'); return ''; }
+    }
     if (this.screen === 'pause') {
+      const durakBtns = window.ROWL ? Object.entries(ROWL.ekranlar).filter(([, d]) => d && d.duraklatta).map(([id, d]) => `<button class="oy-mbtn" data-a="oyEkranAc" data-ekran="${esc(id)}">${d.ikon ? ic(d.ikon, 13) : ''}${esc(d.ad || id)}</button>`).join('') : '';
       return `<div class="oy-ovl" role="dialog" aria-label="Duraklatma menüsü">
         <div class="oy-ovl-card oy-pause-card">
-          <div class="oy-ovl-hd"><div><div class="oy-ovl-t">Duraklatıldı</div><div class="oy-ovl-sub">${esc(s?.title || S.project.name)}</div></div></div>
+          <div class="oy-ovl-hd"><div><div class="oy-ovl-t">${esc(this._uiMetni('duraklat', 'title', 'Duraklatıldı'))}</div><div class="oy-ovl-sub">${esc(s?.title || S.project.name)}</div></div></div>
           <div class="oy-menu-list">
-            <button class="oy-mbtn pri" data-a="oyResume">Devam</button>
-            <button class="oy-mbtn" data-a="oyOpenSub" data-sub="save">Kaydet</button>
-            <button class="oy-mbtn" data-a="oyOpenSub" data-sub="load">Yükle</button>
-            <button class="oy-mbtn" data-a="oyOpenSub" data-sub="settings">Ayarlar</button>
-            <button class="oy-mbtn" data-a="oyTitle">Başlık ekranı</button>
+            <button class="oy-mbtn pri" data-a="oyResume">${esc(this._uiMetni('duraklat', 'btnResume', 'Devam et'))}</button>
+            <button class="oy-mbtn" data-a="oyOpenSub" data-sub="save">${esc(this._uiMetni('duraklat', 'btnSave', 'Kaydet'))}</button>
+            <button class="oy-mbtn" data-a="oyOpenSub" data-sub="load">${esc(this._uiMetni('duraklat', 'btnLoad', 'Yükle'))}</button>
+            <button class="oy-mbtn" data-a="oyOpenSub" data-sub="settings">${esc(this._uiMetni('duraklat', 'btnOpt', 'Ayarlar'))}</button>
+            ${durakBtns}
+            <button class="oy-mbtn" data-a="oyTitle">${esc(this._uiMetni('duraklat', 'btnMenu', 'Ana menü'))}</button>
+            <button class="oy-mbtn" data-a="oyPanelKapat">Düzenleyiciye dön</button>
           </div>
           <div class="oy-theme-foot">Esc: devam et · Yazar teması varsayılanı</div>
         </div>
@@ -221,18 +455,34 @@ const OY = {
     }
     if (this.screen === 'save' || this.screen === 'load') {
       const isSave = this.screen === 'save';
-      const slots = (S.saves || []).map(sl => {
-        const sc = sl.sceneId && S.scenes[sl.sceneId];
-        return `<button class="oy-slot ${sc ? '' : 'empty'}" data-a="oySlotAct" data-mode="${this.screen}" data-slot="${sl.slot}" data-sid="${sc ? sl.sceneId : ''}">
-          <div class="oy-slot-th">${sc ? sceneArt(sc) : '<span>Boş yuva</span>'}</div>
-          <div class="oy-slot-meta"><b>Yuva ${sl.slot}${sc ? ` · ${esc(sc.title)}` : ''}</b><span>${sc ? esc(sl.date) : 'Kayıt yok'}</span></div>
-        </button>`;
-      }).join('');
+      const yuvaSayi = Math.max(1, Math.min(100, Math.round(Number(S.project?.kayitYuvaSayisi) || 6)));
+      const sayfaSayisi = Math.max(1, Math.ceil(yuvaSayi / 6));
+      this._kayitSayfa = Math.max(1, Math.min(sayfaSayisi, this._kayitSayfa || 1));
+      const sayfa = this._kayitSayfa;
+      const baslangic = (sayfa - 1) * 6 + 1;
+      const bitis = Math.min(yuvaSayi, baslangic + 5);
+      const kayitlar = typeof this._kayitlar === 'function' ? this._kayitlar() : {};
+      const bosMetni = this._uiMetni('kaydet', 'emptySlot', 'Boş yuva');
+      const slots = [];
+      for (let no = baslangic; no <= bitis; no++) {
+        const sl = kayitlar[String(no)];
+        const sc = sl?.sceneId && S.scenes[sl.sceneId];
+        const kapak = sl?.kapak || {};
+        const thumb = sc ? sceneArt(sc) : (kapak.bg ? (typeof ART !== 'undefined' && ART.scene ? ART.scene(kapak.bg) : '') : (sl ? `<span>${esc(kapak.title || sl.sceneName || 'Kayıt')}</span>` : `<span>${esc(bosMetni)}</span>`));
+        const sureMetni = sl && typeof this._sureMetni === 'function' ? this._sureMetni(sl.sure != null ? sl.sure : sl.playtime_s) : '';
+        const ozet = sl?.ozet || sl?.label?.line || '';
+        slots.push(`<button class="oy-slot ${sl ? '' : 'empty'}" data-a="oySlotAct" data-mode="${this.screen}" data-slot="${no}" data-sid="${sc ? sl.sceneId : ''}" data-tur="kayit-yuvasi">
+          <div class="oy-slot-th">${thumb}</div>
+          <div class="oy-slot-meta"><b>Yuva ${no}${sl ? ` · ${esc(sl.sceneName || sc?.title || '')}` : ''}</b><span>${sl ? esc(sl.tarih || sl.date || '') : 'Kayıt yok'}</span>${sureMetni ? `<span class="oy-slot-sure">${esc(sureMetni)} oynandı</span>` : ''}${ozet ? `<span class="oy-slot-ozet" title="${esc(ozet)}">${esc(ozet)}</span>` : ''}</div>
+        </button>`);
+      }
+      const nav = sayfaSayisi > 1 ? `<div class="oy-kayit-nav"><button class="b sec" data-a="oyKayitSayfa" data-yon="-1" data-tur="kayit-sayfa-onceki" ${sayfa <= 1 ? 'disabled' : ''}>Önceki</button><span class="cap num">Sayfa ${sayfa} / ${sayfaSayisi}</span><button class="b sec" data-a="oyKayitSayfa" data-yon="1" data-tur="kayit-sayfa-sonraki" ${sayfa >= sayfaSayisi ? 'disabled' : ''}>Sonraki</button></div>` : '';
       return `<div class="oy-ovl" role="dialog" aria-label="${isSave ? 'Kaydet' : 'Yükle'}">
         <div class="oy-ovl-card oy-wide-card">
-          <div class="oy-ovl-hd"><div class="oy-ovl-t">${isSave ? 'Kaydet' : 'Yükle'}</div><button class="oy-back-btn" data-a="oyCloseSub">${ic('back', 12)}Geri</button></div>
-          <div class="oy-slots">${slots}</div>
-          <div class="oy-theme-foot">Prototipte kayıt gerçek değil; diske yazılmaz, yalnızca görünüm.</div>
+          <div class="oy-ovl-hd"><div class="oy-ovl-t">${esc(isSave ? this._uiMetni('kaydet', 'tabSave', 'Kaydet') : this._uiMetni('kaydet', 'tabLoad', 'Yükle'))}</div><button class="oy-back-btn" data-a="oyCloseSub">${ic('back', 12)}${esc(this._uiMetni('kaydet', 'btnBack', 'Geri'))}</button></div>
+          <div class="oy-slots">${slots.join('')}</div>
+          ${nav}
+          <div class="oy-theme-foot">${isSave ? 'Yuva seç; oyun o noktada bu tarayıcıda saklanır.' : 'Yuva seç; oyun kaldığı yerden sürer. Geri sarma geçmişi de kayıtla gelir.'} Sayfa başına 6 yuva.</div>
         </div>
       </div>`;
     }
@@ -240,17 +490,18 @@ const OY = {
       const slRow = (k, lab) => `<label class="oy-set-row"><span>${esc(lab)}</span><input type="range" min="0" max="100" value="${this.audio[k]}" oninput="OY.audio['${k}']=+this.value;this.nextElementSibling.textContent=this.value+'%'"><span class="num">${this.audio[k]}%</span></label>`;
       return `<div class="oy-ovl" role="dialog" aria-label="Oyun ayarları">
         <div class="oy-ovl-card oy-wide-card">
-          <div class="oy-ovl-hd"><div class="oy-ovl-t">Ayarlar</div><button class="oy-back-btn" data-a="oyCloseSub">${ic('back', 12)}Geri</button></div>
+          <div class="oy-ovl-hd"><div class="oy-ovl-t">${esc(this._uiMetni('ayarlar', 'title', 'Ayarlar'))}</div><button class="oy-back-btn" data-a="oyCloseSub">${ic('back', 12)}${esc(this._uiMetni('ayarlar', 'btnBack', 'Geri'))}</button></div>
           <div class="oy-set-body">
-            <div class="oy-set-row"><span>Metin hızı</span><div class="oy-seg">${[[1, '1×'], [2, '2×'], [4, 'Anında']].map(([v, n]) => `<button class="${this.speed === v ? 'on' : ''}" data-a="oySpeed" data-v="${v}">${n}</button>`).join('')}</div></div>
-            <div class="oy-set-row"><span>Otomatik ilerleme</span><button class="oy-back-btn ${this.auto ? 'on' : ''}" data-a="oyAuto">${this.auto ? 'Açık' : 'Kapalı'}</button></div>
+            <div class="oy-set-row"><span>${esc(this._uiMetni('ayarlar', 'lblSpeed', 'Metin hızı'))}</span><div class="oy-seg">${[[1, '1×'], [2, '2×'], [4, 'Anında']].map(([v, n]) => `<button class="${this.speed === v ? 'on' : ''}" data-a="oySpeed" data-v="${v}">${n}</button>`).join('')}</div></div>
+            <div class="oy-set-row"><span>${esc(this._uiMetni('ayarlar', 'lblAuto', 'Otomatik ilerleme'))}</span><button class="oy-back-btn ${this.auto ? 'on' : ''}" data-a="oyAuto">${this.auto ? 'Açık' : 'Kapalı'}</button></div>
             ${slRow('master', 'Genel ses')}
             ${slRow('music', 'Müzik')}
             ${slRow('ambient', 'Ortam sesi')}
             ${slRow('sfx', 'Ses efektleri')}
             ${slRow('voice', 'Seslendirme')}
+            ${this._hkHtml('oyunAyar', this)}
           </div>
-          <div class="oy-theme-foot">Ses düzeyleri prototipte çalınmaz; metin hızı ve otomatik ilerleme etkindir.</div>
+          <div class="oy-theme-foot">Tercihler ve ses düzeyleri bu tarayıcıda uygulanır.</div>
         </div>
       </div>`;
     }
@@ -260,12 +511,12 @@ const OY = {
       const rows = seen.slice(-14).map(id => {
         const [b] = blockById(id);
         if (!b) return '';
-        return `<div class="oy-log-row">${b.t === 'line' ? `<b>${esc(S.characters[b.who]?.name || '')}</b>` : '<i>Anlatım</i>'}<p>${esc(b.text)}</p></div>`;
+        return `<div class="oy-log-row">${b.t === 'line' ? `<b>${esc(S.characters[b.who]?.name || '')}</b>` : '<i>Anlatım</i>'}<p>${window.ROWL ? ROWL.metin(this._metni(b), { b, OY: this, yer: 'gecmis' }) : esc(this._metni(b))}</p>${this._hkHtml('gecmisSatir', b, this)}</div>`;
       }).join('');
       return `<div class="oy-ovl" role="dialog" aria-label="Geçmiş">
         <div class="oy-ovl-card oy-wide-card">
-          <div class="oy-ovl-hd"><div class="oy-ovl-t">Geçmiş</div><button class="oy-back-btn" data-a="oyCloseSub">${ic('back', 12)}Geri</button></div>
-          <div class="oy-log-list">${rows || '<div class="oy-theme-foot" style="padding:16px 0">Henüz konuşma yok.</div>'}</div>
+          <div class="oy-ovl-hd"><div class="oy-ovl-t">${esc(this._uiMetni('gecmis', 'title', 'Geçmiş'))}</div><button class="oy-back-btn" data-a="oyCloseSub">${ic('back', 12)}${esc(this._uiMetni('gecmis', 'btnBack', 'Geri'))}</button></div>
+          <div class="oy-log-list" data-tur="gecmis-listesi">${rows || '<div class="oy-theme-foot" style="padding:16px 0">Henüz konuşma yok.</div>'}</div>
         </div>
       </div>`;
     }
@@ -273,11 +524,11 @@ const OY = {
       const bgs = S.assets.filter(a => a.kind === 'bg').slice(0, 3);
       return `<div class="oy-ovl" role="dialog" aria-label="Galeri">
         <div class="oy-ovl-card oy-wide-card">
-          <div class="oy-ovl-hd"><div class="oy-ovl-t">Galeri</div><button class="oy-back-btn" data-a="oyCloseSub">${ic('back', 12)}Geri</button></div>
+          <div class="oy-ovl-hd"><div class="oy-ovl-t">${esc(this._uiMetni('galeri', 'title', 'Galeri'))}</div><button class="oy-back-btn" data-a="oyCloseSub">${ic('back', 12)}${esc(this._uiMetni('galeri', 'btnBack', 'Geri'))}</button></div>
           <div class="oy-gal-grid">
             ${bgs.map((a, idx) => `<div class="oy-gal-card ${idx === 2 ? 'locked' : ''}"><div class="oy-slot-th">${idx === 2 ? `${ic('lock', 16)}` : ART.scene(a.art)}</div><span>${idx === 2 ? 'Kilitli sahne' : esc(a.name)}</span></div>`).join('')}
           </div>
-          <div class="oy-theme-foot">Önizleme galerisi; kilit durumu prototipte saklanmaz.</div>
+          <div class="oy-theme-foot">Galeri kilitleri bu tarayıcıda saklanır.</div>
         </div>
       </div>`;
     }
@@ -287,7 +538,7 @@ const OY = {
     const r = $('#oyside'); if (!r) return; const st = this.st; const s = S.scenes[st.sid];
     const n = this.blocks().filter(b => b.t === 'line' || b.t === 'narr'); const cb = this.cur(); const idx = n.indexOf(cb) + 1;
     const sc = projectScreen();
-    const scrName = { title: 'Başlık ekranı', play: 'Oyun içi', pause: 'Duraklatma menüsü', save: 'Kaydet ekranı', load: 'Yükle ekranı', settings: 'Oyuncu ayarları', log: 'Geçmiş', gallery: 'Galeri' }[this.screen] || 'Oyun içi';
+    const scrName = { title: 'Başlık ekranı', play: 'Oyun içi', pause: 'Duraklatma menüsü', save: 'Kaydet ekranı', load: 'Yükle ekranı', settings: 'Oyuncu ayarları', log: 'Geçmiş', gallery: 'Galeri' }[this.screen] || (window.ROWL && ROWL.ekranlar[this.screen] ? (ROWL.ekranlar[this.screen].ad || this.screen) : 'Oyun içi');
     r.innerHTML = `<div class="insp">
       <div><span class="lab">Şu an</span><div style="font-weight:600;font-size:15px">${esc(s.title)}</div><div class="cap num" style="margin-top:2px">${this.inline ? (st.ended ? 'Son' : st.choice ? 'Oyuncu seçiyor' : `Satır ${idx} / ${n.length}`) : `${scrName} · ${st.ended ? 'Son' : st.choice ? 'Oyuncu seçiyor' : `Satır ${idx} / ${n.length}`}`}</div>
         ${this.inline
@@ -297,13 +548,14 @@ const OY = {
         <button class="b ghost" style="padding:0 6px;margin:4px 0 0 -6px;height:26px" data-a="oyProjSettings">${ic('sliders', 12)}Proje ayarları</button></div>
       <div><span class="lab">Oyuncu arayüzü</span><div class="cap" style="line-height:17px">Başlık, duraklatma, hızlı menü ve konuşma kutusu yazar teması varsayılanındadır; renk, 9-dilim çerçeve, yazı tipi, yerleşim, metinler ve sesler değiştirilebilir.</div>
         <button class="b ghost" style="padding:0 6px;margin:4px 0 0 -6px;height:26px" data-a="oyUiEdit">${ic('sliders', 12)}Oyuncu arayüzünü düzenle</button></div>`}
-      <div><span class="lab">Değişkenler</span>${S.vars?.length ? S.vars.map(v => { const val = st.vars[v.id]; const c = this.chg.has(v.id); return `<div class="var ${c ? 'chg' : ''}">${ic('var', 13, 'var(--t3)')}<span style="flex:1">${esc(v.name)}</span>${c ? '<span class="cap" style="color:var(--acc-t)">az önce değişti</span>' : ''}<span class="num" style="min-width:34px;text-align:right;font-weight:500">${typeof val === 'boolean' ? (val ? 'Evet' : 'Hayır') : val}</span></div>`; }).join('') : '<div class="cap">Henüz değişken yok.</div>'}</div>
+      <div><span class="lab">Değişkenler</span>${S.vars?.length ? S.vars.map(v => { const val = st.vars[v.id]; const c = this.chg.has(v.id); return `<div class="var ${c ? 'chg' : ''}">${ic('var', 13, 'var(--t3)')}<span style="flex:1">${esc(v.name)}</span>${c ? '<span class="cap" style="color:var(--acc-t)">az önce değişti</span>' : ''}<span class="num" style="min-width:34px;text-align:right;font-weight:500">${esc(window.ROWL ? ROWL.degerMetni(val) : (typeof val === 'boolean' ? (val ? 'Evet' : 'Hayır') : val))}</span></div>`; }).join('') : '<div class="cap">Henüz değişken yok.</div>'}</div>
       <div><span class="lab">Geçilen yol</span><div style="display:flex;flex-direction:column;gap:10px">${st.path.map((id, i) => `<div class="step ${i === st.path.length - 1 ? 'on' : ''}"><span class="n num">${i + 1}</span><span style="line-height:20px">${esc(S.scenes[id]?.title)}</span></div>`).join('')}</div></div>
+      ${this._hkHtml('yanBolum', this)}
     </div>`;
   },
 };
 
-V.onizleme = app => {
+function oynaGovde(panel) {
   OY.inline = false;
   if (!OY.st) OY.reset(U.scene);
   const sc = projectScreen();
@@ -328,20 +580,12 @@ V.onizleme = app => {
     <button class="b sec" data-a="oyRotate" style="margin-top:4px">${ic('rotate', 13)}Cihazı döndür</button>
   </div>` : '';
 
-  app.innerHTML = `<header class="top">
-    <div class="l"><button class="b ghost" data-a="oyExit" style="gap:6px">${ic('back', 14)}<span>Düzenlemeye dön</span></button><span class="cap hide-sm" style="margin-left:6px">Esc: duraklat</span></div>
-    <div class="c oy-devbar">
-      <button class="field oy-devsel oy-devbtn" data-a="oyDevMenu" aria-haspopup="menu" aria-label="Cihaz seç">
+  const devBtn = `<button class="field oy-devsel oy-devbtn" data-a="oyDevMenu" aria-haspopup="menu" aria-label="Cihaz seç">
         ${ic(dev.kind === 'phone' ? 'phone' : 'desktop', 14, 'var(--t2)')}
         <span class="oy-devname">${esc(dev.name)}</span>
         ${ic('down', 12, 'var(--t3)')}
-      </button>
-      <button class="ib oy-rot" data-a="oyRotate" data-tip="Döndür (${OY.devRot === 'yatay' ? 'Dikey' : 'Yatay'})" aria-label="Döndür">${ic('rotate', 15)}</button>
-    </div>
-    <div class="r"><span class="cap hide-sm">Önizleme kaydedilmez</span><button class="b sec" data-a="oyTitle">${ic('flag', 13)}<span class="hide-sm">Başlık ekranı</span></button><button class="b sec" data-a="oyRestart">${ic('rewind', 13)}<span class="hide-sm">Baştan oyna</span></button></div>
-  </header>
-  <div class="work">
-    <div class="play">
+      </button>`;
+  const playHtml = `<div class="play">
       ${mm ? `<div class="oy-warn" role="status">
         <span class="oy-warn-txt">${ic('warn', 14, 'var(--warn)')}<span>${esc(mm.note)}</span></span>
         <div class="seg oy-warn-seg">
@@ -369,9 +613,39 @@ V.onizleme = app => {
         <span style="flex:1"></span>
         <span class="cap hide-sm">Boşluk: ilerle. 1, 2: seç. Sol ok: geri</span>
       </div>
-    </div>
-    <div class="right"><section class="isl" id="oyside" style="flex:1;min-height:0;display:flex;flex-direction:column"></section></div>
-  </div>`;
+    </div>`;
+  return {
+    dev, devBtn, playHtml,
+    sag: `<div class="right${panel ? ' pg-sag' : ''}"><section class="isl" id="oyside" style="flex:1;min-height:0;display:flex;flex-direction:column"></section></div>`,
+    bar: `<div class="pg-oyna-bar">${devBtn}<button class="ib" data-a="oyRotate" data-tip="Döndür (${OY.devRot === 'yatay' ? 'Dikey' : 'Yatay'})" aria-label="Döndür">${ic('rotate', 15)}</button><span class="pg-sec" style="display:inline-flex;gap:6px"><button class="b sec" data-a="oyTitle">${ic('flag', 13)}<span class="hide-sm">Başlık ekranı</span></button><button class="b sec" data-a="oyRestart">${ic('rewind', 13)}<span class="hide-sm">Baştan oyna</span></button></span><span style="flex:1"></span><button class="b sec" data-a="oyPanelKapat">${ic('close', 13)}<span>Kapat</span></button></div>`,
+  };
+}
+SAYFA.oyna = {
+  ad: 'Oyna',
+  ikon: 'play',
+  ciz() {
+    const g = oynaGovde(true);
+    return `<div class="pg pg-oyna"><div class="pg-oyna-ana">${g.bar}${g.playHtml}</div>${g.sag}</div>`;
+  },
+  sonra(kok) {
+    const root = kok && kok.querySelector ? kok : document;
+    const g = root.querySelector('#game') || $('#game');
+    if (g && !g.innerHTML.trim()) {
+      const anim = !OY._noAnim;
+      OY._noAnim = false;
+      OY.draw(anim);
+    }
+    if (kok) kok._bagli = true;
+  },
+};
+V.onizleme = app => {
+  const g = oynaGovde(false);
+  app.innerHTML = `<header class="top">
+    <div class="l"><button class="b ghost" data-a="oyExit" style="gap:6px">${ic('back', 14)}<span>Düzenlemeye dön</span></button><span class="cap hide-sm" style="margin-left:6px">Esc: duraklat</span></div>
+    <div class="c oy-devbar">${g.devBtn}<button class="ib oy-rot" data-a="oyRotate" data-tip="Döndür (${OY.devRot === 'yatay' ? 'Dikey' : 'Yatay'})" aria-label="Döndür">${ic('rotate', 15)}</button></div>
+    <div class="r">${typeof panelYardimBtn === 'function' ? panelYardimBtn('onizleme-oyun') : ''}<span class="cap hide-sm">Kayıtlar bu tarayıcıda saklanır</span><button class="b sec" data-a="oyTitle">${ic('flag', 13)}<span class="hide-sm">Başlık ekranı</span></button><button class="b sec" data-a="oyRestart">${ic('rewind', 13)}<span class="hide-sm">Baştan oyna</span></button></div>
+  </header>
+  <div class="work">${g.playHtml}${g.sag}</div>`;
   const anim = !OY._noAnim;
   OY._noAnim = false;
   OY.draw(anim);
@@ -404,7 +678,11 @@ A.oySpeed = (el, e) => {
 };
 A.oyTitle = (el, e) => { e?.stopPropagation(); if (OY.inline) return; OY.stop(); OY.screen = 'title'; OY.backScreen = 'title'; OY.draw(false); };
 A.oyNewGame = (el, e) => { e?.stopPropagation(); OY.reset(S.start); };
-A.oyContinue = (el, e) => { e?.stopPropagation(); OY.screen = 'play'; OY.draw(false); };
+A.oyContinue = (el, e) => {
+  e?.stopPropagation();
+  if (typeof OY._devamEt === 'function' && OY._devamEt()) return;
+  OY.screen = 'play'; OY.draw(false);
+};
 A.oyTitleQuit = (el, e) => { e?.stopPropagation(); toast('Oyunda uygulamayı kapatır; önizlemede "Düzenlemeye dön" ile çıkabilirsin'); };
 A.oyPause = (el, e) => { e?.stopPropagation(); if (OY.inline) return; OY.stop(); OY.screen = OY.screen === 'pause' ? 'play' : 'pause'; OY.draw(false); };
 A.oyResume = (el, e) => { e?.stopPropagation(); OY.screen = 'play'; OY.draw(false); };
@@ -418,23 +696,24 @@ A.oyOpenSub = (el, e) => {
     return;
   }
   OY.stop();
-  if (['play', 'pause', 'title'].includes(OY.screen)) OY.backScreen = OY.screen;
+  OY.screenStack = OY.screenStack || [];
+  if (['play', 'pause', 'title'].includes(OY.screen)) { OY.backScreen = OY.screen; OY.screenStack.push(OY.screen); }
   OY.screen = el.dataset.sub;
   OY.draw(false);
 };
-A.oyCloseSub = (el, e) => { e?.stopPropagation(); OY.screen = OY.backScreen || 'play'; OY.draw(false); };
+A.oyEkranAc = (el, e) => { e?.stopPropagation(); OY.ekranAc(el.dataset.ekran); };
+A.oyCloseSub = (el, e) => { e?.stopPropagation(); OY.screen = (OY.screenStack && OY.screenStack.length ? OY.screenStack.pop() : null) || OY.backScreen || 'play'; OY.draw(false); };
 A.oySlotAct = (el, e) => {
   e?.stopPropagation();
+  const slot = el.dataset.slot;
   if (el.dataset.mode === 'save') {
-    toast(`Yuva ${el.dataset.slot}: prototipte kayıt diske yazılmaz (yalnız önizleme görünümü)`);
+    if (typeof OY._kaydet === 'function' && OY._kaydet(slot)) OY.draw(false);
     return;
   }
-  const sid = el.dataset.sid;
-  if (!sid || !S.scenes[sid]) { toast('Bu kayıt yuvası boş'); return; }
-  OY.reset(sid);
-  toast(`Yuva ${el.dataset.slot} örnek sahnesi açıldı (prototipte gerçek kayıt yok)`);
+  if (typeof OY._yukle === 'function') OY._yukle(slot);
+  else if (!el.dataset.sid) toast('Bu kayıt yuvası boş');
 };
-A.oyUiEdit = () => { if (V['oyuncu-arayuzu']) { OY.stop(); U.back = 'onizleme'; go('oyuncu-arayuzu'); } else toast('Oyuncu arayüzü düzenleyicisi bu pencerede yüklü değil'); };
+A.oyUiEdit = () => { OY.stop(); sayfaAc('oyuncu-arayuzu'); };
 A.oyDevMenu = el => menu(el, OY_DEVICES.map(d => ({
   label: d.name,
   icon: d.kind === 'phone' ? 'phone' : 'desktop',
@@ -464,18 +743,58 @@ A.oyMismatch = el => { OY.mismatchMode = el.dataset.m; OY.stop(); OY._noAnim = t
 A.oySafe = () => { OY._noAnim = true; mut('Güvenli alan', () => { const s = projectScreen(); s.safe = !s.safe; }); };
 A.oyProjSettings = () => openProjectSettingsDlg();
 A.oyExit = () => { OY.stop(); OY.screen = 'play'; go(U.back && U.back !== 'onizleme' ? U.back : 'yaz'); };
-A.oyEdit = (el, e) => { e?.stopPropagation(); const st = OY.st; OY.stop(); OY.screen = 'play'; U.scene = st.sid; const id = st.choice || st.last; if (id && blockById(id)[1] === st.sid) U.sel = { k: 'block', id }; else U.sel = { k: 'scene', id: st.sid }; go('yaz'); };
+A.oyPanelKapat = () => {
+  OY.stop();
+  if (calismaAlaninda(U.view) && panelGorunur('oyna') && sayfaPanelKapat('oyna')) { OY.screen = 'play'; return; }
+  OY.screen = 'play';
+  go(U.back && !['onizleme', 'oyna'].includes(U.back) ? U.back : 'yaz');
+};
+A.oyEdit = (el, e) => { e?.stopPropagation(); const st = OY.st; OY.stop(); OY.screen = 'play'; U.scene = st.sid; const id = st.choice || st.last; if (id && blockById(id)[1] === st.sid) U.sel = { k: 'block', id }; else U.sel = { k: 'scene', id: st.sid }; sayfaAc('yaz'); };
 A.oyLog = (el, e) => {
   e.stopPropagation(); const seen = [];
   OY.hist.concat(JSON.stringify(OY.st)).forEach(j => { const s = JSON.parse(j); if (s.last && !seen.includes(s.last)) seen.push(s.last); });
-  const body = seen.slice(-6).map(id => { const [b] = blockById(id); return b ? (b.t === 'line' ? S.characters[b.who]?.name + ': ' : '') + b.text : ''; }).join('\n\n');
+  const body = seen.slice(-6).map(id => { const [b] = blockById(id); return b ? (b.t === 'line' ? S.characters[b.who]?.name + ': ' : '') + OY._metni(b) : ''; }).join('\n\n');
   confirmDlg({ title: 'Ne konuşuldu', body: body || 'Henüz bir şey yok.', ok: 'Kapat' });
 };
 document.addEventListener('keydown', e => {
-  if ((U.view !== 'onizleme' && !(U.view === 'sahne' && U.stagePlay)) || $('.scrim') || $('#menu') || e.target.closest('input,textarea,select,[contenteditable=true]')) return;
+  if ((!panelGorunur('oyna') && !(panelGorunur('sahne') && U.stagePlay)) || $('.scrim') || $('#menu') || e.target.closest('input,textarea,select,[contenteditable=true]')) return;
   if (!OY.inline && OY.screen !== 'play') return;
-  if (e.key === ' ' || e.key === 'Enter') { if (e.target.closest('button') && e.key === 'Enter') return; e.preventDefault(); OY.next(); }
+  if (window.ROWL && ROWL.cagir('tus', e, OY).some(x => x === true)) return;
+  if (e.key === OY._tusAd('hizliKayit')) { e.preventDefault(); if (typeof OY._hizliKaydet === 'function') OY._hizliKaydet(); return; }
+  if (e.key === OY._tusAd('hizliYukle')) { e.preventDefault(); if (typeof OY._hizliYukle === 'function') OY._hizliYukle(); return; }
+  if (e.key === OY._tusAd('ilerle') || e.key === 'Enter' || e.key === 'ArrowRight') { if (e.target.closest('button') && e.key === 'Enter') return; e.preventDefault(); OY.next(); }
   else if (/^[1-9]$/.test(e.key) && OY.st?.choice) OY.pick(+e.key - 1);
-  else if (e.key === 'ArrowLeft' || e.key === 'Backspace') { e.preventDefault(); OY.back(); }
-  else if (e.key === 'ArrowRight') OY.next();
+  else if (e.key === OY._tusAd('geri') || e.key === 'Backspace') { e.preventDefault(); OY.back(); }
+  else if (e.key === OY._tusAd('otomatik')) { e.preventDefault(); A.oyAuto && A.oyAuto(null, e); }
+  else if (e.key === OY._tusAd('atlaTus')) { e.preventDefault(); OY.skip(); }
+  else if (e.key === OY._tusAd('gecmis')) {
+    e.preventDefault();
+    if (OY.inline) { const sahte = { stopPropagation() { } }; A.oyLog && A.oyLog(sahte, sahte); }
+    else { OY.stop(); OY.screenStack = OY.screenStack || []; OY.screenStack.push(OY.screen); OY.backScreen = 'play'; OY.screen = 'log'; OY.draw(false); }
+  }
 });
+
+/* dokunma: yukarı kaydırma Geçmiş, sağa kaydırma bir adım geri */
+let _oyDokBas = null;
+document.addEventListener('touchstart', e => {
+  const g = e.target.closest && e.target.closest('.game');
+  if (!g || !e.changedTouches || !e.changedTouches[0]) { _oyDokBas = null; return; }
+  const t = e.changedTouches[0];
+  _oyDokBas = { x: t.clientX, y: t.clientY };
+}, { passive: true });
+document.addEventListener('touchend', e => {
+  if (!_oyDokBas || !e.changedTouches || !e.changedTouches[0]) { _oyDokBas = null; return; }
+  const bas = _oyDokBas; _oyDokBas = null;
+  if (e.target.closest && e.target.closest('button,input,select,textarea')) return;
+  let aktif = false;
+  try { aktif = panelGorunur('oyna') || (panelGorunur('sahne') && U.stagePlay); } catch (err) { }
+  if (!aktif) return;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - bas.x, dy = t.clientY - bas.y;
+  if (dy < -40 && Math.abs(dy) > Math.abs(dx)) {
+    if (OY.inline) { const sahte = { stopPropagation() { } }; A.oyLog && A.oyLog(sahte, sahte); }
+    else if (OY.screen === 'play') { OY.stop(); OY.screenStack = OY.screenStack || []; OY.screenStack.push('play'); OY.backScreen = 'play'; OY.screen = 'log'; OY.draw(false); }
+  } else if (dx > 40 && Math.abs(dx) > Math.abs(dy)) {
+    OY.back();
+  }
+}, { passive: true });

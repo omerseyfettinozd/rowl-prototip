@@ -1,0 +1,104 @@
+/* Betik ve blok betik (ek-betik) — B2 stilleri. Renkler değişkenlerden gelir. */
+
+.betik-ust{flex-wrap:wrap;gap:6px}
+.betik-ust2{flex-wrap:wrap;gap:8px;align-items:center}
+.betik-calistir{height:28px;padding:0 12px;font-size:12.5px}
+.betik-modseg{margin-left:auto}
+.betik-durum-mesaj{flex-basis:100%;min-width:0}
+
+.betik-rozet{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:10px;background:var(--sec);color:var(--t2);font-size:11px;font-weight:500;white-space:nowrap;flex:none}
+.betik-rozet.hazir{background:var(--sec);color:var(--t2)}
+.betik-rozet.calisti{background:var(--acc-soft);color:var(--acc-t)}
+.betik-rozet.hata{background:var(--warn-soft);color:var(--err)}
+.betik-rozet.yok{background:var(--can);color:var(--t3)}
+.betik-rozet-serit{display:inline-flex;margin-left:auto;padding-right:4px}
+
+.betik-sekmeler{flex-wrap:wrap}
+.betik-kaydir{flex:1;min-height:0}
+.betik-kod-wrap{flex:1;min-height:120px}
+.betik-kod-wrap .p2-gutter{width:44px;padding-left:6px}
+.betik-gut-hata{background:var(--warn-soft);color:var(--err);font-weight:600;border-radius:3px;padding:0 3px}
+.betik-hata-cizgisi{position:absolute;left:0;right:0;height:20px;margin-top:-10px;background:var(--warn-soft);border-left:3px solid var(--err-fill);pointer-events:none;z-index:0}
+.p2-code-area .betik-hata-cizgisi{z-index:0}
+.p2-code-hl{z-index:1}
+.p2-code-ta{z-index:2}
+
+.betik-cikti{flex:none;max-height:132px;overflow:auto;padding:8px 10px;background:var(--can);border-top:1px solid var(--hair);font-size:12px;line-height:17px;color:var(--t1)}
+.betik-cikti-hata{color:var(--err);font-weight:500}
+.betik-cikti>div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.betik-cikti .cap{white-space:normal}
+
+.betik-oneri{position:fixed;z-index:90;padding:4px;display:flex;flex-direction:column;gap:1px;max-height:240px;overflow:auto}
+.betik-oneri-btn{text-align:left;height:32px;padding:0 10px;border-radius:6px;font-size:12.5px;color:var(--t1);white-space:nowrap}
+.betik-oneri-btn:hover{background:var(--hair)}
+.betik-oneri-btn.on{background:var(--acc-soft);color:var(--acc-t)}
+
+/* Blok betik */
+.betik-blok-panel{display:flex;flex-direction:column;gap:10px;padding:10px}
+.betik-palet{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.betik-palet-btn{height:28px;padding:0 10px;font-size:12px}
+.betik-blok-not{line-height:17px}
+.betik-blok-tuv{display:flex;flex-direction:column;gap:8px}
+.betik-blok-liste{display:flex;flex-direction:column;gap:6px;min-height:36px;border-radius:8px;padding:4px}
+.betik-blok-liste.hedef{background:var(--acc-soft);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.betik-blok-liste.betik-birak{background:var(--acc-drop);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.betik-blok.betik-birak{background:var(--acc-drop);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.betik-blok{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:8px;background:var(--can);box-shadow:inset 0 0 0 1px var(--hair)}
+.betik-blok-hd{display:flex;align-items:center;gap:6px;min-height:28px}
+.betik-blok-tut{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;color:var(--t3);cursor:grab;flex:none}
+.betik-blok-tut:hover{background:var(--hair);color:var(--t1)}
+.betik-blok-tut:active{cursor:grabbing}
+.betik-blok-ad{font-size:12.5px;font-weight:600;color:var(--t1)}
+.betik-blok-islemler{margin-left:auto;display:inline-flex;gap:2px}
+.betik-blok-btn{width:28px;height:28px}
+.betik-blok-btn:disabled{opacity:.35}
+.betik-blok-satir{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}
+.betik-blok-alan{display:flex;flex-direction:column;gap:3px;flex:1;min-width:110px}
+.betik-blok-kosul{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}
+.betik-blok-kosul .betik-blok-alan{min-width:90px}
+.betik-blok-op{width:130px;flex:none}
+.betik-blok-kosul>select{flex:1;min-width:110px}
+.betik-blok .field{height:28px;font-size:12px}
+.betik-blok-icerik{display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:7px;background:var(--win);box-shadow:inset 0 0 0 1px var(--hair)}
+.betik-blok-hedef{align-self:flex-start;height:26px;padding:0 8px;font-size:12px}
+.betik-blok-bos{padding:6px 2px}
+.betik-blok-one summary{font-size:12.5px;font-weight:600;color:var(--t1);cursor:pointer;padding:4px 0}
+.betik-lua-one{margin:0;padding:10px;border-radius:8px;background:var(--win);box-shadow:inset 0 0 0 1px var(--hair);font-size:12px;line-height:18px;white-space:pre;overflow:auto;color:var(--t1)}
+
+/* Şemalar */
+.betik-semalar{display:flex;flex-direction:column;gap:10px;padding:10px}
+.betik-sema-ust{display:flex;flex-wrap:wrap;gap:5px}
+.betik-sema-json{margin:0;padding:12px;border-radius:8px;background:var(--can);box-shadow:inset 0 0 0 1px var(--hair);font-size:12px;line-height:18px;white-space:pre;overflow:auto;color:var(--t1);max-height:52vh}
+
+/* Eklentiler / modlar */
+.betik-eklentiler{display:flex;flex-direction:column;gap:12px;padding:10px}
+.betik-mod-listesi{display:flex;flex-direction:column;gap:6px}
+.betik-mod-satir{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;background:var(--can);box-shadow:inset 0 0 0 1px var(--hair);flex-wrap:wrap}
+.betik-mod-satir.on{box-shadow:inset 0 0 0 1.5px var(--acc)}
+.betik-mod-ana{display:flex;flex-direction:column;gap:1px;flex:1;min-width:170px}
+.betik-mod-ad{font-size:13px;font-weight:600;color:var(--t1)}
+.betik-mod-detay{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:8px;background:var(--can);box-shadow:inset 0 0 0 1px var(--hair)}
+.betik-mod-agac{margin:0;padding:10px;border-radius:7px;background:var(--win);font-size:12px;line-height:18px;white-space:pre;overflow:auto;color:var(--t2)}
+
+/* Sahne betik bileşenine ek (DOM ile eklenir) */
+.betik-comp-ek{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.betik-comp-mod{display:inline-flex;align-items:center;gap:6px;margin-left:auto}
+.betik-comp-mod .field{width:92px;height:28px;font-size:12px}
+
+@media (max-width:760px){
+  .betik-calistir{min-height:44px}
+  .betik-palet-btn{min-height:44px}
+  .betik-blok-tut{width:44px;height:44px}
+  .betik-blok-btn{width:44px;height:44px}
+  .betik-blok-hd{min-height:44px}
+  .betik-blok .field{min-height:44px}
+  .betik-blok-hedef{min-height:44px}
+  .betik-oneri-btn{min-height:44px}
+  .betik-comp-mod .field{min-height:44px}
+  .betik-mod-satir .b{min-height:44px}
+  .betik-sema-btn{min-height:44px}
+  .betik-lua-one{font-size:12.5px}
+}
+@media (prefers-reduced-motion:reduce){
+  .betik-blok,.betik-mod-satir{transition:none}
+}

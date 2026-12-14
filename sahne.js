@@ -14,12 +14,12 @@ const COMP = {
   kutu: ['talk', 'Konuşma kutusu'],
 };
 const COMP_META = {
-  kamera: { desc: 'Yakınlaştır, kaydır, sarsıntı, odak, süre, eğri', scene: true, obj: true, multi: false },
-  gecis: { desc: 'Giriş/çıkış kararma, solma, kayma, maske resmi', scene: true, obj: true, multi: true },
+  kamera: { desc: 'Yakınlaştır, kaydır, sarsıntı ön ayarı, odak, süre, eğri', scene: true, obj: true, multi: false },
+  gecis: { desc: 'Sahne geçişleri: solma, silme, itme, iris, dissolve, flaş', scene: true, obj: true, multi: true },
   ses: { desc: 'Müzik, ortam sesi, efekt; seviye, döngü, solma, kanal', scene: true, obj: true, multi: true },
   betik: { desc: 'Lua dosyası ve giriş/çıkış/tıklama olayı', scene: true, obj: true, multi: true },
-  efekt: { desc: 'Hava durumu, parçacık, ekran sarsıntısı, renk filtresi', scene: true, obj: true, multi: true },
-  video: { desc: 'Video dosyası ve atlanabilirlik', scene: true, obj: true, multi: false },
+  efekt: { desc: 'Hava, parçacık, flaş, vinyet, ton ve renk filtresi', scene: true, obj: true, multi: true },
+  video: { desc: 'Ara sahne videosu; yoksa yer tutucu, Atla düğmesi', scene: true, obj: true, multi: false },
   resim: { desc: 'Görsel varlık yerleşimi', scene: false, obj: true, multi: false },
   karakter: { desc: 'Karakter görünümü ve varsayılan ifade', scene: false, obj: true, multi: false },
   metin: { desc: 'Sahne üstü yazı katmanı', scene: false, obj: true, multi: false },
@@ -28,19 +28,28 @@ const COMP_META = {
   kutu: { desc: 'Oyuncu konuşma kutusu yerleşimi', scene: false, obj: true, multi: false },
 };
 const COMP_DEF = {
-  kamera: { zoom: 100, panX: 0, panY: 0, shake: 0, focus: '', dur: 0.8, ease: 'yumusak' },
-  gecis: { when: 'giris', kind: 'kararma', mask: '', dur: 0.6 },
+  kamera: { zoom: 100, panX: 0, panY: 0, shake: 0, shakePreset: 'yok', shakeDur: 0.6, shakeFreq: 10, focus: '', dur: 0.8, ease: 'yumusak', rot: 0 },
+  gecis: { when: 'giris', kind: 'siyaha-solma', renk: '#000000', mask: '', dur: 0.6 },
   ses: { kind: 'efekt', asset: '', vol: 80, loop: false, fadeIn: 0, fadeOut: 0, channel: 'efekt' },
   betik: { script: '', event: 'giris', fn: '' },
-  efekt: { weather: 'yok', weatherAmt: 50, particle: 'yok', shake: 0, colorFilter: 'yok' },
+  efekt: { weather: 'yok', weatherAmt: 50, particle: 'yok', particleAmt: 50, shake: 0, colorFilter: 'yok', flasRenk: '#ffffff', flasSure: 0.5, flasSiddet: 0, vinyet: 0, vinyetRenk: '#000000', tonRenk: '#3a6ea5', tonOran: 0 },
   video: { file: '', skippable: true, loop: false, vol: 100 },
-  resim: { asset: '' },
+  resim: { asset: '', parX: 100, parY: 100 },
   karakter: { char: 'nuri' },
   metin: { text: 'Yeni metin', size: 5 },
   animasyon: {},
   tikla: { act: 'sahne', to: '' },
   kutu: {},
 };
+/* A3: rowl.transition türleri (motor 13 tür + flaş) */
+const SX_GECIS_TURLERI = [
+  ['yok', 'Yok (anında)'], ['crossfade', 'Çapraz solma'], ['siyaha-solma', 'Siyah solma'],
+  ['beyaza-solma', 'Beyaz solma'], ['renge-solma', 'Renk solma'], ['silme-sol', 'Silme, soldan'],
+  ['silme-sag', 'Silme, sağdan'], ['dissolve', 'Benekli geçiş'], ['itme-sol', 'İtme, soldan'],
+  ['itme-sag', 'İtme, sağdan'], ['itme-yukari', 'İtme, yukarıdan'], ['itme-asagi', 'İtme, aşağıdan'],
+  ['iris-iceri', 'İris içeri'], ['iris-disari', 'İris dışarı'], ['flas', 'Flaş'],
+];
+const SX_ONIZLE_BTN = tur => `<button type="button" class="b sec" style="margin-top:2px" data-a="sxOnizle" data-tur="${tur || 'sahne-onizle'}">${ic('play', 13)}Önizle</button>`;
 U.leftS = 'nesneler'; U.obj = null; U.objOpen = {}; U.compFold = {}; U.sahneInspTab = 'obj';
 function stageLine() { const l = curLine(); return l && blockById(l.id)[1] === U.scene ? l : lastLine(U.scene); }
 const objIcon = o => o.comps.length ? (COMP[o.comps[0].t]?.[0] || 'grid') : 'grid';
@@ -121,8 +130,8 @@ A.objMenu = (el, e) => {
     { label: o.lock ? 'Kilidi aç' : 'Kilitle', icon: 'lock', run: () => mut('Kilit', () => { o.lock = !o.lock; }) }, '-',
     { label: 'Sil', icon: 'close', k: 'Delete', danger: true, disabled: o.comps.some(c => c.bg), run: () => delObj(o.id) }]);
 };
-function bindTree() {
-  const t = $('#otree'); if (!t) return; let drag = null;
+function bindTree(kok) {
+  const t = (kok && kok.querySelector ? kok.querySelector('#otree') : null) || $('#otree'); if (!t || t._bagli) return; t._bagli = true; let drag = null;
   t.addEventListener('dblclick', e => { const n = e.target.closest('.onm'); if (n) renameObj(n.dataset.o); });
   t.addEventListener('contextmenu', e => { const r = e.target.closest('.orow'); if (!r) return; e.preventDefault(); A.objMenu(r.querySelector('.omore'), e); });
   t.addEventListener('click', e => { const r = e.target.closest('.orow'); if (r && !e.target.closest('button') && e.detail < 2 && (U.obj !== r.dataset.o || U.sahneInspTab !== 'obj')) { U.obj = r.dataset.o; U.sahneInspTab = 'obj'; render(); } });
@@ -219,7 +228,7 @@ function isCompDirty(c) {
 function compSummary(c) {
   if (c.t === 'kamera') return `${Math.round(compVal(c, 'zoom'))}% · ${compVal(c, 'dur')} sn`;
   if (c.t === 'gecis') {
-    const kn = { kararma: 'Kararma', solma: 'Solma', kayma: 'Kayma', maske: 'Maske' }[compVal(c, 'kind')] || '';
+    const kn = { kararma: 'Siyah solma', 'siyaha-solma': 'Siyah solma', crossfade: 'Çapraz solma', solma: 'Çapraz solma', 'beyaza-solma': 'Beyaz solma', 'renge-solma': 'Renk solma', 'silme-sol': 'Silme soldan', 'silme-sag': 'Silme sağdan', dissolve: 'Benekli', 'itme-sol': 'İtme soldan', 'itme-sag': 'İtme sağdan', 'itme-yukari': 'İtme yukarıdan', 'itme-asagi': 'İtme aşağıdan', 'iris-iceri': 'İris içeri', 'iris-disari': 'İris dışarı', flas: 'Flaş', kayma: 'İtme soldan', maske: 'İris içeri', yok: 'Yok' }[compVal(c, 'kind')] || compVal(c, 'kind');
     return `${kn} · ${compVal(c, 'dur')} sn`;
   }
   if (c.t === 'ses') {
@@ -237,6 +246,10 @@ function compSummary(c) {
     const cf = compVal(c, 'colorFilter');
     if (cf !== 'yok') parts.push({ gece: 'Gece', sepya: 'Sepya', soluk: 'Soluk', sicak: 'Sıcak' }[cf] || cf);
     if (compVal(c, 'shake') > 0) parts.push('Sarsıntı');
+    if (compVal(c, 'particle') !== 'yok') parts.push({ toz: 'Toz', kivilcim: 'Kıvılcım', yaprak: 'Yaprak' }[compVal(c, 'particle')] || compVal(c, 'particle'));
+    if (compVal(c, 'vinyet') > 0) parts.push('Vinyet');
+    if (compVal(c, 'flasSiddet') > 0) parts.push('Flaş');
+    if (compVal(c, 'tonOran') > 0) parts.push('Ton');
     return parts.join(' · ');
   }
   if (c.t === 'video') return c.file || '';
@@ -277,17 +290,26 @@ function compBody(scope, owner, c, i) {
         ${nf('Süre', 'dur', 'sn', 0, 10, 0.1, 0.5)}
       </div>
       <div>${fhead('Yumuşatma eğrisi', 'ease')}${sel([['dogrusal', 'Doğrusal'], ['yumusak', 'Yumuşak'], ['giris', 'Yavaş giriş'], ['cikis', 'Yavaş çıkış'], ['yay', 'Yaylı']], compVal(c, 'ease'), 'ease')}</div>
-      <div class="cap">Prototipte kamera hareketi sahnede canlı oynatılmaz; ayarlar saklanır.</div>
+      <div data-tur="kamera-sarsinti-onayar"><div class="fld-hd"><span class="lab" style="margin:0">Sarsıntı ön ayarı</span>${compRstBtn(scope, i, 'shakePreset', c)}</div>
+        <select class="field" onchange="sxCamPresetS('${scope}',${i},this.value)">${[['yok', 'Yok'], ['hafif', 'Hafif'], ['orta', 'Orta'], ['guclu', 'Güçlü'], ['ozel', 'Özel']].map(([v, n]) => `<option value="${v}" ${(compVal(c, 'shakePreset') || 'yok') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      ${compVal(c, 'shake') > 0 ? `<div class="nfs">${nf('Sarsıntı süresi', 'shakeDur', 'sn', 0.1, 3, 0.1, 0.5)}${nf('Sarsıntı hızı', 'shakeFreq', 'Hz', 2, 30, 1, 5)}</div>` : ''}
+      <div data-tur="kamera-donus"><div class="fld-hd"><span class="lab" style="margin:0">Dönüş</span></div>
+        <input type="number" class="field" value="${compVal(c, 'rot') || 0}" disabled aria-disabled="true">
+        <div class="cap">Kamera dönüşü sürüm 1'de kapalı.</div></div>
+      ${SX_ONIZLE_BTN()}
+      <div class="cap">Kamera Oyna'da uygulanır; Önizle sahnede gösterir.</div>
     </div>`;
   }
   if (c.t === 'gecis') {
     const kind = compVal(c, 'kind');
     return `<div class="comp-stack">
       <div>${fhead('Uygulama', 'when')}${sel([['giris', 'Giriş'], ['cikis', 'Çıkış'], ['ikisi', 'Giriş ve çıkış']], compVal(c, 'when'), 'when')}</div>
-      <div>${fhead('Geçiş türü', 'kind')}${sel([['kararma', 'Kararma'], ['solma', 'Solma'], ['kayma', 'Kayma'], ['maske', 'Maske resmi']], kind, 'kind')}</div>
-      ${kind === 'maske' ? `<div>${fhead('Maske resmi', 'mask')}${sel([['', 'Maske seç'], ...imgs.map(a => [a.id, a.name])], compVal(c, 'mask'), 'mask')}</div>` : ''}
+      <div data-tur="gecis-turu"><div class="fld-hd"><span class="lab" style="margin:0">Geçiş türü</span><span class="fld-hd-r">${compRstBtn(scope, i, 'kind', c)}</span></div>${sel(SX_GECIS_TURLERI, kind, 'kind')}</div>
+      ${(kind === 'iris-iceri' || kind === 'iris-disari' || kind === 'maske') ? `<div>${fhead('Maske resmi (isteğe bağlı)', 'mask')}${sel([['', 'Maske seç'], ...imgs.map(a => [a.id, a.name])], compVal(c, 'mask'), 'mask')}</div>` : ''}
+      ${(kind === 'renge-solma' || kind === 'flas') ? `<div class="fld-hd"><span class="lab" style="margin:0">${kind === 'flas' ? 'Flaş rengi' : 'Geçiş rengi'}</span><span class="fld-hd-r">${compRstBtn(scope, i, 'renk', c)}<input type="color" value="${/^#[0-9a-fA-F]{6}$/.test(compVal(c, 'renk')) ? compVal(c, 'renk') : '#000000'}" onchange="${set('renk', 'this.value')}" aria-label="Geçiş rengi"></span></div>` : ''}
       ${nf('Süre', 'dur', 'sn', 0, 5, 0.1, 0.5)}
-      <div class="cap">Prototipte geçiş görünümü önizlemede uygulanmaz.</div>
+      ${SX_ONIZLE_BTN()}
+      <div class="cap">Geçiş sahneye her girişte Oyna'da uygulanır.</div>
     </div>`;
   }
   if (c.t === 'ses') {
@@ -311,7 +333,7 @@ function compBody(scope, owner, c, i) {
       <div>${fhead('Olay', 'event')}${sel([['giris', 'Giriş'], ['cikis', 'Çıkış'], ['tiklama', 'Tıklama']], compVal(c, 'event'), 'event')}</div>
       <div>${fhead('Fonksiyon (isteğe bağlı)', 'fn')}<input class="field" placeholder="ör. sahne_basla" value="${esc(compVal(c, 'fn'))}" onchange="${set('fn', 'this.value.trim()')}"></div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-        <span class="cap">Prototipte betik çalıştırılmaz.</span>
+        <span class="cap">Betik seçili olayda oyunda çalışır.</span>
         <button type="button" class="b ghost" style="padding:0 6px;height:26px" data-a="openBetikPanel">${ic('code', 12)}Aç</button>
       </div>
     </div>`;
@@ -321,23 +343,42 @@ function compBody(scope, owner, c, i) {
     return `<div class="comp-stack">
       <div>${fhead('Hava', 'weather')}${sel([['yok', 'Yok'], ['yagmur', 'Yağmur'], ['kar', 'Kar'], ['sis', 'Sis']], weather, 'weather')}</div>
       ${weather !== 'yok' ? nf('Hava yoğunluğu', 'weatherAmt', '%', 5, 100, 5, 15) : ''}
-      <div>${fhead('Parçacık', 'particle')}${sel([['yok', 'Yok'], ['toz', 'Toz zerreleri'], ['kivilcim', 'Kıvılcım'], ['yaprak', 'Yaprak']], compVal(c, 'particle'), 'particle')}</div>
+      <div data-tur="parcacik-turu"><div class="fld-hd"><span class="lab" style="margin:0">Parçacık</span><span class="fld-hd-r">${compRstBtn(scope, i, 'particle', c)}</span></div>${sel([['yok', 'Yok'], ['toz', 'Toz zerreleri'], ['kivilcim', 'Kıvılcım'], ['yaprak', 'Yaprak']], compVal(c, 'particle'), 'particle')}</div>
+      ${compVal(c, 'particle') !== 'yok' ? nf('Parçacık miktarı', 'particleAmt', '%', 0, 100, 5, 15) : ''}
       ${nf('Ekran sarsıntısı', 'shake', '%', 0, 100, 1, 10)}
       <div>${fhead('Renk filtresi', 'colorFilter')}${sel([['yok', 'Yok'], ['gece', 'Soğuk gece'], ['sepya', 'Sepya'], ['soluk', 'Soluk'], ['sicak', 'Sıcak']], compVal(c, 'colorFilter'), 'colorFilter')}</div>
-      <div class="cap">Prototipte efekt katmanları sahnede işlenmez.</div>
+      <div data-tur="ekran-flas">
+        ${nf('Flaş şiddeti', 'flasSiddet', '%', 0, 100, 5, 15)}
+        ${compVal(c, 'flasSiddet') > 0 ? `<div class="nfs">${nf('Flaş süresi', 'flasSure', 'sn', 0.05, 3, 0.1, 0.5)}</div><div class="fld-hd"><span class="lab" style="margin:0">Flaş rengi</span><span class="fld-hd-r">${compRstBtn(scope, i, 'flasRenk', c)}<input type="color" value="${/^#[0-9a-fA-F]{6}$/.test(compVal(c, 'flasRenk')) ? compVal(c, 'flasRenk') : '#ffffff'}" onchange="${set('flasRenk', 'this.value')}" aria-label="Flaş rengi"></span></div>` : ''}
+      </div>
+      <div data-tur="ekran-vinyet">
+        ${nf('Vinyet', 'vinyet', '%', 0, 100, 5, 15)}
+        ${compVal(c, 'vinyet') > 0 ? `<div class="fld-hd"><span class="lab" style="margin:0">Vinyet rengi</span><span class="fld-hd-r">${compRstBtn(scope, i, 'vinyetRenk', c)}<input type="color" value="${/^#[0-9a-fA-F]{6}$/.test(compVal(c, 'vinyetRenk')) ? compVal(c, 'vinyetRenk') : '#000000'}" onchange="${set('vinyetRenk', 'this.value')}" aria-label="Vinyet rengi"></span></div>` : ''}
+      </div>
+      <div data-tur="ekran-ton">
+        ${nf('Renk tonu', 'tonOran', '%', 0, 100, 5, 15)}
+        ${compVal(c, 'tonOran') > 0 ? `<div class="fld-hd"><span class="lab" style="margin:0">Ton rengi</span><span class="fld-hd-r">${compRstBtn(scope, i, 'tonRenk', c)}<input type="color" value="${/^#[0-9a-fA-F]{6}$/.test(compVal(c, 'tonRenk')) ? compVal(c, 'tonRenk') : '#3a6ea5'}" onchange="${set('tonRenk', 'this.value')}" aria-label="Ton rengi"></span></div>` : ''}
+      </div>
+      ${SX_ONIZLE_BTN()}
+      <div class="cap">Efektler Oyna'da uygulanır; azaltılmış harekette parçacık ve flaş durur.</div>
     </div>`;
   }
   if (c.t === 'video') {
     const vol = compVal(c, 'vol');
+    const vids = S.assets.filter(a => a.kind === 'video' || /\.(mp4|webm|mov|m4v)$/i.test(a.name || ''));
     return `<div class="comp-stack">
-      <div>${fhead('Video dosyası', 'file')}${sel([['', 'Seçilmedi'], ['giris-fener.mp4', 'giris-fener.mp4 (örnek)'], ['firtina-ara.webm', 'firtina-ara.webm (örnek)']], compVal(c, 'file'), 'file')}</div>
+      <div data-tur="video-dosyasi"><div class="fld-hd"><span class="lab" style="margin:0">Video dosyası</span><span class="fld-hd-r">${compRstBtn(scope, i, 'file', c)}</span></div>${sel([['', 'Seçilmedi'], ['giris-fener.mp4', 'giris-fener.mp4 (örnek)'], ['firtina-ara.webm', 'firtina-ara.webm (örnek)'], ...vids.map(a => [a.id, a.name])], compVal(c, 'file'), 'file')}</div>
       ${swRow('Atlanabilir', 'skippable')}
       ${swRow('Döngü', 'loop')}
       <div>${fhead('Ses düzeyi', 'vol', `<span class="num cap">${vol}%</span>`)}<input type="range" min="0" max="100" value="${vol}" onchange="${set('vol', '+this.value')}"></div>
-      <div class="cap">Prototipte video oynatılmaz; yalnız ayarları saklanır.</div>
+      ${SX_ONIZLE_BTN()}
+      <div class="cap">Video sahneye girişte oynar ve oyun bitene kadar bekler; dosya yoksa "Ara sahne" yer tutucusu görünür.</div>
     </div>`;
   }
-  if (c.t === 'resim') return c.bg ? `<span class="lab">Sahnenin arka planı</span>${sel([['', 'Arka plan seç'], ...imgs.map(a => [a.id, a.name + (a.scope === 'genel' ? ' (genel)' : '')])], (imgs.find(a => scene().bgUrl ? a.url === scene().bgUrl : a.art === scene().bg) || {}).id || '', 'bgAsset')}` : `${fhead('Resim', 'asset')}${sel([['', 'Seçilmedi'], ...imgs.map(a => [a.id, a.name])], compVal(c, 'asset'), 'asset')}`;
+  if (c.t === 'resim') {
+    const parHtml = `<div data-tur="paralaks"><span class="lab">Paralaks</span><div class="nfs">${nf('Paralaks X', 'parX', '%', 0, 200, 5, 15)}${nf('Paralaks Y', 'parY', '%', 0, 200, 5, 15)}</div><div class="cap">Arka plan kamera kayarken öndekinden yavaş ya da hızlı kayar. %100: önle aynı hız.</div></div>`;
+    return c.bg ? `<span class="lab">Sahnenin arka planı</span>${sel([['', 'Arka plan seç'], ...imgs.map(a => [a.id, a.name + (a.scope === 'genel' ? ' (genel)' : '')])], (imgs.find(a => scene().bgUrl ? a.url === scene().bgUrl : a.art === scene().bg) || {}).id || '', 'bgAsset')}${parHtml}` : `${fhead('Resim', 'asset')}${sel([['', 'Seçilmedi'], ...imgs.map(a => [a.id, a.name])], compVal(c, 'asset'), 'asset')}${parHtml}`;
+  }
   if (c.t === 'karakter') {
     const ch = S.characters[c.char];
     const firstL = scene().blocks.find(b => b.t === 'line' && b.who === c.char);
@@ -373,6 +414,7 @@ function sceneCompsBlock() {
   const list = ensureSceneComps(s);
   return `<div class="comp-sect">
     <div class="fld-hd"><span class="lab" style="margin:0">Sahne bileşenleri</span><span class="cap num">${list.length}</span></div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span class="cap" style="flex:1">Kamera, geçiş ve efektleri sahnede gör.</span><button type="button" class="b sec" data-a="sxOnizle" data-tur="sahne-onizle">${ic('play', 13)}Önizle</button></div>
     ${list.length ? `<div class="comp-list">${list.map((c, i) => compCardHtml('scene', s, c, i)).join('')}</div>` : '<div class="cap" style="line-height:17px">Kamera, geçiş, ses, betik, efekt ya da video ekleyebilirsin.</div>'}
     <button type="button" class="b sec addc" data-a="compAdd" data-sc="scene">${ic('plus', 13)}Bileşen ekle</button>
   </div>`;
@@ -421,6 +463,7 @@ function sahneInsp() {
     ${o.comps.some(c => c.bg) ? '' : `<div><span class="lab">Yer ve boyut</span><div class="nfs">${num('X', o.x, '%', .5)}${num('Y', o.y, '%', .5)}${num('Genişlik', o.w, '%', .5)}${num('Döndürme', o.rot || 0, '°', 1, { def: 0 })}${num('Saydamlık', o.op ?? 100, '%', 1, { def: 100 })}</div></div>${objVisHtml(o)}`}
     ${o.comps.map((c, i) => compCardHtml('obj', o, c, i)).join('')}
     ${!o.comps.length ? `<p class="cap" style="margin:0;line-height:17px">Boş nesne. Oyunda görünmez; soldaki listede içine nesne sürükle ya da bileşen ekle.${kidsOf(o.id).length ? ` İçinde ${kidsOf(o.id).length} nesne var; taşıyınca hepsi birlikte taşınır.` : ''}</p>` : ''}
+    ${window.ROWL ? ROWL.cagir('nesneDenetci', o, U.scene).filter(x => typeof x === 'string' && x).join('') : ''}
     <button type="button" class="b sec addc" data-a="compAdd" data-sc="obj">${ic('plus', 13)}Bileşen ekle</button></div>`;
 }
 function objVisMode(v) {
@@ -458,6 +501,16 @@ function compSetS(scope, i, k, v) {
   });
 }
 function compSet(i, k, v) { compSetS('obj', i, k, v); }
+/* A3: kamera sarsıntı ön ayarı (hafif/orta/güçlü) şiddet+süreye yazar */
+function sxCamPresetS(scope, i, preset) {
+  const list = compListOf(scope); if (!list || !list[i]) return;
+  const c = list[i];
+  const P = { yok: { shake: 0, shakeDur: 0.6 }, hafif: { shake: 12, shakeDur: 0.35 }, orta: { shake: 38, shakeDur: 0.6 }, guclu: { shake: 72, shakeDur: 1 }, ozel: null }[preset];
+  mut('Sarsıntı ön ayarı', () => {
+    c.shakePreset = preset;
+    if (P) { c.shake = P.shake; c.shakeDur = P.shakeDur; }
+  });
+}
 let ctT;
 function compTextS(scope, i, ta) {
   const list = compListOf(scope); if (!list || !list[i]) return;
@@ -545,42 +598,54 @@ A.compMenu = el => {
   ]);
 };
 A.openBetikPanel = () => { if (window.DOCK?.openPanel) DOCK.openPanel('betik'); else toast('Betik paneli açık değil'); };
-A.openPlayerUi = () => { if (V['oyuncu-arayuzu']) { U.back = U.view; go('oyuncu-arayuzu'); } else toast('Oyuncu arayüzü düzenleyicisi bu pencerede yüklü değil'); };
-A.openCharC = el => { U.char = el.dataset.c; U.back = 'sahne'; go('karakter'); };
-A.objAnim = () => { const o = objById(U.obj); U.animOwner = { k: 'obj', sid: U.scene, id: o.id }; U.animBack = 'sahne'; if (!o.anims?.length) { H.past.push(snap()); o.anims = [{ id: nid('k'), name: 'Yeni klip', when: 'elle', fps: 24, len: 24, loop: false, tracks: [{ id: nid('t'), t: 'konumy', name: 'Konum Y', keys: [{ f: 0, v: 0 }, { f: 12, v: -4 }, { f: 24, v: 0 }] }] }]; } U.clip = o.anims[0].id; go('animasyon'); };
+A.openPlayerUi = () => { sayfaAc('oyuncu-arayuzu'); };
+A.openCharC = el => { U.char = el.dataset.c; sayfaAc('karakter'); };
+A.objAnim = () => { const o = objById(U.obj); U.animOwner = { k: 'obj', sid: U.scene, id: o.id }; U.animBack = 'sahne'; if (!o.anims?.length) { H.past.push(snap()); o.anims = [{ id: nid('k'), name: 'Yeni klip', when: 'elle', fps: 24, len: 24, loop: false, tracks: [{ id: nid('t'), t: 'konumy', name: 'Konum Y', keys: [{ f: 0, v: 0 }, { f: 12, v: -4 }, { f: 24, v: 0 }] }] }]; } U.clip = o.anims[0].id; sayfaAc('animasyon'); };
 
-V.sahne = app => {
+function sahnePlayingMi() {
   const showToggle = !window.DOCK || DOCK.prefs.playView !== 'panel';
   if (!showToggle && U.stagePlay) { U.stagePlay = false; if (window.OY) { OY.inline = false; OY.stop(); OY.st = null; } }
-  const playing = showToggle && !!U.stagePlay;
-  const objs = ensureObjs(U.scene); if (U.obj && !objById(U.obj)) U.obj = null;
-  if (!U.obj && U.objScene !== U.scene) { const co = objs.find(o => o.comps.some(c => c.t === 'karakter')); U.obj = co?.id || null; }
-  U.objScene = U.scene;
-  const modeSeg = showToggle ? `<div class="seg stage-mode-seg" role="tablist" aria-label="Tuval kipi">
-    <button class="${!playing ? 'on' : ''}" role="tab" aria-selected="${!playing}" data-a="stageEdit">${ic('edit', 12)}Düzenle</button>
-    <button class="${playing ? 'on' : ''}" role="tab" aria-selected="${playing}" data-a="stagePlay">${ic('play', 11)}Oyna</button>
-  </div>` : '';
-  const stageBody = playing
-    ? `<div class="stage stage-playing" id="stage"><div class="game uyum-genisle stage-game" id="stage-game" data-a="oyNext" tabindex="0" aria-label="Sahne önizlemesi"></div>${stageSafeHtml()}<div class="stage-play-badge">Oynatılıyor · Esc ile düzenlemeye dön</div></div>`
-    : `<div class="stage" id="stage">${stageObjs()}${stageSafeHtml()}${!scene()?.bg && !scene()?.bgUrl ? '<div class="stage-bg-empty"><span>Bu sahnenin arka planı yok</span><button class="b sec" data-a="bgPickStage" data-tur="arka-plan">' + ic('image', 13) + 'Arka plan seç</button></div>' : ''}${SELBOX}</div>${tbarHtml(U.obj && objById(U.obj))}`;
-  const mid = `<div class="canvtop sahne-canvtop"><div class="crumb">${ic('image', 14)}<b>${esc(scene().title)}</b><span class="cap num sahne-nesne-sayisi">${objs.length} nesne</span></div>${modeSeg}<div class="sahne-canvtop-r" style="display:flex;gap:6px;align-items:center">${playing ? `<button class="b sec" data-a="oyRestart">${ic('rewind', 13)}Baştan</button>` : `<span class="cap hide-sm" style="margin-right:6px">Sürükle: taşı. Kenar tutamağı: boyutla. Delete: sil.</span><button class="b sec sahne-nesne-btn" data-a="objAdd" aria-label="Nesne ekle">${ic('plus', 13)}<span class="sahne-nesne-txt">Nesne</span></button>`}</div></div>
+  return showToggle && !!U.stagePlay;
+}
+SAYFA.sahne = {
+  ad: 'Sahne',
+  ikon: 'image',
+  ciz() {
+    const playing = sahnePlayingMi();
+    const showToggle = !window.DOCK || DOCK.prefs.playView !== 'panel';
+    const objs = ensureObjs(U.scene); if (U.obj && !objById(U.obj)) U.obj = null;
+    if (!U.obj && U.objScene !== U.scene) { const co = objs.find(o => o.comps.some(c => c.t === 'karakter')); U.obj = co?.id || null; }
+    U.objScene = U.scene;
+    const modeSeg = showToggle ? `<div class="seg stage-mode-seg" role="tablist" aria-label="Tuval kipi">
+      <button class="${!playing ? 'on' : ''}" role="tab" aria-selected="${!playing}" data-a="stageEdit">${ic('edit', 12)}Düzenle</button>
+      <button class="${playing ? 'on' : ''}" role="tab" aria-selected="${playing}" data-a="stagePlay">${ic('play', 11)}Oyna</button>
+    </div>` : '';
+    const stageBody = playing
+      ? `<div class="stage stage-playing" id="stage"><div class="game uyum-genisle stage-game" id="stage-game" data-a="oyNext" tabindex="0" aria-label="Sahne önizlemesi"></div>${stageSafeHtml()}<div class="stage-play-badge">Oynatılıyor · Esc ile düzenlemeye dön</div></div>`
+      : `<div class="stage" id="stage">${stageObjs()}${stageSafeHtml()}${!scene()?.bg && !scene()?.bgUrl ? '<div class="stage-bg-empty"><span>Bu sahnenin arka planı yok</span><button class="b sec" data-a="bgPickStage" data-tur="arka-plan">' + ic('image', 13) + 'Arka plan seç</button></div>' : ''}${SELBOX}</div>${tbarHtml(U.obj && objById(U.obj))}`;
+    return `<div class="canvtop sahne-canvtop"><div class="crumb">${ic('image', 14)}<b>${esc(scene().title)}</b><span class="cap num sahne-nesne-sayisi">${objs.length} nesne</span></div>${modeSeg}<div class="sahne-canvtop-r" style="display:flex;gap:6px;align-items:center">${playing ? `<button class="b sec" data-a="oyRestart">${ic('rewind', 13)}Baştan</button>` : `<span class="cap hide-sm" style="margin-right:6px">Sürükle: taşı. Kenar tutamağı: boyutla. Delete: sil.</span><button class="b sec sahne-nesne-btn" data-a="objAdd" aria-label="Nesne ekle">${ic('plus', 13)}<span class="sahne-nesne-txt">Nesne</span></button>`}</div></div>
     <div class="stagewrap" id="sw" data-tur="sahne-tuval">${stageBody}</div>`;
-  app.innerHTML = shell('sahne', mid, sahneInsp());
-  bindTree();
-  if (playing) {
-    OY.inline = true;
-    if (!OY.st || OY.st.startSid !== U.scene) OY.reset(U.scene);
-    else { const anim = !OY._noAnim; OY._noAnim = false; OY.draw(anim); }
-  } else {
-    bindStage();
-    requestAnimationFrame(selBoxPlace); document.fonts?.ready.then(() => U.view === 'sahne' && !U.stagePlay && selBoxPlace());
-  }
+  },
+  sonra(kok) {
+    bindTree(kok);
+    if (sahnePlayingMi()) {
+      OY.inline = true;
+      if (!OY.st || OY.st.startSid !== U.scene) OY.reset(U.scene);
+      else { const anim = !OY._noAnim; OY._noAnim = false; OY.draw(anim); }
+    } else {
+      bindStage(kok);
+      requestAnimationFrame(selBoxPlace); document.fonts?.ready.then(() => panelGorunur('sahne') && !U.stagePlay && selBoxPlace());
+    }
+    if (kok) kok._bagli = true;
+  },
+  denetci() { return sahneInsp(); },
 };
-addEventListener('resize', () => { if (U.view === 'sahne' && !U.stagePlay) selBoxPlace(); });
+V.sahne = app => { app.innerHTML = shell('sahne'); SAYFA.sahne.sonra(app); };
+addEventListener('resize', () => { if (panelGorunur('sahne') && !U.stagePlay) selBoxPlace(); });
 let d = null;
-function bindStage() {
+function bindStage(kok) {
   if (U.stagePlay) return;
-  const st = $('#stage'); if (!st) return;
+  const st = (kok && kok.querySelector ? kok.querySelector('#stage') : null) || $('#stage'); if (!st || st._bagli) return; st._bagli = true;
   st.addEventListener('pointerdown', e => {
     if (U.stagePlay) return;
     const h = e.target.closest('.selbox i'); const sr = st.getBoundingClientRect();
@@ -594,7 +659,7 @@ function bindStage() {
     d.sr = sr; $('#stage').setPointerCapture(e.pointerId);
   });
   document.onpointermove = e => {
-    if (!d || U.view !== 'sahne' || U.stagePlay) return; const sr = d.sr;
+    if (!d || !panelGorunur('sahne') || U.stagePlay) return; const sr = d.sr;
     if (d.k === 'move') { const dx = (e.clientX - d.sx) / sr.width * 100, dy = (e.clientY - d.sy) / sr.height * 100; if (Math.abs(dx) + Math.abs(dy) > .3) d.moved = true; if (!d.moved) return; d.o.x = Math.round((d.x + dx) * 2) / 2; d.o.y = Math.round((d.y + dy) * 2) / 2; d.kids.forEach(([k, x, y]) => { k.x = x + d.o.x - d.x; k.y = y + d.o.y - d.y; }); }
     else { d.moved = true; d.o.w = Math.max(4, Math.min(160, Math.round((d.w + d.side * (e.clientX - d.sx) / sr.width * 200) * 2) / 2)); }
     redrawStage();
@@ -602,7 +667,7 @@ function bindStage() {
   document.onpointerup = () => { if (d?.moved) { H.past.push(d.before); H.fut = []; savedSoon(); d = null; render(); } d = null; };
 }
 document.addEventListener('keydown', e => {
-  if (U.view !== 'sahne' || U.stagePlay || e.target.closest('input,textarea,select,[contenteditable=true]') || $('.scrim') || $('#menu') || !U.obj) return;
+  if (!panelGorunur('sahne') || U.stagePlay || e.target.closest('input,textarea,select,[contenteditable=true]') || $('.scrim') || $('#menu') || !U.obj) return;
   const o = objById(U.obj); if (!o) return;
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); if (o.comps.some(c => c.bg)) toast('Arka plan silinmez; gizleyebilir ya da resmini değiştirebilirsin'); else delObj(o.id); }
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); dupObj(o.id); }

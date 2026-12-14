@@ -1,0 +1,16 @@
+/* A4: katmanlı karakter, ifade harmanı ve sprite sayfası */
+.a4-katmanlar{position:relative;width:100%;aspect-ratio:200/250}
+.a4-katman{position:absolute;inset:0;pointer-events:none}
+.a4-katman img{width:100%;height:100%;object-fit:contain;display:block}
+.a4-katman svg{width:100%;height:100%;display:block}
+.anim .a4yuz-eski{position:relative}
+.anim .a4yuz-yeni{position:absolute;inset:0}
+.anim .a4yuz-yeni svg,.anim .a4yuz-yeni img{width:100%;height:100%;display:block}
+.a4yuz{pointer-events:none}
+.a4-sayfa{width:100%;aspect-ratio:200/250;background-repeat:no-repeat}
+.a4-kat-satir{display:flex;gap:8px;align-items:center}
+.a4-kat-satir .field{flex:1;min-width:0}
+.a4-den-aciklama{margin:0;line-height:17px}
+@media (max-width:760px){
+  .a4-kat-satir .b{min-height:44px}
+}

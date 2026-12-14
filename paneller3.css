@@ -152,8 +152,8 @@
   .p3-ui-stagewrap{min-height:280px}
   .p3-exp-cards,.p3-exp-grid,.p3-tpl-grid{grid-template-columns:1fr}
   .p3-set-body{flex-direction:column}
-  .p3-set-nav{width:auto;flex-direction:row;box-shadow:inset 0 -1px 0 var(--hair);flex:none}
-  .p3-set-nav .nav{width:auto;white-space:nowrap}
+  .p3-set-nav{width:auto;flex-direction:row;box-shadow:inset 0 -1px 0 var(--hair);flex:none;overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;max-width:100%}
+  .p3-set-nav .nav{width:auto;white-space:nowrap;flex:none}
 }
 @media (max-width:760px){
   .pcard .cv{aspect-ratio:16/9;max-height:168px}
@@ -161,4 +161,17 @@
   .p3-pcard-more{opacity:1;width:36px;height:36px}
   .hm-top{height:auto;flex-wrap:wrap;padding:10px 12px}
   .hm-tbl th:nth-child(2),.hm-tbl td:nth-child(2){display:none}
+}
+
+/* D2: oyuncu arayüzü sayfa paneli (pg-) */
+.pg-oyuncu .p3-ui-left{width:220px}
+.pg-oyuncu .p3-ui-right{width:320px}
+@container (max-width:560px){
+  .pg-oyuncu .p3-ui-left{width:auto;flex:none}
+  .pg-oyuncu .p3-ui-right{width:auto;flex:none;max-height:42%;overflow:auto}
+  .pg-oyuncu .p3-ui-stagewrap{min-height:150px;padding:10px}
+}
+@container (max-width:359px){
+  .pg-oyuncu .p3-ui-mid .canvtop .crumb .cap{display:none}
+  .pg-oyuncu .pg-anim-ikincil{display:none}
 }

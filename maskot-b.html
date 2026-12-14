@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maskot önizleme — Varyant B</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Inter, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #101114;
+    color: #E6E7EA;
+  }
+  header { padding: 24px 28px 8px; }
+  header h1 { font-size: 22px; font-weight: 600; margin: 0 0 6px; }
+  header p { font-size: 13px; color: #A0A3AB; margin: 0; max-width: 640px; line-height: 1.5; }
+  .serit { margin: 20px 28px 28px; border-radius: 12px; padding: 20px 22px 24px; }
+  .serit.koyu { background: #18191C; color: #E6E7EA; }
+  .serit.acik { background: #FFFFFF; color: #232529; }
+  .serit h2 { font-size: 14px; font-weight: 600; margin: 0 0 18px; }
+  .serit.koyu h2 { color: #A0A3AB; }
+  .serit.acik h2 { color: #6B7180; }
+  .grup { margin-bottom: 26px; }
+  .grup:last-child { margin-bottom: 4px; }
+  .grup h3 { font-size: 13px; font-weight: 600; margin: 0 0 12px; }
+  .pozlar { display: flex; flex-wrap: wrap; gap: 14px; }
+  .hucre {
+    min-width: 188px;
+    border-radius: 10px;
+    padding: 14px 14px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .serit.koyu .hucre { background: #202125; }
+  .serit.acik .hucre { background: #F2F3F5; }
+  .boyutlar { display: flex; align-items: flex-end; gap: 14px; min-height: 132px; }
+  .boyutlar figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .boyutlar figcaption { font-size: 11px; }
+  .serit.koyu figcaption { color: #868A93; }
+  .serit.acik figcaption { color: #868A93; }
+  .etiket { font-size: 12px; font-weight: 500; margin-top: 8px; }
+  .alt { display: flex; gap: 22px; }
+  .alt .yon { display: flex; flex-direction: column; align-items: center; }
+  .alt .yon span { font-size: 11px; margin-top: 2px; }
+  .serit.koyu .alt .yon span { color: #A0A3AB; }
+  .serit.acik .alt .yon span { color: #6B7180; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Maskot önizleme — Varyant B</h1>
+  <p>Ayaz (kar baykuşu) ve Duman (kuzgun): beş poz, üç boyutta. Gövde tüyleri ton basamaklarıyla,
+     tek radyal gölge basamaklı kopyalarla. Koyu ve açık zeminde ayrı şeritlerde; göster pozunun sağ ve sol yönleri yan yana.</p>
+</header>
+<main id="seritler"></main>
+<script src="maskotlar-b.js"></script>
+<script>
+(function () {
+  var BOYUTLAR = [128, 72, 40];
+  var POZLAR = [
+    { ad: 'anlat' },
+    { ad: 'selam' },
+    { ad: 'goster', yonler: ['sag', 'sol'] },
+    { ad: 'dusun' },
+    { ad: 'sevin' }
+  ];
+  var KIMLER = [
+    { id: 'ayaz', ad: 'Ayaz, kar baykuşu' },
+    { id: 'duman', ad: 'Duman, kuzgun' }
+  ];
+  var SERITLER = [
+    { sinif: 'koyu', ad: 'Koyu zemin #18191C' },
+    { sinif: 'acik', ad: 'Açık zemin #FFFFFF' }
+  ];
+
+  function boyutGrubu(kim, poz, yon) {
+    var html = '<div class="boyutlar">';
+    BOYUTLAR.forEach(function (b) {
+      html += '<figure>' + window.MASKOT.svg(kim, poz, b, { yon: yon }) + '<figcaption>' + b + '</figcaption></figure>';
+    });
+    return html + '</div>';
+  }
+
+  function hucre(kim, pozObj) {
+    if (pozObj.yonler) {
+      var alt = pozObj.yonler.map(function (y) {
+        return '<div class="yon">' + boyutGrubu(kim, pozObj.ad, y)
+          + '<span>' + (y === 'sag' ? 'sağ' : 'sol') + '</span></div>';
+      }).join('');
+      return '<div class="hucre"><div class="alt">' + alt + '</div>'
+        + '<div class="etiket">göster</div></div>';
+    }
+    return '<div class="hucre">' + boyutGrubu(kim, pozObj.ad, 'sag')
+      + '<div class="etiket">' + pozObj.ad + '</div></div>';
+  }
+
+  var html = '';
+  SERITLER.forEach(function (serit) {
+    html += '<section class="serit ' + serit.sinif + '"><h2>' + serit.ad + '</h2>';
+    KIMLER.forEach(function (kim) {
+      html += '<div class="grup"><h3>' + kim.ad + '</h3><div class="pozlar">';
+      POZLAR.forEach(function (pozObj) { html += hucre(kim.id, pozObj); });
+      html += '</div></div>';
+    });
+    html += '</section>';
+  });
+  document.getElementById('seritler').innerHTML = html;
+})();
+</script>
+</body>
+</html>

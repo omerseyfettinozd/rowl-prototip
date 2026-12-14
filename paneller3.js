@@ -57,6 +57,9 @@
   }
   function applyEdPrefs() {
     document.body.style.fontSize = edPrefs.fontSize + 'px';
+    /* Z2/ED-32: arayüz dili köke işlenir; çeviri modülü (ek-z2dil) bunu dinler */
+    document.documentElement.dataset.uiLang = edPrefs.lang === 'en' ? 'en' : 'tr';
+    try { document.dispatchEvent(new CustomEvent('rowl:ui-dil', { detail: { dil: edPrefs.lang } })); } catch (e) { }
   }
   loadEdPrefs();
 
@@ -73,58 +76,139 @@
   /* ========================================================================
      1) DIŞA AKTAR / DERLE + DURUM KARTI + DERLEME PANELİ
      ======================================================================== */
+  /* B5: hedef kartları (PL-01…06, VP-14…17) */
   const EXPORT_TARGETS = [
-    { id: 'desktop', name: 'Bilgisayar (Linux/Windows/macOS)', sub: 'AppImage · .exe · .app', icon: 'desktop', signLabel: 'Kod imzası (macOS / Windows)' },
-    { id: 'android', name: 'Android (APK)', sub: 'APK / AAB · min SDK 24', icon: 'phone', signLabel: 'Keystore imzası (.jks)' },
     { id: 'web', name: 'Web', sub: 'HTML5 paketi (tarayıcıda çalışır)', icon: 'globe', signLabel: 'Bütünlük özeti (SHA-256)' },
+    { id: 'linux-x64', name: 'Linux x86_64', sub: 'Kendini açan .sh, AppImage ya da taşınabilir klasör', icon: 'desktop', signLabel: 'Paket imzası (.sig)' },
+    { id: 'linux-arm64', name: 'Linux arm64', sub: 'Kendini açan .sh, AppImage ya da taşınabilir klasör', icon: 'desktop', signLabel: 'Paket imzası (.sig)' },
+    { id: 'windows', name: 'Windows', sub: 'Yükleyici sihirbazı ya da taşınabilir .exe', icon: 'desktop', signLabel: 'Kod imzası (Windows)' },
+    { id: 'macos', name: 'macOS', sub: '.app paketi (imza/noter sonra)', icon: 'desktop', signLabel: 'Kod imzası (macOS)' },
+    { id: 'android', name: 'Android', sub: 'APK / AAB', icon: 'phone', signLabel: 'Keystore imzası (.jks)' },
+    { id: 'ios', name: 'iOS', sub: '.ipa paketi (Faz 4)', icon: 'phone', signLabel: 'Uygulama imzası' },
     { id: 'pkg', name: 'Yalnız paket (.rowlpkg)', sub: 'Taşınabilir Rowl oyun paketi', icon: 'folder', signLabel: 'Paket imzası (.sig)' },
   ];
 
+  /* Z2/VP-14+VP-15: hedefe göre paket türü seçimi */
+  const PAKET_TURLERI = {
+    'linux-x64': [{ id: 'ac-sh', ad: 'Kendini açan .sh' }, { id: 'appimage', ad: 'AppImage' }, { id: 'tasinabilir', ad: 'Taşınabilir klasör' }],
+    'linux-arm64': [{ id: 'ac-sh', ad: 'Kendini açan .sh' }, { id: 'appimage', ad: 'AppImage' }, { id: 'tasinabilir', ad: 'Taşınabilir klasör' }],
+    windows: [{ id: 'yukleyici', ad: 'Yükleyici (kurulum sihirbazı)' }, { id: 'tasinabilir-exe', ad: 'Taşınabilir .exe' }],
+  };
+  function paketSecenekleri(targetId) { return PAKET_TURLERI[targetId] || []; }
+  function paketAdiBul(targetId, opt) {
+    const liste = paketSecenekleri(targetId);
+    if (!liste.length || !opt || !opt.paketTuru) return '';
+    const bul = liste.find(x => x.id === opt.paketTuru);
+    return bul ? bul.ad : '';
+  }
+
   const expSt = {
-    target: 'desktop',
+    target: 'web',
     opts: {
-      desktop: { version: '0.1.0', icon: 'Varsayılan proje simgesi', sign: false, signKey: '', compress: 'dengeli', webp: true },
-      android: { version: '0.1.0', icon: 'Varsayılan proje simgesi', sign: true, signKey: 'release.jks', compress: 'kucuk', webp: true },
       web: { version: '0.1.0', icon: 'Varsayılan proje simgesi', sign: false, signKey: '', compress: 'kucuk', webp: true },
+      'linux-x64': { version: '0.1.0', icon: 'Varsayılan proje simgesi', sign: false, signKey: '', compress: 'dengeli', webp: true, paketTuru: 'ac-sh' },
+      'linux-arm64': { version: '0.1.0', icon: 'Varsayılan proje simgesi', sign: false, signKey: '', compress: 'dengeli', webp: true, paketTuru: 'ac-sh' },
+      windows: { version: '0.1.0', icon: 'Varsayılan proje simgesi', sign: false, signKey: '', compress: 'dengeli', webp: true, paketTuru: 'tasinabilir-exe' },
+      macos: { version: '0.1.0', icon: 'Varsayılan proje simgesi', sign: false, signKey: '', compress: 'dengeli', webp: true },
+      android: { version: '0.1.0', icon: 'Varsayılan proje simgesi', sign: true, signKey: 'release.jks', compress: 'kucuk', webp: true },
+      ios: { version: '0.1.0', icon: 'Varsayılan proje simgesi', sign: false, signKey: '', compress: 'dengeli', webp: true },
       pkg: { version: '0.1.0', icon: 'Varsayılan proje simgesi', sign: true, signKey: 'rowl-anahtar.pem', compress: 'dengeli', webp: true },
     },
   };
 
-  function showBuildStatusCard(target, opt) {
+  function expBoyut(kb) { return kb >= 1024 ? (kb / 1024).toFixed(1).replace('.', ',') + ' MB' : Math.round(kb) + ' KB'; }
+  /* Derleme benzetimi çıktı listesi: ad + boyut tahmini (VP-02) */
+  function expDosyalari(target, opt) {
+    const n = (S.assets || []).length, sahneSayi = Object.keys(S.scenes || {}).length;
+    const varlikKb = 180 + n * 420, oyunKb = 620 + sahneSayi * 90;
+    const F = (ad, kb) => ({ ad, boyut: expBoyut(kb) });
+    switch (target.id) {
+      case 'web': return [F('index.html', 48), F('oyun.wasm', 8200 + sahneSayi * 120), F('oyun.rowlpkg', oyunKb + varlikKb), ...(opt.webp ? [F('görseller (WebP)', Math.round(varlikKb * .35))] : [])];
+      case 'linux-x64':
+        if (opt.paketTuru === 'appimage') return [F('RowlGame.AppImage', 15800), F('game.rowlpkg', oyunKb + varlikKb)];
+        if (opt.paketTuru === 'tasinabilir') return [F('klasör/RowlGame', 14500), F('game.rowlpkg', oyunKb + varlikKb)];
+        return [F('RowlGame.sh (kendini açan)', 1180), F('game.rowlpkg', oyunKb + varlikKb)];
+      case 'linux-arm64':
+        if (opt.paketTuru === 'appimage') return [F('RowlGame-arm64.AppImage', 15400), F('game.rowlpkg', oyunKb + varlikKb)];
+        if (opt.paketTuru === 'tasinabilir') return [F('klasör/RowlGame', 14200), F('game.rowlpkg', oyunKb + varlikKb)];
+        return [F('RowlGame-arm64.sh (kendini açan)', 1150), F('game.rowlpkg', oyunKb + varlikKb)];
+      case 'windows':
+        if (opt.paketTuru === 'yukleyici') return [F('kurulum.exe (sihirbaz)', 4200), F('Oyun.exe', 16800), F('game.rowlpkg', oyunKb + varlikKb)];
+        return [F('Oyun.exe (taşınabilir)', 16800), F('game.rowlpkg', oyunKb + varlikKb)];
+      case 'macos': return [F('Oyun.app', 15200), F('game.rowlpkg', oyunKb + varlikKb)];
+      case 'android': return [F('oyun.apk', 9800 + varlikKb), F('oyun.aab', 8600 + varlikKb)];
+      case 'ios': return [F('oyun.ipa (Faz 4)', 10200 + varlikKb)];
+      default: return [F('oyun.rowlpkg', oyunKb + varlikKb), ...(opt.sign ? [F('oyun.rowlpkg.sig', 1)] : [])];
+    }
+  }
+
+  function showBuildStatusCard(target, opt, build) {
+    const paketAdi = (build && build.paketAdi) || (opt && opt.paketAdi) || paketAdiBul(target.id, opt);
     $('#p3-build-card')?.remove();
     const card = document.createElement('aside');
     card.id = 'p3-build-card';
     card.className = 'fl p3-build-card';
     card.setAttribute('role', 'status');
+    card.dataset.tur = 'derleme-durum-karti';
+    const adimlar = ['Doğrula', 'Varlıkları paketle', 'Derle', 'İmzala'];
     card.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
       <div style="display:flex;align-items:center;gap:8px;min-width:0">
         ${ic(target.icon, 15, 'var(--acc)')}
-        <span style="font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(target.name)}</span>
+        <span style="font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(target.name)}${paketAdi ? ' · ' + esc(paketAdi) : ''}</span>
         <span class="cap num">v${esc(opt.version)}</span>
       </div>
       <button class="ib" data-bc-close aria-label="Kapat">${ic('close', 13)}</button>
     </div>
     <div class="p3-bbar" aria-label="Derleme ilerlemesi"><i style="width:0%"></i></div>
     <div class="p3-bsteps">
-      <span>${ic('check', 11, 'var(--t4)')}Doğrula</span>·
-      <span>Varlıkları paketle</span>·
-      <span>Derle</span>·
-      <span>İmzala</span>
+      ${adimlar.map((a, i) => `<span class="yayim-step" data-step="${i}">${esc(a)}</span>${i < adimlar.length - 1 ? '·' : ''}`).join('')}
     </div>
-    <div class="p3-bstatus">
-      ${ic('warn', 14, 'var(--warn)')}
-      <div><b style="color:var(--t1);font-weight:600;display:block">Prototipte derleme yapılmaz</b>
-      <span>Bu kart işlem adımlarını gösterir. Gerçek derleme masaüstü Rowl uygulamasında çalışır.</span></div>
+    <div class="p3-bstatus" data-bstatus>
+      ${ic('wait', 14, 'var(--warn)')}
+      <div><b style="color:var(--t1);font-weight:600;display:block">Derleme benzetimi sürüyor</b>
+      <span data-bstatus-text>Doğrula çalışıyor (benzetim)…</span></div>
     </div>
+    <div class="yayim-files" data-bfiles data-tur="yayim-dosya-listesi" hidden></div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
       <button class="b ghost" style="padding:0 6px;height:26px" data-bc-panel>${ic('history', 13)}Derleme paneli</button>
       <button class="b sec" style="height:26px" data-bc-close>Kapat</button>
     </div>`;
+    const bar = card.querySelector('.p3-bbar i');
+    const stepEls = [...card.querySelectorAll('.yayim-step')];
+    const txt = card.querySelector('[data-bstatus-text]');
+    const bEl = card.querySelector('[data-bstatus]');
+    let timer = null;
+    const durdur = () => { if (timer) { clearInterval(timer); timer = null; } };
+    const bitir = () => {
+      durdur();
+      if (!card.isConnected) return;
+      bar.style.width = '100%';
+      stepEls.forEach((s, j) => { s.classList.add('on'); s.innerHTML = ic('check', 11, 'var(--ok)') + esc(adimlar[j]); });
+      const b = build || {};
+      const dosya = (b.dosyalar || []).map(f => `<div class="yayim-file"><b>${esc(f.ad)}</b><span class="num">${esc(f.boyut)}</span></div>`).join('');
+      const fbox = card.querySelector('[data-bfiles]');
+      if (fbox && dosya) { fbox.hidden = false; fbox.innerHTML = `<span class="lab">Çıktı dosyaları (tahmini)</span>${dosya}`; }
+      if (bEl) bEl.innerHTML = `${ic('check', 14, 'var(--ok)')}<div><b style="color:var(--t1);font-weight:600;display:block">Benzetim tamamlandı</b><span>${paketAdi ? esc(paketAdi) + ' · ' : ''}Doğrulama: ${esc(b.dogrulama || 'Geçti')} · İmza: ${esc(b.sign ? 'İmzalı' + (b.signKey ? ' (' + b.signKey + ')' : '') : 'İmzasız')}. Prototipte benzetim: gerçek dosya üretilmez.</span></div>`;
+    };
+    const azalt = (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || document.documentElement.dataset.reduceMotion === '1';
+    if (azalt) requestAnimationFrame(bitir);
+    else {
+      let i = -1;
+      timer = setInterval(() => {
+        if (!card.isConnected) { durdur(); return; }
+        i++;
+        if (i >= adimlar.length) { bitir(); return; }
+        bar.style.width = Math.round((i + 1) / adimlar.length * 100) + '%';
+        stepEls.forEach((s, j) => s.classList.toggle('on', j <= i));
+        if (txt) txt.textContent = adimlar[i] + ' çalışıyor (benzetim)…';
+      }, 420);
+    }
     card.onclick = e => {
-      if (e.target.closest('[data-bc-close]')) { card.remove(); return; }
+      if (e.target.closest('[data-bc-close]')) { durdur(); card.remove(); return; }
       if (e.target.closest('[data-bc-panel]')) {
+        durdur();
         card.remove();
-        if (!['yaz', 'akis', 'sahne'].includes(U.view)) go('yaz');
+        if (!calismaAlaninda(U.view)) go('yaz');
         DOCK?.openPanel?.('derleme');
       }
     };
@@ -152,8 +236,8 @@
           <button class="ib" data-x="0" aria-label="Kapat">${ic('close', 14)}</button>
         </div>
 
-        <div class="p3-exp-cards">
-          ${EXPORT_TARGETS.map(t => `<button class="p3-exp-card ${t.id === target.id ? 'on' : ''}" data-exp-t="${t.id}" aria-pressed="${t.id === target.id}">
+        <div class="p3-exp-cards" data-tur="yayim-hedefler">
+          ${EXPORT_TARGETS.map(t => `<button class="p3-exp-card ${t.id === target.id ? 'on' : ''}" data-exp-t="${t.id}" data-tur="yayim-hedef-${t.id}" aria-pressed="${t.id === target.id}">
             <span class="p3-exp-ic">${ic(t.icon, 16)}</span>
             <span style="min-width:0;flex:1">
               <span style="display:block;font-weight:600;font-size:13px">${esc(t.name)}</span>
@@ -165,7 +249,7 @@
         <div class="p3-exp-opts">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
             <span style="font-weight:600;font-size:13px">${esc(target.name)} seçenekleri</span>
-            <span class="p3-badge-mut">Adımlar: Doğrula · Paketle · Derle · İmzala</span>
+            <span class="p3-badge-mut">Adımlar: Doğrula · Paketle · Derle · İmzala${paketAdiBul(target.id, opt) ? ' · Paket: ' + esc(paketAdiBul(target.id, opt)) : ''}</span>
           </div>
           <div class="p3-exp-grid">
             <label><span class="lab">Sürüm adı</span><input class="field" data-exp-f="version" value="${esc(opt.version)}" placeholder="0.1.0"></label>
@@ -195,11 +279,21 @@
             <span class="cap">Görselleri hedef cihaza göre WebP olarak küçült</span>
             <button class="sw ${opt.webp ? 'on' : ''}" role="switch" aria-checked="${!!opt.webp}" data-exp-webp aria-label="WebP sıkıştırma"></button>
           </div>
+          ${paketSecenekleri(target.id).length ? `<div data-tur="yayim-paket-turu">
+            <span class="lab">Paket türü</span>
+            <div class="seg" style="display:flex;flex-wrap:wrap;gap:6px" role="group" aria-label="Paket türü">
+              ${paketSecenekleri(target.id).map(p => `<button class="${opt.paketTuru === p.id ? 'on' : ''}" data-exp-paket="${p.id}" data-tur="yayim-paket-${p.id}" aria-pressed="${opt.paketTuru === p.id}">${esc(p.ad)}</button>`).join('')}
+            </div>
+            <div class="cap" style="margin-top:4px">Seçilen tür derleme adımlarında ve bitti kartında gösterilir. Prototipte benzetim: gerçek dosya üretilmez.</div>
+          </div>` : ''}
+          ${S.yayin ? `<div class="cap">Yayın: ${S.yayin.kanal === 'beta' ? 'Beta' : 'Kararlı'} kanalı${S.yayin.yas ? ' · ' + esc(S.yayin.yas) : ''}${S.yayin.karistir ? ' · varlık koruma açık' : ''}${S.yayin.kayitImzasi ? ' · kayıt imzası açık' : ''}</div>` : ''}
         </div>
+
+        ${window.ROWL ? ROWL.cagir('disaAktar').filter(x => typeof x === 'string' && x).join('') : ''}
 
         ${issues.length ? `<div class="p3-warn-bar" role="status">
           ${ic('warn', 15, 'var(--warn)')}
-          <span style="flex:1"><b>${issues.length} sorun var</b>${warnPrompt ? ' · Derlemeden önce sorunları kontrol etmeni öneririz.' : ' · Sorunlar panelinde düzeltilebilir.'}</span>
+          <span style="flex:1"><b>${issues.length} sorun var</b>${warnPrompt ? ' · Derlemeden önce sorunları kontrol etmeni öneririz.' : ' · Sorunlar panelinde düzeltilebilir.'}${issues.some(i => /yazı tipi lisansı/i.test(i.text || '')) ? '<br><span data-tur="yazi-tipi-lisans-disa-uyari">Doğrulama: Yazı tipi lisansı bilinmiyor; derlemeden önce lisansı Oyuncu arayüzü temasında düzelt.</span>' : ''}</span>
           <button class="b sec" style="height:26px" data-exp-issues>Göster</button>
         </div>` : ''}
 
@@ -228,16 +322,18 @@
       const opt = expSt.opts[expSt.target];
       if (e.target.closest('[data-exp-sign]')) { opt.sign = !opt.sign; draw(); return; }
       if (e.target.closest('[data-exp-webp]')) { opt.webp = !opt.webp; draw(); return; }
+      const pkBtn = e.target.closest('[data-exp-paket]');
+      if (pkBtn) { opt.paketTuru = pkBtn.dataset.expPaket; draw(); return; }
       if (e.target.closest('[data-exp-icon]')) { toast('Prototipte simge dosyası seçilmez'); return; }
       if (e.target.closest('[data-exp-issues]')) {
         close();
-        if (!['yaz', 'akis', 'sahne'].includes(U.view)) go('yaz');
+        if (!calismaAlaninda(U.view)) go('yaz');
         DOCK?.openPanel?.('sorunlar');
         return;
       }
       if (e.target.closest('[data-exp-hist]')) {
         close();
-        if (!['yaz', 'akis', 'sahne'].includes(U.view)) go('yaz');
+        if (!calismaAlaninda(U.view)) go('yaz');
         DOCK?.openPanel?.('derleme');
         return;
       }
@@ -250,7 +346,8 @@
         }
         const target = EXPORT_TARGETS.find(x => x.id === expSt.target) || EXPORT_TARGETS[0];
         if (!Array.isArray(S.builds)) S.builds = [];
-        S.builds.unshift({
+        const yayin = (S.yayin && typeof S.yayin === 'object') ? S.yayin : {};
+        const build = {
           id: nid('bld'),
           targetId: target.id,
           targetName: target.name,
@@ -258,11 +355,25 @@
           version: opt.version || '0.1.0',
           compress: opt.compress,
           date: nowStamp(),
-          status: 'Prototipte derlenmedi',
-        });
-        log(`Derleme istendi (${target.name} v${opt.version}) — prototipte derleme yapılmaz`, 'warn');
+          status: 'Benzetimle tamamlandı',
+          kanal: yayin.kanal || 'kararli',
+          not: yayin.not || '',
+          icerikEtiketi: yayin.icerikEtiketi || '',
+          yas: yayin.yas || '',
+          karistir: !!yayin.karistir,
+          kayitImzasi: !!yayin.kayitImzasi,
+          sign: !!opt.sign,
+          signKey: opt.signKey || '',
+          paketTuru: opt.paketTuru || '',
+          paketAdi: paketAdiBul(target.id, opt),
+          dogrulama: (() => { const f = issues.some(i => /yazı tipi lisansı/i.test(i.text || '')); const b = issues.length ? issues.length + ' uyarı ile' : 'Geçti'; return f ? b + ' · yazı tipi lisansı bilinmiyor' : b; })(),
+          dosyalar: expDosyalari(target, opt),
+        };
+        S.builds.unshift(build);
+        try { if (typeof ROWL_PROJE_KAYDET === 'function') ROWL_PROJE_KAYDET(); } catch (e) { }
+        log(`Derleme benzetimi (${target.name}${build.paketAdi ? ' · ' + build.paketAdi : ''} v${opt.version}): doğrulama ${build.dogrulama}, imza ${build.sign ? 'var' : 'yok'} — gerçek dosya üretilmez`, 'info');
         close();
-        showBuildStatusCard(target, opt);
+        showBuildStatusCard(target, { ...opt, version: build.version }, build);
         if (window.DOCK && $('[data-dk-panel="derleme"]')) DOCK.refresh(['derleme']);
       }
     };
@@ -299,10 +410,18 @@
           <span style="flex:1;min-width:0;display:flex;flex-direction:column">
             <span style="font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(b.targetName)} <span class="cap num">v${esc(b.version)}</span></span>
             <span class="cap num">${esc(b.date)} · ${esc(b.compress)}</span>
+            <span class="yayim-meta" style="margin-top:3px">
+              ${b.kanal ? `<span class="p3-badge-mut">${b.kanal === 'beta' ? 'Beta' : 'Kararlı'}</span>` : ''}
+              ${b.paketAdi ? `<span class="p3-badge-mut">${esc(b.paketAdi)}</span>` : ''}
+              ${b.sign !== undefined ? `<span class="${b.sign ? 'p3-badge-ok' : 'p3-badge-mut'}">${b.sign ? 'İmzalı' : 'İmzasız'}</span>` : ''}
+              ${b.dogrulama ? `<span class="cap">Doğrulama: ${esc(b.dogrulama)}</span>` : ''}
+              ${b.karistir ? `<span class="cap">Varlık koruma açık</span>` : ''}
+            </span>
+            ${Array.isArray(b.dosyalar) && b.dosyalar.length ? `<span class="cap num" data-tur="yayim-dosya-listesi">${esc(b.dosyalar[0].ad)}${b.dosyalar.length > 1 ? ' · +' + (b.dosyalar.length - 1) + ' dosya' : ''}</span>` : ''}
           </span>
-          <span class="p3-badge-warn">${esc(b.status)}</span>
+          <span class="${b.status && String(b.status).includes('tamamlandı') ? 'p3-badge-ok' : 'p3-badge-warn'}">${esc(b.status)}</span>
         </div>`).join('')}</div>
-        <div class="p2-foot"><span class="cap">Prototipte derleme yapılmaz</span></div>
+        <div class="p2-foot"><span class="cap">Prototipte benzetim: gerçek dosya üretilmez</span></div>
       </div>`;
     },
   });
@@ -319,6 +438,11 @@
     { id: 'gecmis', name: 'Geçmiş', icon: 'history', desc: 'Konuşulan satırların okuma geçmişi.' },
     { id: 'hud', name: 'Oyun içi göstergeler', icon: 'talk', desc: 'Konuşma kutusu, isim etiketi ve hızlı menü.' },
     { id: 'galeri', name: 'Galeri', icon: 'image', desc: 'Kilidi açılan sahne çizimleri (CG).' },
+    { id: 'secimler', name: 'Seçimler', icon: 'choice', desc: 'Seçim düğmelerinin görünümü, yerleşimi ve kilit hali.' },
+    { id: 'muzikodasi', name: 'Müzik odası', icon: 'music', desc: 'Duyulan parçaların kilidi ve çalma listesi.' },
+    { id: 'basarimlar', name: 'Başarımlar', icon: 'flag', desc: 'Açılan başarımların listesi.' },
+    { id: 'sonlar', name: 'Açılan sonlar', icon: 'check', desc: 'Ulaşılan sonların listesi ve sayımı.' },
+    { id: 'bolumler', name: 'Bölümler', icon: 'layers', desc: 'Bölüm seçme ekranı.' },
     { id: 'bildirim', name: 'Bildirim', icon: 'warn', desc: 'Başarım ve kayıt bildirim bandı.' },
   ];
 
@@ -330,7 +454,8 @@
     lblVoice: 'Seslendirme', lblAuto: 'Otomatik ilerleme', lblLang: 'Dil', lblWin: 'Pencere kipi',
     nameTag: 'İsim etiketi (örnek)', sampleLine: 'Örnek konuşma', qSave: 'Hızlı: Kaydet', qLoad: 'Hızlı: Yükle',
     qAuto: 'Hızlı: Otomatik', qSkip: 'Hızlı: Atla', qLog: 'Hızlı: Geçmiş', qOpt: 'Hızlı: Ayarlar',
-    locked: 'Kilitli etiketi', body: 'Bildirim metni',
+    locked: 'Kilitli etiketi', body: 'Bildirim metni', hintText: 'Kilit ipucu metni',
+    btnPlay: 'Çal düğmesi', hidden: 'Gizli başarım yazısı', btnStart: 'Bölüm düğmesi', btnRepeat: 'Tekrar düğmesi',
   };
 
   const FRAME_SVG = {
@@ -340,8 +465,32 @@
 
   const uiSt = { screen: 'hud', sel: 'panel', scope: 'project' };
 
+  /* Z2/OY-57: yazı tipi zinciri birincil → yedek → sistem */
+  function fontAile(ad) {
+    const a = String(ad || '').trim();
+    if (a === 'Inter') return "'Inter',system-ui,sans-serif";
+    if (a === 'Literata') return "'Literata',Georgia,serif";
+    if (a === 'Serif') return "Georgia,'Times New Roman',serif";
+    if (a === 'Sistem') return "system-ui,-apple-system,'Segoe UI',sans-serif";
+    if (!a) return '';
+    return "'" + a.replace(/'/g, '') + "',Georgia,serif";
+  }
+  function fontZinciri(th) {
+    if (!th || !th.font) return 'Literata,Georgia,serif';
+    const parcalar = [];
+    const ekle = s => { if (s && !parcalar.includes(s)) parcalar.push(s); };
+    ekle(fontAile(th.font));
+    ekle(fontAile(th.fontYedek));
+    ekle(/serif/i.test(fontAile(th.font)) ? 'Georgia,serif' : 'system-ui,sans-serif');
+    return parcalar.join(',');
+  }
   function ensurePlayerUi() {
     if (!S.playerUi) S.playerUi = JSON.parse(JSON.stringify(SEED.playerUi));
+    const th = S.playerUi.projectTheme;
+    if (th && typeof th === 'object') {
+      if (!th.fontYedek) th.fontYedek = th.font === 'Inter' ? 'Sistem' : th.font === 'Serif' ? 'Literata' : 'Inter';
+      if (!['ofl', 'ticari', 'bilinmiyor'].includes(String(th.fontLisans || '').toLocaleLowerCase('tr'))) th.fontLisans = ['Literata', 'Inter', 'Serif', 'Sistem'].includes(th.font) ? 'ofl' : 'bilinmiyor';
+    }
     return S.playerUi;
   }
 
@@ -384,7 +533,7 @@
     const th = effUiTheme(scrId);
     const ly = scr.layout;
     const tx = scr.texts;
-    const ff = th.font === 'Inter' ? 'Inter,system-ui,sans-serif' : th.font === 'Serif' ? 'Georgia,serif' : 'Literata,Georgia,serif';
+    const ff = fontZinciri(th);
     const alignItems = ly.align === 'center' ? 'center' : ly.align === 'right' ? 'flex-end' : 'stretch';
     const panelCss = `left:${ly.x}%;top:${ly.y}%;width:${ly.w}%;padding:${ly.pad}px;gap:${ly.gap}px;background:${th.surface}E6;color:${th.text};font-family:${ff};font-size:${th.fontSize}px;text-align:${ly.align};align-items:${alignItems};${frameStyleStr(th)}`;
     const btnCss = `background:${th.bg}C8;color:${th.text};border:1px solid ${th.accent}44;border-radius:${Math.min(th.radius, 12)}px;font-size:${Math.max(11, th.fontSize - 1)}px`;
@@ -488,6 +637,43 @@
           </div>
           <div style="display:flex;gap:8px;width:100%;justify-content:flex-end">${customHtml}<span class="p3-ui-el p3-ui-btn ${selCls('btnBack')}" data-ui-el="btnBack" style="padding:4px 12px;${btnCss};font-size:12px">${esc(tx.btnBack)}</span></div>
         </div>`;
+    } else if (scrId === 'secimler') {
+      const cs = scr.choiceStyle || { layout: 'liste', align: 'ortala', hoverBg: '', lockedOp: 50 };
+      const optCss = `background:${th.bg}C8;color:${th.text};border:1px solid ${th.accent}44;border-radius:${Math.min(th.radius, 12)}px;font-size:${Math.max(11, th.fontSize - 1)}px;padding:8px 12px`;
+      const optsStyle = cs.layout === 'izgara' ? 'display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%' : `display:flex;flex-direction:column;gap:8px;width:${cs.align === 'genis' ? '100%' : 'min(320px,86%)'};align-items:${cs.align === 'sol' ? 'flex-start' : 'stretch'}`;
+      body = `${ART.scene('cliff')}<div class="p3-ui-dim"></div>
+        <div class="p3-ui-panel p3-ui-el ${selCls('panel')}" data-ui-el="panel" style="${panelCss}">
+          <div class="p3-ui-el ${selCls('title')}" data-ui-el="title" style="font-weight:600;color:${th.accent};width:100%">${esc(tx.title)}</div>
+          <div class="p3-ui-el ${selCls('opts')}" data-ui-el="opts" style="${optsStyle}">
+            <span style="${optCss}">Kuleye çık, lambaya bak</span>
+            <span style="${optCss}">Limana in, haber al</span>
+            <span style="${optCss};opacity:${Math.max(0, Math.min(100, Number(cs.lockedOp) || 50)) / 100};border-style:dashed">${ic('lock', 11)} ${esc(tx.locked)}</span>
+          </div>
+          ${customHtml}
+        </div>`;
+    } else if (scrId === 'muzikodasi' || scrId === 'basarimlar' || scrId === 'sonlar' || scrId === 'bolumler') {
+      const satir = (ad, alt, acik) => `<div style="display:flex;align-items:center;gap:8px;width:100%;padding:6px 8px;border-radius:6px;background:${th.bg}AA;border:1px solid ${th.accent}33;${acik ? '' : 'opacity:.72'}">
+        <span style="color:${th.accent}">${ic(acik ? (scrId === 'muzikodasi' ? 'music' : scrId === 'basarimlar' ? 'flag' : scrId === 'sonlar' ? 'check' : 'layers') : 'lock', 13)}</span>
+        <span style="flex:1;min-width:0"><span style="display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(ad)}</span><span style="display:block;font-size:10.5px;opacity:.65;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(alt)}</span></span>
+        ${scrId === 'muzikodasi' && acik ? `<span style="padding:2px 8px;border-radius:6px;background:${th.accent};color:#111;font-size:11px">${esc(tx.btnPlay || 'Çal')}</span>` : ''}
+        ${scrId === 'bolumler' && acik ? `<span style="padding:2px 8px;border-radius:6px;background:${th.accent};color:#111;font-size:11px">${esc(tx.btnStart || 'Bu bölümden başla')}</span>` : ''}
+      </div>`;
+      let liste = [];
+      if (scrId === 'muzikodasi') liste = (S.muzikOdasi && S.muzikOdasi.length ? S.muzikOdasi : (S.assets || []).filter(a => a.kind === 'music').map(a => ({ ad: a.name, assetName: a.name, baslangictanAc: true })));
+      else if (scrId === 'basarimlar') liste = S.achievements || [];
+      else if (scrId === 'sonlar') liste = Object.values(S.scenes || {}).filter(s => s.son).map(s => ({ ad: s.sonAd || s.title, sahne: s.title }));
+      else liste = S.chapters || [];
+      body = `${ART.scene('cliff')}<div class="p3-ui-dim"></div>
+        <div class="p3-ui-panel p3-ui-el ${selCls('panel')}" data-ui-el="panel" style="${panelCss}">
+          <div class="p3-ui-el ${selCls('title')}" data-ui-el="title" style="font-weight:600;color:${th.accent};width:100%">${esc(tx.title)}</div>
+          <div class="p3-ui-el ${selCls('list')}" data-ui-el="list" style="width:100%;display:flex;flex-direction:column;gap:6px">
+            ${scrId === 'muzikodasi' ? liste.slice(0, 3).map((t, i) => satir(t.ad, t.not || t.assetName || '', !!(t.baslangictanAc || i === 0))).join('') : ''}
+            ${scrId === 'basarimlar' ? liste.slice(0, 3).map((a, i) => satir(i === 0 ? a.name : (a.hidden ? tx.hidden : a.name), a.desc || '', i === 0)).join('') : ''}
+            ${scrId === 'sonlar' ? (liste.length ? liste.slice(0, 3).map(s => satir(s.ad, s.sahne, false)).join('') : satir(tx.locked, 'Henüz son yok', false)) : ''}
+            ${scrId === 'bolumler' ? liste.slice(0, 3).map((ch, i) => satir(i === 0 ? ch.name : tx.locked, ch.name + ' · ' + (ch.scenes || []).length + ' sahne', i === 0)).join('') : ''}
+          </div>
+          <div style="display:flex;gap:8px;width:100%;justify-content:flex-end">${customHtml}<span class="p3-ui-el p3-ui-btn ${selCls('btnBack')}" data-ui-el="btnBack" style="padding:4px 12px;${btnCss};font-size:12px">${esc(tx.btnBack)}</span></div>
+        </div>`;
     } else {
       body = `${ART.scene('cliff')}
         <div class="p3-ui-panel p3-ui-el ${selCls('panel')}" data-ui-el="panel" style="${panelCss}">
@@ -546,11 +732,25 @@
             ${clr('accent', 'Vurgu', th.accent)}
           </div>
           <label><span class="lab">Yazı tipi</span>
-            <select class="field" onchange="P3.setUiTheme('font',this.value)">
+            <select class="field" onchange="P3.setUiTheme('font',this.value)" data-tur="yazi-tipi">
               <option value="Literata" ${th.font === 'Literata' ? 'selected' : ''}>Literata (hikâye)</option>
               <option value="Inter" ${th.font === 'Inter' ? 'selected' : ''}>Inter (arayüz)</option>
               <option value="Serif" ${th.font === 'Serif' ? 'selected' : ''}>Sistem Serif</option>
             </select>
+          </label>
+          <label><span class="lab">Yedek yazı tipi</span>
+            <select class="field" onchange="P3.setUiTheme('fontYedek',this.value)" data-tur="tema-yedek-yazi-tipi">
+              ${[['Literata','Literata (hikâye)'],['Inter','Inter (arayüz)'],['Serif','Sistem Serif'],['Sistem','Sistem (tarayıcı varsayılanı)']].map(([v,l]) => `<option value="${v}" ${(th.fontYedek || '') === v ? 'selected' : ''}>${l}</option>`).join('')}
+            </select>
+            <span class="cap" style="display:block;margin-top:3px">Birincil bulunamazsa yedek, o da yoksa sistem yazı tipi kullanılır.</span>
+          </label>
+          <label><span class="lab">Yazı tipi lisansı</span>
+            <select class="field" onchange="P3.setUiTheme('fontLisans',this.value)" data-tur="tema-yazi-tip-lisans">
+              <option value="ofl" ${th.fontLisans === 'ofl' ? 'selected' : ''}>OFL</option>
+              <option value="ticari" ${th.fontLisans === 'ticari' ? 'selected' : ''}>Ticari lisanslı</option>
+              <option value="bilinmiyor" ${th.fontLisans === 'bilinmiyor' ? 'selected' : ''}>Bilinmiyor</option>
+            </select>
+            ${th.fontLisans === 'bilinmiyor' ? '<span class="cap" data-tur="yazi-tipi-lisans-uyari" style="display:block;margin-top:3px;color:var(--warn)">Yazı tipi lisansı bilinmiyor; Sorunlar panelinde uyarı görünür.</span>' : ''}
           </label>
           <div class="nfs">
             <label class="nf"><span>Boyut</span><input type="number" min="11" max="28" value="${th.fontSize}" onchange="P3.setUiTheme('fontSize',+this.value)"><i>px</i></label>
@@ -617,6 +817,25 @@
         </div>
       </details>
 
+      ${uiSt.screen === 'secimler' ? (() => {
+        const cs = scr.choiceStyle || { layout: 'liste', align: 'ortala', hoverBg: '', hoverText: '', hoverBorder: '', pressedScale: 0.98, lockedOp: 50, lockedBorder: 'kesikli' };
+        const seg = (k, secenekler, simdiki) => `<div class="seg" style="display:grid;grid-template-columns:repeat(${secenekler.length},1fr)" data-tur="secim-${k === 'layout' ? 'yerlesim' : 'hiza'}">${secenekler.map(([v, lab]) => `<button class="${simdiki === v ? 'on' : ''}" onclick="B3.secimStil('${k}','${v}')">${lab}</button>`).join('')}</div>`;
+        return `<details class="p3-det" open>
+        <summary>${ic('choice', 13, 'var(--t3)')}<span style="flex:1">Seçim görünümü</span></summary>
+        <div class="p3-det-body">
+          <div><span class="lab">Yerleşim</span>${seg('layout', [['liste', 'Liste'], ['izgara', 'Izgara']], cs.layout)}</div>
+          <div><span class="lab">Hizalama</span>${seg('align', [['ortala', 'Orta'], ['sol', 'Sol'], ['genis', 'Geniş']], cs.align)}</div>
+          <label><span class="lab" data-tur="secim-ustune-gelme">Üstüne gelince zemin</span><input type="color" value="${esc(cs.hoverBg || th.accent)}" onchange="B3.secimStil('hoverBg',this.value)" style="width:100%;height:32px;border:0;background:none;cursor:pointer"></label>
+          <label><span class="lab">Üstüne gelince yazı</span><input type="color" value="${esc(cs.hoverText || th.text)}" onchange="B3.secimStil('hoverText',this.value)" style="width:100%;height:32px;border:0;background:none;cursor:pointer"></label>
+          <label><span class="lab">Üstüne gelince kenar</span><input type="color" value="${esc(cs.hoverBorder || th.accent)}" onchange="B3.secimStil('hoverBorder',this.value)" style="width:100%;height:32px;border:0;background:none;cursor:pointer"></label>
+          <label><span class="lab" data-tur="secim-basili">Basılınca küçülme</span><select class="field" onchange="B3.secimStil('pressedScale',+this.value)"><option value="1" ${Number(cs.pressedScale) === 1 ? 'selected' : ''}>Yok</option><option value="0.98" ${Number(cs.pressedScale) === 0.98 ? 'selected' : ''}>Hafif</option><option value="0.95" ${Number(cs.pressedScale) === 0.95 ? 'selected' : ''}>Belirgin</option></select></label>
+          <label><span class="lab" data-tur="secim-kilitli">Kilitli görünümü</span><select class="field" onchange="B3.secimStil('lockedBorder',this.value)"><option value="kesikli" ${cs.lockedBorder === 'kesikli' ? 'selected' : ''}>Kesikli kenar</option><option value="duz" ${cs.lockedBorder === 'duz' ? 'selected' : ''}>Düz kenar</option><option value="yok" ${cs.lockedBorder === 'yok' ? 'selected' : ''}>Kenarsız</option></select></label>
+          <div class="nfs"><label class="nf"><span>Kilitli solukluğu</span><input type="number" min="0" max="100" value="${esc(cs.lockedOp)}" onchange="B3.secimStil('lockedOp',+this.value)"><i>%</i></label></div>
+          <p class="cap" style="margin:0">Seçim stili oyunda uygulanır; varsayılanlar proje temasından gelir.</p>
+        </div>
+      </details>`;
+      })() : ''}
+
       <details class="p3-det">
         <summary>${ic('sound', 13, 'var(--t3)')}<span style="flex:1">Sesler</span></summary>
         <div class="p3-det-body">
@@ -658,13 +877,13 @@
     </div>`;
   }
 
-  V['oyuncu-arayuzu'] = app => {
+  function oyuncuGovde(panel) {
     const pui = ensurePlayerUi();
     const scr = pui.screens[uiSt.screen] || pui.screens.hud;
     const scrMeta = UI_SCREENS.find(x => x.id === uiSt.screen) || UI_SCREENS[0];
-    const leftHtml = `<aside class="isl p3-ui-left">
+    const leftHtml = `<aside class="isl p3-ui-left pg-sol">
       <div class="canvtop" style="padding:0 12px"><span style="font-weight:600;font-size:13px">Oyuncu ekranları</span><span class="cap num">${UI_SCREENS.length}</span></div>
-      <div style="padding:8px;flex:1;overflow:auto">
+      <div class="pg-sol-liste" style="padding:8px;flex:1;overflow:auto">
         ${UI_SCREENS.map(s => {
           const custom = !!pui.screens[s.id]?.useCustom;
           return `<button class="row ${uiSt.screen === s.id ? 'on' : ''}" style="padding-left:10px;min-height:36px" data-a="p3UiScreen" data-s="${s.id}">
@@ -677,44 +896,76 @@
       <div class="leftfoot"><div class="cap" style="padding:2px 4px;line-height:16px">Her ekran kendi çerçeve resmin, rengin ve metinlerinle özelleşir.</div></div>
     </aside>`;
 
-    const midHtml = `<main class="isl p3-ui-mid">
+    const midHtml = `<main class="isl p3-ui-mid${panel ? ' pg-ana' : ''}">
       <div class="canvtop" style="gap:8px;flex-wrap:wrap;height:auto;min-height:44px;padding:6px 12px">
         <div class="crumb">${ic(scrMeta.icon, 14)}<b>${esc(scrMeta.name)}</b><span class="cap hide-sm">${esc(scrMeta.desc)}</span></div>
         <div style="display:flex;align-items:center;gap:8px;margin-left:auto">
-          <div class="seg" role="tablist" aria-label="Tema kapsamı">
+          <div class="seg pg-sec" role="tablist" aria-label="Tema kapsamı">
             <button class="${!scr.useCustom ? 'on' : ''}" data-a="p3UiScope" data-v="project">Proje teması</button>
             <button class="${scr.useCustom ? 'on' : ''}" data-a="p3UiScope" data-v="custom">Bu ekrana özel</button>
           </div>
-          ${scr.useCustom ? `<button class="b ghost" style="height:26px;padding:0 8px" data-a="p3UiResetScr" data-tip="Bu ekranın özel ayarlarını temizle">Sıfırla</button>` : ''}
+          <button type="button" class="ib pg-more" data-a="pgOyuncuMenu" aria-label="Diğer araçlar" aria-haspopup="menu">${ic('more', 15)}</button>
+          ${scr.useCustom ? `<button class="b ghost pg-anim-ikincil" style="height:26px;padding:0 8px" data-a="p3UiResetScr" data-tip="Bu ekranın özel ayarlarını temizle">Sıfırla</button>` : ''}
         </div>
       </div>
       <div class="p3-ui-stagewrap" id="p3-ui-wrap">${renderPlayerScreenPreview(uiSt.screen)}</div>
       <div class="p2-foot"><span class="cap">Önizlemede bir öğeye tıkla: sağda seçilir.</span><span class="cap">Oyunun kendi renginde gösterilir</span></div>
     </main>`;
 
-    const rightHtml = `<section class="isl p3-ui-right">${renderPlayerUiInspector()}</section>`;
+    const rightHtml = `<section class="isl p3-ui-right${panel ? ' pg-sag' : ''}">${renderPlayerUiInspector()}</section>`;
+    return { leftHtml, midHtml, rightHtml, scr };
+  }
 
-    app.innerHTML = `<header class="top">
-      <div class="l"><button class="b ghost" data-a="p3UiExit">${ic('back', 14)}<span>Düzenleyiciye dön</span></button></div>
-      ${typeof topNavHtml === 'function' ? topNavHtml('oyuncu-arayuzu') : '<div class="c" style="font-weight:600">Oyuncu arayüzü</div>'}
-      <div class="r">
-        <button class="b sec" data-a="openExport">${ic('popout', 13)}<span class="hide-sm">Dışa aktar</span></button>
-        <button class="b pri" data-a="play">${ic('play', 12)}<span class="hide-sm">Oyna</span></button>
-        <button class="ib" data-a="moreMenu" aria-label="Diğer">${ic('more', 16)}</button>
-      </div>
-    </header>
-    <div class="p3-ui-work">${leftHtml}${midHtml}${rightHtml}</div>`;
-
-    $('#p3-ui-stage')?.addEventListener('click', e => {
+  function oyuncuSonra(kok) {
+    const root = kok && kok.querySelector ? kok : document;
+    const st = root.querySelector('#p3-ui-stage') || $('#p3-ui-stage');
+    if (!st || st._bagli) return;
+    st._bagli = true;
+    st.addEventListener('click', e => {
       const el = e.target.closest('[data-ui-el]');
       if (!el) return;
       e.stopPropagation();
       uiSt.sel = el.dataset.uiEl;
       render();
     });
+    if (kok) kok._bagli = true;
+  }
+
+  window.SAYFA['oyuncu-arayuzu'] = {
+    ad: 'Oyuncu arayüzü',
+    ikon: 'layers',
+    ciz() {
+      const g = oyuncuGovde(true);
+      return `<div class="pg pg-oyuncu">${g.leftHtml}${g.midHtml}${g.rightHtml}</div>`;
+    },
+    sonra(kok) { oyuncuSonra(kok); },
+  };
+
+  V['oyuncu-arayuzu'] = app => {
+    const g = oyuncuGovde(false);
+    app.innerHTML = `<header class="top">
+      <div class="l"><button class="b ghost" data-a="p3UiExit">${ic('back', 14)}<span>Düzenleyiciye dön</span></button></div>
+      ${typeof topNavHtml === 'function' ? topNavHtml('oyuncu-arayuzu') : '<div class="c" style="font-weight:600">Oyuncu arayüzü</div>'}
+      <div class="r">
+        ${typeof panelYardimBtn === 'function' ? panelYardimBtn('oyuncu-arayuzu') : ''}
+        <button class="b sec" data-a="openExport">${ic('popout', 13)}<span class="hide-sm">Dışa aktar</span></button>
+        <button class="b pri" data-a="play">${ic('play', 12)}<span class="hide-sm">Oyna</span></button>
+        <button class="ib" data-a="moreMenu" aria-label="Diğer">${ic('more', 16)}</button>
+      </div>
+    </header>
+    <div class="p3-ui-work">${g.leftHtml}${g.midHtml}${g.rightHtml}</div>`;
+    oyuncuSonra(app);
   };
 
   A.p3UiExit = () => go(U.back && U.back !== 'oyuncu-arayuzu' ? U.back : 'yaz');
+  A.pgOyuncuMenu = el => {
+    const scr = ensurePlayerUi().screens[uiSt.screen];
+    menu(el, [
+      { label: 'Proje teması', icon: 'grid', checked: !scr.useCustom, run: () => A.p3UiScope({ dataset: { v: 'project' } }) },
+      { label: 'Bu ekrana özel', icon: 'edit', checked: !!scr.useCustom, run: () => A.p3UiScope({ dataset: { v: 'custom' } }) },
+      ...(scr.useCustom ? [{ label: 'Özel ayarları sıfırla', icon: 'undo', run: () => A.p3UiResetScr() }] : []),
+    ]);
+  };
   A.p3UiScreen = el => { uiSt.screen = el.dataset.s; uiSt.sel = 'panel'; render(); };
   A.p3UiScope = el => {
     const custom = el.dataset.v === 'custom';
@@ -802,7 +1053,7 @@
     if (prefs.modeHint) r.dataset.modeHint = '1'; else delete r.dataset.modeHint;
     try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) { }
     DOCK.syncPopoutsTheme();
-    if (k === 'playView' && prefs.playView === 'panel' && U.view === 'sahne') DOCK.openPanel('onizleme');
+    if (k === 'playView' && prefs.playView === 'panel' && panelGorunur('sahne')) DOCK.openPanel('onizleme');
     if (k === 'sameLayout' || k === 'playView') render();
   }
 
@@ -817,6 +1068,8 @@
       ['veri', 'Veri', 'speed'],
       ['eklentiler', 'Eklentiler', 'store'],
     ];
+    const extTabs = window.ROWL ? ROWL.cagir('editorAyar').flatMap(x => Array.isArray(x) ? x : []).filter(t => t && t.id && t.ad) : [];
+    extTabs.forEach(t => { if (!tabs.some(x => x[0] === t.id)) tabs.push([t.id, t.ad, t.ikon || 'sliders']); });
     let curTab = tabs.some(t => t[0] === initialTab) ? initialTab : 'genel';
     let keyQ = '';
     let recordingId = null;
@@ -825,13 +1078,18 @@
     w.className = 'scrim';
 
     const renderPane = () => {
+      const extTab = extTabs.find(t => t.id === curTab);
+      if (extTab) {
+        try { const h = typeof extTab.html === 'function' ? extTab.html() : extTab.html; return typeof h === 'string' ? h : ''; }
+        catch (e) { console.warn('Ayar sekmesi hatası (' + extTab.id + '): ' + (e && e.message ? e.message : e), e); if (typeof log === 'function') log('Ayar sekmesi hatası (' + extTab.id + ')', 'warn'); return '<p class="cap">Bu ayar bölümü açılamadı.</p>'; }
+      }
       if (curTab === 'genel') {
         return `<div style="font-weight:600;font-size:14px;margin-bottom:6px">Genel</div>
           <div class="dk-aprow">
             <div class="dk-aphead"><span>Arayüz dili</span>
               <div class="seg"><button class="${edPrefs.lang === 'tr' ? 'on' : ''}" data-es="lang" data-v="tr">Türkçe</button><button class="${edPrefs.lang === 'en' ? 'on' : ''}" data-es="lang" data-v="en">English</button></div>
             </div>
-            <div class="cap">${edPrefs.lang === 'en' ? 'Prototipte metinler yalnız Türkçe gösterilir; dil tercihi kaydedildi.' : 'Editör menüleri ve panellerin dili.'}</div>
+            <div class="cap">${edPrefs.lang === 'en' ? 'Editor menus and panels are shown in English. Lesson balloons stay in Turkish.' : 'Editör menüleri ve panellerin dili.'}</div>
           </div>
           <div class="dk-aprow">
             <div class="dk-aphead"><span>Otomatik kayıt süresi</span>
@@ -910,7 +1168,7 @@
             <button class="b ghost" style="height:26px;padding:0 8px" data-es-resetkeys>Varsayılana dön</button>
           </div>
           <div class="search" style="margin:0">${ic('search', 13)}<input id="p3-key-q" placeholder="Kısayol ara" value="${esc(keyQ)}" aria-label="Kısayol ara"></div>
-          <div class="cap" style="margin-top:6px">Düzenlemek için kısayol tuşuna tıkla (değişiklik yalnız bu prototip oturumunda görünür).</div>
+          <div class="cap" style="margin-top:6px">Düzenlemek için kısayol tuşuna tıkla.</div>
           <div class="p3-key-tbl">${rows.map(s => `<div class="p3-key-row">
             <span style="flex:1;min-width:0"><span style="display:block">${esc(s.name)}</span><span class="cap">${esc(s.cat)}</span></span>
             <button class="p3-key-btn ${recordingId === s.id ? 'rec' : ''}" data-es-rec="${s.id}">${recordingId === s.id ? 'Tuşa bas…' : esc(edPrefs.shortcuts[s.id] || s.key)}</button>
@@ -1006,7 +1264,7 @@
         recordingId = null;
         saveEdPrefs();
         draw();
-        toast('Kısayol güncellendi (yalnız görünüm)');
+        toast('Kısayol güncellendi');
         return;
       }
       if (e.key === 'Escape') { e.preventDefault(); close(); }
@@ -1064,7 +1322,7 @@
       if (e.target.closest('[data-es-plugdir]')) { toast('Prototipte eklenti klasörü açılmaz'); return; }
       if (e.target.closest('[data-es-open-tel]')) {
         close();
-        if (!['yaz', 'akis', 'sahne'].includes(U.view)) go('yaz');
+        if (!calismaAlaninda(U.view)) go('yaz');
         DOCK?.openPanel?.('etkinlik');
       }
     };
@@ -1196,7 +1454,7 @@
             <button class="b sec" style="height:26px;padding:0 8px;font-size:12px" data-a="p3VerOpen" data-id="${v.id}">Bu sürümü aç</button>
           </div>`).join('') : emptyBox('save', 'Henüz anlık görüntü yok.')}
         </div>
-        <div class="p2-foot"><span class="cap">Sürüm geri yükleme prototipte yer tutucudur</span></div>
+        <div class="p2-foot"><span class="cap">Sürümü aç ile farkı görüp geri yükleyebilirsin</span></div>
       </div>`;
     },
   });
@@ -1212,9 +1470,9 @@
     });
     log('Anlık görüntü alındı (oturum içi)', 'info');
     DOCK.refresh(['surumler']);
-    toast('Anlık görüntü eklendi (yalnız bu sekmede)');
+    toast('Anlık görüntü eklendi');
   };
-  A.p3VerOpen = () => toast('Bu sürümü açma prototipte çalışmaz; yalnız anlık görüntü listesi gösterilir');
+  A.p3VerOpen = () => toast('Sürümü listeden aç');
 
   /* ========================================================================
      5) PROJE MERKEZİ: YENİ PROJE DİYALOĞU + KART ⋯ MENÜSÜ
@@ -1476,7 +1734,7 @@
           <button class="b sec" style="height:26px;padding:0 8px;margin-left:auto" data-a="p3GalAdd">${ic('plus', 12)}Ekle</button>
         </div>
         <div class="p2-scroll">${body}</div>
-        <div class="p2-foot"><span class="cap">Koşul = proje değişkeni</span><span class="cap">Prototipte önizleme</span></div>
+        <div class="p2-foot"><span class="cap">Koşul = proje değişkeni</span><span class="cap">Önizleme</span></div>
       </div>`;
     },
   });
@@ -1501,6 +1759,35 @@
     }
   };
 
+  /* Z2/ED-44: ses çıkış cihazı gözlemcisi */
+  let mixCihazDinleniyor = false;
+  function mixCihazMetni(liste) {
+    const outs = (liste || []).filter(d => d && d.kind === 'audiooutput');
+    if (!outs.length) return 'Varsayılan çıkış';
+    const etiketli = outs.find(d => d.label && String(d.label).trim());
+    if (etiketli) return String(etiketli.label).trim().slice(0, 60) + (outs.length > 1 ? ' (+' + (outs.length - 1) + ' cihaz)' : '');
+    return 'Varsayılan çıkış';
+  }
+  function mixCihazlariGuncelle() {
+    const uygulaAd = ad => {
+      document.querySelectorAll('[data-mikser-cihaz-adi]').forEach(el => { el.textContent = ad; });
+      document.querySelectorAll('[data-tur="mikser-cihaz"]').forEach(el => { el.textContent = 'Ses cihazı: ' + ad; });
+    };
+    const md = navigator.mediaDevices;
+    if (!md || typeof md.enumerateDevices !== 'function') { uygulaAd('Varsayılan çıkış'); return Promise.resolve('Varsayılan çıkış'); }
+    return md.enumerateDevices().then(liste => { const ad = mixCihazMetni(liste); uygulaAd(ad); return ad; }).catch(() => { uygulaAd('Varsayılan çıkış'); return 'Varsayılan çıkış'; });
+  }
+  function mixCihazDinle() {
+    if (mixCihazDinleniyor || !navigator.mediaDevices || typeof navigator.mediaDevices.addEventListener !== 'function') return;
+    mixCihazDinleniyor = true;
+    navigator.mediaDevices.addEventListener('devicechange', () => {
+      toast('Ses çıkışı değişti');
+      try { log('Ses çıkışı değişti (cihaz değişimi algılandı)', 'warn', 'ses'); } catch (e) { }
+      mixCihazlariGuncelle();
+    });
+  }
+  mixCihazDinle();
+
   /* 6b) Ses mikseri */
   DOCK.registerPanel({
     id: 'mikser',
@@ -1508,6 +1795,7 @@
     ikon: 'sound',
     kipler: ['yaz', 'akis', 'sahne'],
     ciz() {
+      setTimeout(() => mixCihazlariGuncelle(), 0);
       if (!S.mixer) S.mixer = JSON.parse(JSON.stringify(SEED.mixer));
       const anySolo = S.mixer.channels.some(c => c.solo);
       return `<div class="p2-wrap">
@@ -1520,24 +1808,47 @@
         <div class="p2-scroll">
           <div class="p3-ch-grid">
             ${S.mixer.channels.map(ch => {
-              const eff = ch.mute || (anySolo && !ch.solo) ? 0 : Math.round(ch.vol * S.mixer.master / 100);
+              const fil = ch.filtre || 'yok';
+              const egr = ch.egri || 'dogrusal';
+              const sesApi = 'window.ROWL&&ROWL.ses';
               return `<div class="p3-ch-card ${ch.mute ? 'muted' : ''}">
                 <div style="display:flex;align-items:center;gap:6px">
                   ${ic(ch.icon, 14, 'var(--t3)')}
                   <span style="font-weight:500;font-size:12.5px;flex:1">${esc(ch.name)}</span>
                   <span class="cap num">${ch.mute ? 'Sessiz' : ch.vol + '%'}</span>
                 </div>
-                <div class="p3-meter"><i style="width:${eff}%"></i></div>
+                <div style="display:flex;align-items:center;gap:6px">
+                  <div class="p3-meter ses-vu" style="flex:1" data-ses-vu="${ch.id}"><i style="width:0%"></i></div>
+                  <span class="cap num ses-tepe" data-ses-tepe="${ch.id}"></span>
+                </div>
                 <input type="range" min="0" max="100" value="${ch.vol}" oninput="P3.setMixVol('${ch.id}',+this.value)" aria-label="${esc(ch.name)} seviyesi">
+                <div class="ses-mix-ek">
+                  <select class="field" data-tur="mikser-filtre" data-kanal="${ch.id}" aria-label="${esc(ch.name)} filtresi" onchange="${sesApi}&&ROWL.ses.filtreAyarla('${ch.id}',this.value)">
+                    ${[['yok', 'Filtre yok'], ['telefon', 'Telefon'], ['radyo', 'Radyo'], ['magara', 'Mağara yankısı'], ['sualti', 'Su altı']].map(o => `<option value="${o[0]}"${fil === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}
+                  </select>
+                  <select class="field" data-tur="mikser-egri" data-kanal="${ch.id}" aria-label="${esc(ch.name)} eğrisi" onchange="${sesApi}&&ROWL.ses.egriAyarla('${ch.id}',this.value)">
+                    ${[['dogrusal', 'Doğrusal'], ['esit', 'Eşit güç']].map(o => `<option value="${o[0]}"${egr === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}
+                  </select>
+                </div>
                 <div style="display:flex;gap:5px">
                   <button class="b ${ch.mute ? 'pri' : 'sec'}" style="height:24px;flex:1;font-size:11.5px;padding:0 6px" data-a="p3MixMute" data-id="${ch.id}">Sessiz</button>
                   <button class="b ${ch.solo ? 'pri' : 'sec'}" style="height:24px;flex:1;font-size:11.5px;padding:0 6px" data-a="p3MixSolo" data-id="${ch.id}">Tek</button>
+                  <button class="b sec" style="height:24px;flex:1;font-size:11.5px;padding:0 6px" data-a="sesOnizle" data-id="${ch.id}" data-tur="mikser-onizle">Önizle</button>
                 </div>
               </div>`;
             }).join('')}
           </div>
         </div>
-        <div class="p2-foot"><span class="cap">Ses motoru prototipte bağlı değil</span></div>
+        <div class="p2-foot" style="border-top:0;padding-bottom:2px;gap:8px" data-tur="mikser-cikis">
+          <span class="cap">Çıkış cihazı</span>
+          <span class="cap" data-mikser-cihaz-adi data-tur="mikser-cikis-cihazi">Varsayılan çıkış</span>
+        </div>
+        <div class="p2-foot" style="flex-wrap:wrap;gap:8px">
+          <span class="cap" data-tur="mikser-cihaz">Ses cihazı: Varsayılan çıkış</span>
+          <label class="cap ses-bastirma"><input type="checkbox" data-tur="mikser-bastirma" ${S.sesAyar?.bastirma === false ? '' : 'checked'} onchange="window.ROWL&&ROWL.ses&&ROWL.ses.bastirmaAyarla(this.checked)"> Bastırma</label>
+          <button class="b ghost" style="height:24px;padding:0 8px" data-a="sesDurdur">Sesi durdur</button>
+          <span class="cap" style="flex-basis:100%">Prototipte benzetim: dosyası olmayan sesler üretilir.</span>
+        </div>
       </div>`;
     },
   });
@@ -1604,12 +1915,12 @@
             </div>
           </div>`).join('') : emptyBox('talk', 'Bu filtrede konuşma satırı yok.')}
         </div>
-        <div class="p2-foot"><span class="num">${rows.length} satırdan ${ready} hazır</span><span class="cap">Mikrofon kaydı prototipte çalışmaz</span></div>
+        <div class="p2-foot"><span class="num">${rows.length} satırdan ${ready} hazır</span><span class="cap">Mikrofon kaydı Kaydet düğmesiyle alınır</span></div>
       </div>`;
     },
   });
   A.p3VScope = el => { p3St.voiceScope = el.dataset.v; DOCK.refresh(['seslendirme']); };
-  A.p3VRec = () => toast('Mikrofon kaydı prototipte çalışmaz');
+  A.p3VRec = el => { if (typeof A !== 'undefined' && A && typeof A.sesKayit === 'function') { A.sesKayit(el); return; } toast('Mikrofon bu tarayıcıda kullanılamıyor'); };
   A.p3VStatus = (el, e) => {
     e?.stopPropagation();
     const bid = el.dataset.b;
@@ -1805,5 +2116,6 @@
       p3St.voiceChar = v;
       DOCK.refresh(['seslendirme']);
     },
+    cihazlariGuncelle: mixCihazlariGuncelle,
   };
 })();

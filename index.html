@@ -4,11 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rowl editör prototipi</title>
+<link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="paneller3.css">
+<link rel="stylesheet" href="doseme.css">
+<link rel="stylesheet" href="ek-oynatim.css">
+<link rel="stylesheet" href="ek-zengin.css">
+<link rel="stylesheet" href="ek-sahne.css">
+<link rel="stylesheet" href="ek-karakter.css">
+<link rel="stylesheet" href="ek-degisken.css">
+<link rel="stylesheet" href="ek-envanter.css">
+<link rel="stylesheet" href="ek-oyun-turleri.css">
+<link rel="stylesheet" href="ek-ses.css">
+<link rel="stylesheet" href="ek-editor.css">
+<link rel="stylesheet" href="ek-betik.css">
+<link rel="stylesheet" href="ek-icerik.css">
+<link rel="stylesheet" href="ek-proje.css">
+<link rel="stylesheet" href="ek-yayim.css">
+<link rel="stylesheet" href="ek-hesap.css">
 <link rel="stylesheet" href="tur.css">
 </head>
 <body>
@@ -17,6 +33,7 @@
 <script src="art.js"></script>
 <script src="data.js"></script>
 <script src="core.js"></script>
+<script src="kayit.js"></script>
 <script src="dock.js"></script>
 <script src="paneller2.js"></script>
 <script src="paneller3.js"></script>
@@ -29,8 +46,46 @@
 <script src="varlik.js"></script>
 <script src="karakter.js"></script>
 <script src="animasyon.js"></script>
+<script src="ek-oynatim.js"></script>
+<script src="ek-zengin.js"></script>
+<script src="ek-sahne.js"></script>
+<script src="ek-karakter.js"></script>
+<script src="ek-degisken.js"></script>
+<script src="ek-envanter.js"></script>
+<script src="ek-oyun-turleri.js"></script>
+<script src="ek-ses.js"></script>
+<script src="ek-editor.js"></script>
+<script src="ek-betik.js"></script>
+<script src="ek-icerik.js"></script>
+<script src="ek-proje.js"></script>
+<script src="ek-yayim.js"></script>
+<script src="ek-hesap.js"></script>
+<script src="ek-z2dil.js"></script>
 <script src="maskotlar.js"></script>
 <script>route();</script>
 <script src="tur.js"></script>
+<script src="dersler/d01-ilk-oyun.js"></script>
+<script>
+(function () {
+  var dosyalar = ['d02-karakter.js', 'd03-secim.js', 'd04-degisken.js', 'd05-sahne.js', 'd06-ses.js', 'd07-varlik.js', 'd08-animasyon.js', 'd09-oyuncu-arayuzu.js', 'd10-kayit-galeri.js', 'd11-betik.js', 'd12-ceviri.js', 'd13-paneller.js', 'd14-yayimla.js', 'd15-degisken-usta.js', 'd16-kamera-efekt.js', 'd17-zengin-metin.js', 'd18-karakter-usta.js', 'd19-ses-usta.js', 'd20-ek-icerik.js', 'd21-oyuncu-gozu.js', 'd22-akis-usta.js', 'd23-blok-betik.js', 'd24-ayiklama-surum.js', 'd25-git.js', 'd26-yardimci.js', 'd27-noktala-envanter.js', 'd28-harita-giris.js', 'd29-telefon-mesaj.js', 'd30-zamanli-mini.js', 'd31-editor-ayar.js'].map(function (f) { return 'dersler/' + f; });
+  var zincir = Promise.resolve();
+  dosyalar.forEach(function (src) {
+    zincir = zincir.then(function () {
+      return fetch(src, { method: 'HEAD' }).then(function (r) {
+        if (!r.ok) return null;
+        return new Promise(function (coz) {
+          var s = document.createElement('script');
+          s.src = src;
+          s.onload = function () { coz(); };
+          s.onerror = function () { coz(); };
+          document.body.appendChild(s);
+        });
+      }).catch(function () { return null; });
+    });
+  });
+  function yayinla() { document.dispatchEvent(new CustomEvent('rowl:dersler')); }
+  zincir.then(yayinla, yayinla);
+})();
+</script>
 </body>
 </html>
