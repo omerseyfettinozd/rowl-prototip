@@ -55,26 +55,44 @@ A.projMenu = el => menu(el, [
   '-',
   { label: 'Proje ayarları…', icon: 'settings', run: () => openProjectSettingsDlg() },
 ]);
-A.moreMenu = el => { const m = menu(el, [
-  { label: 'Her şeyi bul', icon: 'search', k: 'Ctrl K', run: openPalette },
-  { label: 'Varlık kitaplığı', icon: 'grid', run: () => A.openAssets() },
-  { label: 'Karakterler', icon: 'person', run: () => A.openChars() },
-  { label: 'Oyuncu arayüzü', icon: 'layout', run: A.openPlayerUi },
-  { label: 'Dışa aktar / Derle…', icon: 'popout', run: () => window.P3?.openExportDlg?.() },
-  '-',
-  { label: 'Proje ayarları…', icon: 'sliders', run: () => openProjectSettingsDlg() },
-  { label: 'Editör ayarları…', icon: 'settings', k: 'Ctrl ,', run: () => window.P3?.openSettingsDlg?.('genel') },
-  { label: 'Görünüm ayarları…', icon: 'eye', run: () => (window.P3 ? P3.openSettingsDlg('gorunum') : DOCK.openAppearanceDlg()) },
-  { label: document.documentElement.dataset.theme === 'light' ? 'Koyu temaya geç' : 'Açık temaya geç', icon: 'eye', run: A.theme },
-  '-',
-  { label: 'Özellik haritası', icon: 'grid', run: () => { location.href = 'harita.html'; } },
-  { label: 'Cihaz görünümleri', icon: 'phone', run: () => { location.href = 'cihazlar.html'; } },
-  { label: 'Yardım', icon: 'book', run: () => DOCK?.openPanel?.('yardim') },
-  { label: 'Kısayollar', icon: 'grid', run: () => window.P3?.openSettingsDlg?.('kisayollar') || showKeys() },
-]);
+A.moreMenu = el => {
+  /* V4-A2: telefonda üst çubukta gizlenen Pencereler + Basit/İleri kip satırları yalnız telefon menüsüne eklenir;
+     Karakterler / Dışa aktar satırları zaten menüde var — telefonda data-tur ile işaretlenir (üst çubuk kopyası CSS ile gizli). */
+  const telMi = !!(window.matchMedia && matchMedia('(max-width:760px), (max-height:500px) and (orientation: landscape)').matches);
+  const kipAyarla = v => (A.b1KipSet ? A.b1KipSet({ dataset: { v } }) : window.B1?.kipAyarla?.(v));
+  const tasinan = telMi ? [
+    { label: 'Pencereler', icon: 'layout', run: () => A.winMenu?.(el) },
+    { label: 'Basit kip', icon: 'eye', run: () => kipAyarla('basit') },
+    { label: 'İleri kip', icon: 'eye', run: () => kipAyarla('ileri') },
+  ] : [];
+  const m = menu(el, [
+    { label: 'Her şeyi bul', icon: 'search', k: 'Ctrl K', run: openPalette },
+    ...tasinan,
+    { label: 'Varlık kitaplığı', icon: 'grid', run: () => A.openAssets() },
+    { label: 'Karakterler', icon: 'person', run: () => A.openChars() },
+    { label: 'Oyuncu arayüzü', icon: 'layout', run: A.openPlayerUi },
+    { label: 'Dışa aktar / Derle…', icon: 'popout', run: () => window.P3?.openExportDlg?.() },
+    '-',
+    { label: 'Proje ayarları…', icon: 'sliders', run: () => openProjectSettingsDlg() },
+    { label: 'Editör ayarları…', icon: 'settings', k: 'Ctrl ,', run: () => window.P3?.openSettingsDlg?.('genel') },
+    { label: 'Görünüm ayarları…', icon: 'eye', run: () => (window.P3 ? P3.openSettingsDlg('gorunum') : DOCK.openAppearanceDlg()) },
+    { label: document.documentElement.dataset.theme === 'light' ? 'Koyu temaya geç' : 'Açık temaya geç', icon: 'eye', run: A.theme },
+    '-',
+    { label: 'Özellik haritası', icon: 'grid', run: () => { location.href = 'harita.html'; } },
+    { label: 'Cihaz görünümleri', icon: 'phone', run: () => { location.href = 'cihazlar.html'; } },
+    { label: 'Yardım', icon: 'book', run: () => DOCK?.openPanel?.('yardim') },
+    { label: 'Kısayollar', icon: 'grid', run: () => window.P3?.openSettingsDlg?.('kisayollar') || showKeys() },
+  ]);
   if (m) {
     const paletItem = m.querySelector('.mi[data-i="0"]'); if (paletItem) paletItem.setAttribute('data-tur', 'palet-ac');
-    const ayarItem = m.querySelector('.mi[data-i="7"]'); if (ayarItem) ayarItem.setAttribute('data-tur', 'editor-ayarlari-ac');
+    const ayarItem = m.querySelector(`.mi[data-i="${telMi ? 10 : 7}"]`); if (ayarItem) ayarItem.setAttribute('data-tur', 'editor-ayarlari-ac');
+    if (telMi) {
+      /* taşınan satırlar: data-i 1 Pencereler, 2 Basit, 3 İleri, 5 Karakterler, 7 Dışa aktar */
+      const tasinanTur = { 1: 'pencereler', 2: 'basit-kip', 3: 'ileri-kip', 5: 'karakterler', 7: 'disa-aktar' };
+      Object.entries(tasinanTur).forEach(([i, ad]) => { const satir = m.querySelector(`.mi[data-i="${i}"]`); if (satir) satir.setAttribute('data-tur', ad); });
+      const basitSatir = m.querySelector('.mi[data-i="2"]'); if (basitSatir) basitSatir.dataset.v = 'basit';
+      const ileriSatir = m.querySelector('.mi[data-i="3"]'); if (ileriSatir) ileriSatir.dataset.v = 'ileri';
+    }
   }
 };
 function showKeys() { confirmDlg({ title: 'Kısayollar', body: '1, 2, 3: kipler. P: oyna. Ctrl K: her şeyi bul. Ctrl Z / Ctrl Shift Z: geri al, yinele. Yaz kipinde boş satıra / yaz: blok ekle. Akış kipinde sürükle: kaydır, tekerlek: yakınlaştır. Önizlemede boşluk ya da tıklama: ilerle. Esc: geri dön ya da sürüklemeyi iptal et.', ok: 'Anladım' }); }
@@ -439,7 +457,7 @@ V.projeler = app => {
   const mark = `<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="var(--t1)"/><circle cx="9" cy="12" r="3.6" fill="var(--win)"/><circle cx="17" cy="12" r="3.6" fill="var(--win)"/><circle cx="9.8" cy="11.4" r="1.1" fill="var(--t1)"/><circle cx="17.8" cy="11.4" r="1.1" fill="var(--t1)"/><path d="M11.6 17.2l1.4 1.6 1.4-1.6z" fill="var(--win)"/></svg>`;
   const turKartKapali = (() => { try { return localStorage.getItem('rowl-tur-kart-kapali') === '1'; } catch (e) { return false; } })();
   const turBilgi = (() => {
-    const katalog = [['d01-ilk-oyun', 'İlk hikâyeli oyunun'], ['d02-karakter', 'Karakterler ve ifadeler'], ['d03-secim', 'Seçimler ve dallanma'], ['d04-degisken', 'Değişkenler ve koşullar'], ['d05-sahne', 'Sahne kipi: nesneler ve yerleşim'], ['d06-ses', 'Ses ve müzik'], ['d07-varlik', 'Varlıklar'], ['d08-animasyon', 'Animasyon'], ['d09-oyuncu-arayuzu', 'Oyuncu arayüzü'], ['d10-kayit-galeri', 'Kayıt, galeri ve başarımlar'], ['d11-betik', 'Betik'], ['d12-ceviri', 'Çeviri'], ['d13-paneller', 'Panelleri düzenle'], ['d14-yayimla', 'Yayımla']];
+    const katalog = [['d01-ilk-oyun', 'Editörü tanı, ilk satırın'], ['t02-karakter', 'Karakter konuşsun'], ['t03-sahneler', 'Sahneler ve Akış'], ['t04-secim', 'Oyuncuya seçim sun'], ['t05-oyna', 'Oyna, geri al, kaydet'], ['t06-pencereler', 'Pencereleri yönet'], ['d04-degisken', 'Değişkenler ve koşullar'], ['d05-sahne', 'Sahne kipi: nesneler ve yerleşim'], ['d06-ses', 'Ses ve müzik'], ['d07-varlik', 'Varlıklar'], ['d08-animasyon', 'Animasyon'], ['d09-oyuncu-arayuzu', 'Oyuncu arayüzü'], ['d10-kayit-galeri', 'Kayıt, galeri ve başarımlar'], ['d11-betik', 'Betik'], ['d12-ceviri', 'Çeviri'], ['d14-yayimla', 'Yayımla']];
     let tamam = {}, o = null;
     try {
       o = window.TUR?.ozet?.();

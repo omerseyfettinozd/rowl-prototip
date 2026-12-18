@@ -50,8 +50,8 @@
   };
   return {
     id: 'd01b-projeler',
-    seviye: 1,
-    sira: 2,
+    seviye: 4,
+    sira: 40,
     baslik: 'Projeler ve örnekler',
     ozet: 'Örnek projelere göz at, şablonları tanı ve satırları kendiliğinden ilerlet.',
     sure: 3,

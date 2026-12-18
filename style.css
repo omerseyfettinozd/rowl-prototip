@@ -1155,6 +1155,15 @@ body.dk-dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .pg-oyna-bar .oy-devsel{width:auto;max-width:180px}
 .pg-oyna .play{border-radius:0;box-shadow:none}
 .pg-oyna .dev-frame{max-width:100%}
+/* V4: orta genişlikte (561–960) yan sütunlar daralır; Karakter düzenleyicide liste gizlenir (Karakterler paneli zaten listeler) */
+@container pg (min-width:561px) and (max-width:960px){
+  .pg-sol{width:184px}
+  .pg-sag{width:272px}
+  .pg-karakter .pg-sol{display:none}
+}
+.canvtop.karakter-canvtop{height:auto;min-height:44px;padding-top:6px;padding-bottom:6px}
+.karakter-canvtop .crumb{flex-wrap:wrap;row-gap:6px;min-width:0}
+.karakter-canvtop .karakter-ad-input{min-width:128px}
 @container (max-width:560px){
   .pg{flex-direction:column;gap:6px;padding:6px}
   .pg .left,.pg .right{display:flex!important}
@@ -1205,4 +1214,52 @@ body.dk-dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
   /* T1-4: eylem çubuğu görünürken en çok 48px */
   .dk-actbar{max-height:48px}
   .dk-actbar .dk-actbtn{min-height:40px}
+}
+
+/* V4-A2: telefonda az ve büyük düğme — yalnız telefon (≤760px ve yatay telefon);
+   üst çubukta proje adı + Oyna + Diğer kalır, gerisi Diğer menüsünde (shell.js A.moreMenu). */
+@media (max-width:760px), (max-height:500px) and (orientation:landscape){
+  .top{height:52px}
+  .top .top-nav,.top .b1-kip-switch,.top .dk-winbtn,.top [data-a="openExport"],.top [data-a="palette"],.top [data-a="undo"],.top [data-a="redo"],.top .show-sm{display:none!important}
+  .top [data-tur="oyna"] .hide-sm{display:inline!important}
+  .top .proj{min-height:44px}
+  .top [data-a="play"],.top [data-a="moreMenu"]{min-height:44px;min-width:44px}
+  /* dokunma alanı: tüm tıklanabilirler en az 44×44 (görsel küçük kalsa da kutu büyür) */
+  button,button[class],a,a[class],[role="button"],input,input[class],select,select[class]{min-height:44px;min-width:44px}
+  .toast button,.p3-tur-card .b,[data-a="b4V1Ornek"]{min-height:44px;min-width:44px}
+  .p3-tur-card [data-a="turKartKapat"]{min-height:44px;min-width:44px}
+  .search,.nf{min-height:44px}
+  .game .opt{min-height:44px}
+  /* panel sekme şeridi ve alt çubuklar en az 48px */
+  .dk-mtabs,.dk-tabbar,.dk-mpanel-hd,.dk-qbar,.transport,.canvtop,.tbar{min-height:48px}
+  .dk-mtabs .dk-mtab{min-height:48px}
+  .dk-actbar{min-height:48px;max-height:none}
+  .dk-actbar .dk-actbtn{min-height:48px}
+  .knav{min-height:48px}
+  /* çipler en az 44px (istenen ≥40px'in üstünde, dokunma kuralıyla aynı) */
+  .chip,.opt-op-chip,.to{min-height:44px}
+  /* menü satırları (Diğer ve öteki menüler) en az 48px */
+  .menu .mi,.submenu .mi,.pal .mi{min-height:48px}
+}
+
+/* V4-A3: telefonda tek panel sırası — seçici düğmesi + sağda yalnız "?" + alt sayfa; yalnız telefon */
+@media (max-width:760px), (max-height:500px) and (orientation:landscape){
+  .dk-mselbar{flex:none;height:52px;min-height:52px;display:flex;align-items:center;gap:8px;padding:0 6px 0 8px;background:var(--isl);box-shadow:inset 0 -1px 0 var(--hair)}
+  .dk-msel-btn{flex:1 1 auto;min-width:44px;min-height:44px;max-width:100%;display:inline-flex;align-items:center;justify-content:flex-start;gap:8px;padding:0 10px;border-radius:8px;color:var(--t1);font-size:14px;font-weight:600}
+  .dk-msel-btn:active{background:var(--acc-soft)}
+  .dk-msel-ad{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dk-mselbar .panel-yardim{width:44px!important;height:44px!important;min-width:44px;min-height:44px;flex:none}
+  .dk-msel-bg{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.38);animation:fade .14s}
+  .dk-msel-sheet{position:absolute;left:0;right:0;bottom:0;z-index:21;display:flex;flex-direction:column;max-height:calc(100% - 8px);background:var(--isl);border-radius:16px 16px 0 0;box-shadow:0 -12px 32px rgba(0,0,0,.35);overflow:hidden;animation:up .18s cubic-bezier(.16,1,.3,1)}
+  .dk-msel-grab{width:38px;height:4px;border-radius:2px;background:var(--line2);margin:10px auto 4px;flex:none}
+  .dk-msel-list{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;padding:4px 8px 8px}
+  .dk-msel-sheet .dk-mtab{flex:none;width:100%;min-height:52px;height:52px;padding:0 12px;border-radius:8px;justify-content:flex-start;font-size:14px}
+  .dk-msel-sheet .dk-mtab .dk-msel-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+  .dk-msel-add{flex:none;align-self:stretch;margin:0 8px 8px;min-height:52px;height:52px;padding:0 12px;display:inline-flex;align-items:center;border-radius:8px;color:var(--acc-t);font-size:14px;font-weight:600;background:var(--rai)}
+}
+
+/* V4-A3 yatay telefon: sayfa ekran boyuna sabitlenir, satırlar kaydırılmadan sığar */
+@media (max-height:500px) and (orientation:landscape){
+  .dk-msel-bg,.dk-msel-sheet{position:fixed}
+  .dk-msel-sheet{max-height:calc(100dvh - 8px)}
 }

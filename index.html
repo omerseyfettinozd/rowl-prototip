@@ -67,7 +67,7 @@
 <script src="dersler/d01-ilk-oyun.js"></script>
 <script>
 (function () {
-  var dosyalar = ['d01b-projeler.js', 'd02-karakter.js', 'd03-secim.js', 'd04-degisken.js', 'd05-sahne.js', 'd06-ses.js', 'd07-varlik.js', 'd08-animasyon.js', 'd09-oyuncu-arayuzu.js', 'd10-kayit-galeri.js', 'd11-betik.js', 'd12-ceviri.js', 'd13-paneller.js', 'd14-yayimla.js', 'd15-degisken-usta.js', 'd16-kamera-efekt.js', 'd17-zengin-metin.js', 'd18-karakter-usta.js', 'd19-ses-usta.js', 'd20-ek-icerik.js', 'd21-oyuncu-gozu.js', 'd22-akis-usta.js', 'd23-blok-betik.js', 'd24-ayiklama-surum.js', 'd25-git.js', 'd26-yardimci.js', 'd27-noktala-envanter.js', 'd28-harita-giris.js', 'd29-telefon-mesaj.js', 'd30-zamanli-mini.js', 'd31-editor-ayar.js'].map(function (f) { return 'dersler/' + f; });
+  var dosyalar = ['t02-karakter.js', 't03-sahneler.js', 't04-secim.js', 't05-oyna.js', 't06-pencereler.js', 'd01b-projeler.js', 'd04-degisken.js', 'd05-sahne.js', 'd06-ses.js', 'd07-varlik.js', 'd08-animasyon.js', 'd09-oyuncu-arayuzu.js', 'd10-kayit-galeri.js', 'd11-betik.js', 'd12-ceviri.js', 'd14-yayimla.js', 'd15-degisken-usta.js', 'd16-kamera-efekt.js', 'd17-zengin-metin.js', 'd18-karakter-usta.js', 'd19-ses-usta.js', 'd20-ek-icerik.js', 'd21-oyuncu-gozu.js', 'd22-akis-usta.js', 'd23-blok-betik.js', 'd24-ayiklama-surum.js', 'd25-git.js', 'd26-yardimci.js', 'd27-noktala-envanter.js', 'd28-harita-giris.js', 'd29-telefon-mesaj.js', 'd30-zamanli-mini.js', 'd31-editor-ayar.js'].map(function (f) { return 'dersler/' + f; });
   var kalan = dosyalar.length;
   function yayinla() { window._rowlDerslerHazir = true; document.dispatchEvent(new CustomEvent('rowl:dersler')); }
   function bitti() { if (--kalan <= 0) yayinla(); }

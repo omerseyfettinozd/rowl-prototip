@@ -10,11 +10,12 @@
   const LAYOUT_KEY = 'rowl-dock-v3';
   const LAYOUT_KEY_V2 = 'rowl-dock-v2';
   const MOBILE_STRIP_KEY = 'rowl-dock-mobile-v1';
-  const DK_MIN_W = 260;
-  const DK_MIN_H = 180;
+  const DK_MIN_W = 280;
+  const DK_MIN_H = 200;
+  const DK_MAIN_MIN_W = 440;
   const PREFS_KEY = 'rowl-prefs-v1';
   const CLOSE_HINT_KEY = 'rowl-close-hint-v1';
-  const MIN_PANEL = 160;
+  const MIN_PANEL = 280;
   const MODES = ['yaz', 'akis', 'sahne'];
   const MAIN_PANELS = ['yaz', 'akis', 'sahne'];
   const SAYFA_PANELS = ['karakter', 'varliklar', 'animasyon', 'oyuncu-arayuzu', 'oyna'];
@@ -217,10 +218,12 @@
 
   function defaultRatios() {
     const w = Math.max(900, innerWidth - 16);
-    const rLeft = clamp(248 / w, 0.15, 0.28);
+    const rLeft = clamp(288 / w, 0.15, 0.28);
     const rest = w * (1 - rLeft);
     const rMid = clamp(1 - 340 / rest, 0.58, 0.78);
-    return { rLeft, rMid };
+    const h = Math.max(560, innerHeight - 80);
+    const rMidY = clamp(1 - 212 / h, 0.6, 0.78);
+    return { rLeft, rMid, rMidY };
   }
 
   function wsList() { return (state && Array.isArray(state.workspaces) && state.workspaces.length) ? state.workspaces : DEFAULT_WORKSPACES; }
@@ -233,7 +236,7 @@
   }
 
   function buildPresetLayout(presetId, mode) {
-    const { rLeft, rMid } = defaultRatios();
+    const { rLeft, rMid, rMidY } = defaultRatios();
     const mainId = mainPanelForWorkspace(mode);
     let tree;
     if (presetId === 'oyun-testi') {
@@ -256,7 +259,7 @@
           mkGroup([mainId]),
           mkGroup(['konsol', 'sorunlar'], 'konsol', { collapsed: true, collapsible: true }),
           'y',
-          0.74
+          rMidY
         );
         tree = mkSplit(
           mkGroup(['sahneler', 'dugum'], 'sahneler'),
@@ -269,7 +272,7 @@
           mkGroup([mainId]),
           mkGroup(['konsol', 'sorunlar'], 'konsol', { collapsed: true, collapsible: true }),
           'y',
-          0.74
+          rMidY
         );
         const rightSide = prefs.playView === 'panel'
           ? mkSplit(mkGroup(['denetci']), mkGroup(['onizleme']), 'y', 0.58)
@@ -285,7 +288,7 @@
           mkGroup([mainId]),
           mkGroup(['konsol', 'sorunlar', 'gecmis'], 'konsol', { collapsed: true, collapsible: true }),
           'y',
-          0.74
+          rMidY
         );
         tree = mkSplit(
           mkGroup(['sahneler', 'karakterler', 'degiskenler'], 'sahneler'),
@@ -359,6 +362,8 @@
   const popouts = new Map(); // panelId -> Window
   const mobileSheet = { yaz: null, akis: null, sahne: null };
   let mobileSheetSnap = 'half';
+  let mobileSeciciAcik = false;
+  let mobileSeciciEscBagli = false;
   let scrollCache = new Map();
   let motionSnap = null;
   let activeDrag = null;
@@ -1247,24 +1252,43 @@
       return lay.tree;
     }
     const rects = groupRectsForLayout(lay);
+    const anaGrupMu = g => g.tabs.some(t => MAIN_PANELS.includes(t));
+    const gorunurSayi = groups.filter(g => !g.collapsed).length;
     let best = null;
-    for (const g of groups) {
-      const sz = rects[g.id];
-      if (!sz) continue;
-      const axis = sz.width >= sz.height ? 'x' : 'y';
-      const fits = axis === 'x'
-        ? (sz.width / 2 >= DK_MIN_W && sz.height >= DK_MIN_H)
-        : (sz.height / 2 >= DK_MIN_H && sz.width >= DK_MIN_W);
-      if (!fits) continue;
-      const area = sz.width * sz.height;
-      if (!best || area > best.area) best = { g, axis, area };
+    if (gorunurSayi < 5) {
+      for (const g of groups) {
+        if (g.collapsed) continue;
+        const sz = rects[g.id];
+        if (!sz) continue;
+        const minW = (anaGrupMu(g) || MAIN_PANELS.includes(pid)) ? DK_MAIN_MIN_W : DK_MIN_W;
+        const eksenler = sz.width >= sz.height ? ['x', 'y'] : ['y', 'x'];
+        let axis = null;
+        for (const ax of eksenler) {
+          const fits = ax === 'x'
+            ? ((sz.width - 6) / 2 >= minW && sz.height >= DK_MIN_H)
+            : ((sz.height - 6) / 2 >= DK_MIN_H && sz.width >= minW);
+          if (fits) { axis = ax; break; }
+        }
+        if (!axis) continue;
+        const area = sz.width * sz.height;
+        if (!best || area > best.area) best = { g, axis, area };
+      }
     }
     if (best) {
       const ng = mkGroup([pid]);
       lay.tree = mapTree(lay.tree, g => g.id === best.g.id ? mkSplit(g, ng, best.axis, 0.5) : g);
       return ng;
     }
-    const target = targetGroupForInsert(lay, wsId) || groups[0];
+    let target = null;
+    let enGenis = -1;
+    for (const g of groups) {
+      if (anaGrupMu(g) || g.collapsed) continue;
+      const w = rects[g.id] ? rects[g.id].width : 0;
+      if (w > enGenis) { enGenis = w; target = g; }
+    }
+    if (!target) target = targetGroupForInsert(lay, wsId);
+    if (target && anaGrupMu(target)) target = groups.find(g => !anaGrupMu(g)) || target;
+    if (!target) target = groups[0];
     if (target) {
       if (!target.tabs.includes(pid)) target.tabs.push(pid);
       target.active = pid;
@@ -1974,6 +1998,7 @@
     const lay = curLayout(mode);
     syncInitialFocus(mode, lay);
     const ids = mobilePanelList(lay, mode);
+    if (!ids.includes('oyna') && getPanel('oyna')) ids.push('oyna');
     const panels = ids.map(id => getPanel(id)).filter(Boolean);
     const selectedId = mobileSelectedPanel(mode, lay);
     if (selectedId) mobileSheet[mode] = selectedId;
@@ -1981,20 +2006,22 @@
     const tabs = panels.map(pp => {
       const bdg = panelBadge(pp, mode);
       const on = pp.id === selectedId;
-      return `<button class="dk-mtab ${on ? 'on' : ''}" role="tab" aria-selected="${on}" data-a="dkMobileTab" data-p="${pp.id}" ${pp.id === 'sorunlar' ? 'data-tur="sorunlar"' : ''}>${ic(panelIcon(pp, mode), 14, on ? 'var(--t1)' : 'var(--t3)')}<span>${esc(panelName(pp, mode))}</span>${bdg ? `<span class="dk-tbadge num">${esc(bdg)}</span>` : ''}</button>`;
+      return `<button class="dk-mtab ${on ? 'on' : ''}" role="tab" aria-selected="${on}" data-a="dkMobileTab" data-p="${pp.id}" ${pp.id === 'sorunlar' ? 'data-tur="sorunlar"' : ''}>${ic(panelIcon(pp, mode), 14, on ? 'var(--t1)' : 'var(--t3)')}<span class="dk-msel-name">${esc(panelName(pp, mode))}</span>${bdg ? `<span class="dk-tbadge num">${esc(bdg)}</span>` : ''}${on ? ic('check', 16, 'var(--acc)') : ''}</button>`;
     }).join('');
-    const addBtn = `<button class="dk-mtab dk-madd" data-a="dkMobileAddTab" data-tip="Panel ekle" aria-label="Panel ekle">${ic('plus', 15)}</button>`;
+    const selBadge = selectedPanel ? panelBadge(selectedPanel, mode) : '';
+    const seciciAdi = selectedPanel ? panelName(selectedPanel, mode) : 'Panel seç';
+    const seciciBtn = `<button type="button" class="dk-msel-btn" data-a="dkMobilePanelSecici" aria-haspopup="dialog" aria-expanded="${mobileSeciciAcik}" aria-label="${selectedPanel ? `Panel seç: ${esc(seciciAdi)}` : 'Panel seç'}">${selectedPanel ? ic(panelIcon(selectedPanel, mode), 16, 'var(--t1)') : ic('grid', 16, 'var(--t1)')}<span class="dk-msel-ad">${esc(seciciAdi)}</span>${selBadge ? `<span class="dk-tbadge num">${esc(selBadge)}</span>` : ''}${ic('down', 14, 'var(--t3)')}</button>`;
+    const seciciSayfa = mobileSeciciAcik ? `<div class="dk-msel-bg" data-a="dkMobileSeciciKapat"></div><div class="dk-msel-sheet" role="dialog" aria-label="Panel seç"><div class="dk-msel-grab" aria-hidden="true"></div><div class="dk-msel-list" role="tablist" aria-label="Paneller">${tabs}</div><button type="button" class="dk-msel-add" data-a="dkMobileAddTab"><span>+ Panel ekle</span></button></div>` : '';
     const stageHtml = selectedPanel
       ? (MAIN_PANELS.includes(selectedId)
           ? `<main class="dk-body mid" ${selectedId === currentMidPanelId() ? 'id="mid"' : ''} data-dk-panel="${selectedId}">${selectedPanel.ciz(ctx)}</main>`
           : `<div class="dk-body" data-dk-panel="${selectedId}">${selectedPanel.ciz(ctx)}</div>`)
       : renderMobileEmptyHtml();
-    const mobileHeadHtml = selectedPanel ? `<div class="dk-mpanel-hd">${ic(panelIcon(selectedPanel, mode), 14, 'var(--t2)')}<span class="dk-fl-title">${esc(panelName(selectedPanel, mode))}</span>${panelYardimBtn(selectedId)}</div>` : '';
     return `<div class="work dk-work dk-mobile ${isPhoneLandscape() ? 'dk-mobile-land' : ''}">
-      <div class="dk-mtabs" role="tablist" aria-label="Paneller">${tabs}${addBtn}</div>
-      ${mobileHeadHtml}
+      <div class="dk-mselbar">${seciciBtn}${selectedPanel ? panelYardimBtn(selectedId) : ''}</div>
       <div class="dk-mstage">${stageHtml}</div>
       ${renderActionBarHtml(mode)}
+      ${seciciSayfa}
     </div>`;
   }
 
@@ -2837,6 +2864,31 @@
     return true;
   }
 
+  function findSplitNode(node, sid) {
+    if (!node || node.type === 'group') return null;
+    if (node.id === sid) return node;
+    return findSplitNode(node.a, sid) || findSplitNode(node.b, sid);
+  }
+  function dkNodeMinPx(node, axis) {
+    if (!node) return 0;
+    if (node.type === 'group') {
+      if (!node.tabs || !node.tabs.length) return 0;
+      if (node.collapsed) return axis === 'x' ? 38 : 34;
+      if (axis === 'x') return node.tabs.some(t => MAIN_PANELS.includes(t)) ? DK_MAIN_MIN_W : DK_MIN_W;
+      return DK_MIN_H;
+    }
+    const a = dkNodeMinPx(node.a, axis), b = dkNodeMinPx(node.b, axis);
+    return node.axis === axis ? a + b : Math.max(a, b);
+  }
+  function dkSplitMinAraligi(split, total) {
+    const t = Math.max(1, total);
+    const minA = dkNodeMinPx(split.a, split.axis);
+    const minB = dkNodeMinPx(split.b, split.axis);
+    let lo = minA / t, hi = 1 - minB / t;
+    if (hi < lo) { const mid = (minA + minB) > 0 ? minA / (minA + minB) : 0.5; lo = hi = mid; }
+    return { lo, hi };
+  }
+
   /* Ayırıcı sürükleme ve klavye */
   function startResizerDrag(res, e) {
     const splitId = res.dataset.split, axis = res.dataset.axis;
@@ -2851,10 +2903,11 @@
     const origRatio = parseFloat(splitEl.dataset.ratio) || 0.5;
     let curRatio = origRatio;
     const ptrId = e.pointerId;
+    const spNode = findSplitNode(curLayout().tree, splitId);
+    const minAralik = spNode ? dkSplitMinAraligi(spNode, total) : { lo: Math.min(0.45, MIN_PANEL / total), hi: 1 - Math.min(0.45, MIN_PANEL / total) };
 
     const applyR = r => {
-      const minR = Math.min(0.45, MIN_PANEL / total);
-      curRatio = clamp(r, minR, 1 - minR);
+      curRatio = clamp(r, minAralik.lo, minAralik.hi);
       paneA.style.flex = `${curRatio} 1 0%`;
       paneB.style.flex = `${1 - curRatio} 1 0%`;
       splitEl.dataset.ratio = curRatio;
@@ -2948,10 +3001,11 @@
         e.preventDefault();
         const sr = splitEl.getBoundingClientRect();
         const total = Math.max(1, (axis === 'x' ? sr.width : sr.height) - 6);
-        const minR = Math.min(0.45, MIN_PANEL / total);
+        const spNode = findSplitNode(curLayout().tree, splitId);
+        const minAralik = spNode ? dkSplitMinAraligi(spNode, total) : { lo: Math.min(0.45, MIN_PANEL / total), hi: 1 - Math.min(0.45, MIN_PANEL / total) };
         const step = e.shiftKey ? 0.08 : 0.03;
         const cur = parseFloat(splitEl.dataset.ratio) || 0.5;
-        const next = rst ? 0.5 : clamp(cur + (inc ? step : -step), minR, 1 - minR);
+        const next = rst ? 0.5 : clamp(cur + (inc ? step : -step), minAralik.lo, minAralik.hi);
         paneA.style.flex = `${next} 1 0%`;
         paneB.style.flex = `${1 - next} 1 0%`;
         splitEl.dataset.ratio = next;
@@ -3313,9 +3367,9 @@
         const sr = splitEl.getBoundingClientRect();
         total = Math.max(1, (split.axis === 'x' ? sr.width : sr.height) - 6);
       }
-      const minR = Math.min(0.45, MIN_PANEL / total);
+      const minAralik = dkSplitMinAraligi(split, total);
       const delta = ((dir === 'right' || dir === 'down') ? 32 : -32) / total;
-      const next = clamp(split.ratio + delta, minR, 1 - minR);
+      const next = clamp(split.ratio + delta, minAralik.lo, minAralik.hi);
       if (next === split.ratio) return true;
       updateSplitRatio(lay.tree, split.id, next);
       lay.preset = null;
@@ -3693,6 +3747,68 @@
     try { if (typeof render === 'function') render(); } catch (e) { }
   }
 
+  /* Öğretici için düzen anlık görüntüsü: çalışma alanları durumunun JSON'a çevrilebilir derin kopyası. */
+  function duzenAnlik() {
+    ensureLayoutsReady();
+    return clone(state);
+  }
+  function duzenGeriYukle(anlik) {
+    if (!anlik || typeof anlik !== 'object') return false;
+    ensureLayoutsReady();
+    const kaynak = clone(anlik);
+    const ws = sanitizeWorkspaces(kaynak.workspaces);
+    if (ws) state.workspaces = ws;
+    state.modes = { yaz: null, akis: null, sahne: null };
+    if (kaynak.modes && typeof kaynak.modes === 'object') {
+      for (const key of Object.keys(kaynak.modes)) {
+        if (!kaynak.modes[key] || !kaynak.modes[key].tree) continue;
+        if (/^ca-\d+$/.test(key) && !state.workspaces.some(w => w.id === key)) {
+          state.workspaces.push({ id: key, ad: 'Alan ' + key.slice(3) });
+        }
+        const clean = sanitizeLayout(kaynak.modes[key], key);
+        state.modes[key] = clean.tree ? clean : (isDefaultWorkspace(key) ? buildPresetLayout('varsayilan', key) : buildEmptyLayout());
+      }
+    }
+    for (const w of state.workspaces) {
+      if (!state.modes[w.id] || !state.modes[w.id].tree) {
+        state.modes[w.id] = isDefaultWorkspace(w.id) ? buildPresetLayout('varsayilan', w.id) : buildEmptyLayout();
+      }
+    }
+    state.shared = (kaynak.shared && kaynak.shared.tree) ? sanitizeLayout(kaynak.shared, 'yaz') : null;
+    state.userPresets = Array.isArray(kaynak.userPresets)
+      ? kaynak.userPresets.filter(x => x && x.id && x.ad && x.layout && x.layout.tree)
+      : [];
+    saveLayouts();
+    try { if (typeof render === 'function') render(); } catch (e) { }
+    return true;
+  }
+  function varsayilanDuzen() {
+    ensureLayoutsReady();
+    for (const [pid] of [...popouts]) closePopoutOnly(pid);
+    for (const kip of MODES) setCurLayout(buildPresetLayout('varsayilan', kip), kip);
+    if (prefs.sameLayout) setCurLayout(buildPresetLayout('varsayilan', curMode()), curMode());
+    saveLayouts();
+    try { if (typeof render === 'function') render(); } catch (e) { }
+  }
+
+  function panelKisayol(p) {
+    const defs = [p, sayfaDef(p.id)].filter(Boolean);
+    for (const d of defs) {
+      const v = d.kisayol || d.kisa || d.shortcut || d.key || d.tus;
+      if (typeof v === 'string' && v.trim()) return v.trim();
+    }
+    try {
+      const a = JSON.parse(localStorage.getItem('rowl-editor-prefs-v1') || 'null');
+      if (a && a.shortcuts && typeof a.shortcuts[p.id] === 'string' && a.shortcuts[p.id].trim()) return a.shortcuts[p.id].trim();
+    } catch (e) { }
+    try {
+      const b = JSON.parse(localStorage.getItem('rowl-b1-kisayol-v1') || 'null');
+      if (b && typeof b[p.id] === 'string' && b[p.id].trim()) return b[p.id].trim();
+    } catch (e) { }
+    const varsayilan = { yaz: '1', akis: '2', sahne: '3', oyna: 'P' };
+    return varsayilan[p.id] || '';
+  }
+
   function openWinMenu(anchor, tumunuGoster) {
     const mode = curMode();
     const lay = curLayout(mode);
@@ -3705,12 +3821,15 @@
     const pList = kaynakPaneller.map(p => {
       const open = isPanelOpen(lay, p.id);
       const bdg = panelBadge(p, mode);
+      const kisa = (!isMobile() && !isTablet()) ? panelKisayol(p) : '';
+      const sabit = isPinned(lay, p.id);
       return `<button class="mi" data-dk-toggle="${p.id}">
         <span class="dk-chk">${open ? ic('check', 13, 'var(--acc)') : ''}</span>
         ${ic(panelIcon(p, mode), 14, 'var(--t2)')}
         <span>${esc(panelName(p, mode))}</span>
         ${bdg ? `<span class="dk-tbadge num" style="margin-left:auto">${esc(bdg)}</span>` : ''}
-        ${isPinned(lay, p.id) ? `<span class="k">${ic('pin', 11, 'var(--t3)')}</span>` : ''}
+        ${sabit ? `<span class="k"${bdg ? ' style="margin-left:0"' : ''}>${ic('pin', 11, 'var(--t3)')}</span>` : ''}
+        ${kisa ? `<span class="k"${(bdg || sabit) ? ' style="margin-left:0"' : ''}>${esc(kisa)}</span>` : ''}
       </button>`;
     }).join('');
     const tumuSatiri = basitMi ? `<button class="mi" data-dk-tumu>${ic('chev', 14, 'var(--t2)')}<span>Tüm pencereler…</span></button>` : '';
@@ -3742,7 +3861,7 @@
       <div class="mhead">Yerleşimler</div>
       <div class="dk-pgrid">${presetCards}</div>
       <button class="mi" data-dk-act="savePreset">${ic('save', 14)}<span>Bu yerleşimi kaydet…</span></button>
-      <button class="mi" data-dk-act="resetPreset">${ic('undo', 14)}<span>Varsayılana dön</span></button>
+      <button class="mi" data-dk-act="resetPreset">${ic('undo', 14)}<span>${(!isMobile() && !isTablet()) ? 'Düzeni sıfırla' : 'Varsayılana dön'}</span></button>
       <div class="msep"></div>
       <button class="mi" data-dk-act="appearance">${ic('settings', 14)}<span>Görünüm ayarları…</span></button>
     `, m => {
@@ -3958,6 +4077,8 @@
   A.dkEdge = el => toggleEdge(el.dataset.side);
   A.dkMobileTab = el => {
     const mode = curMode(), pid = el.dataset.p;
+    mobileSeciciAcik = false;
+    mobileStripAdd(mode, pid);
     mobileSheet[mode] = pid;
     mobileSheetSnap = 'half';
     odakPid = pid;
@@ -3966,6 +4087,8 @@
     focusByWs[mode] = pid;
     render();
   };
+  A.dkMobilePanelSecici = () => { mobileSeciciAcik = !mobileSeciciAcik; render(); };
+  A.dkMobileSeciciKapat = () => { mobileSeciciAcik = false; render(); };
   A.dkNewWorkspace = () => addWorkspace();
   A.dkEmptyOpen = el => openPanel(el.dataset.p);
   A.dkKnaveMore = el => {
@@ -4099,7 +4222,7 @@
       ? closed.map(p => ({
           label: panelName(p, mode),
           icon: panelIcon(p, mode),
-          run: () => openPanel(p.id),
+          run: () => { mobileSeciciAcik = false; openPanel(p.id); },
         }))
       : [{ label: 'Tüm paneller açık', disabled: true }];
     menu(el, items);
@@ -4200,10 +4323,11 @@
       bindDock();
       if (isMobile()) {
         bindMobileSheet();
-        const strip = $('.dk-mtabs'), aktifSekme = $('.dk-mtab.on', strip || document);
-        if (strip && aktifSekme) {
-          const sr = strip.getBoundingClientRect(), tr = aktifSekme.getBoundingClientRect();
-          strip.scrollLeft += tr.left - sr.left - (sr.width - tr.width) / 2;
+        if (!mobileSeciciEscBagli) {
+          mobileSeciciEscBagli = true;
+          document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && mobileSeciciAcik && !$('#menu')) { e.stopPropagation(); e.preventDefault(); mobileSeciciAcik = false; render(); }
+          }, true);
         }
       }
       playEnterMotion();
@@ -4217,6 +4341,9 @@
     },
     refresh: refreshPanels,
     bosBasla,
+    duzenAnlik,
+    duzenGeriYukle,
+    varsayilanDuzen,
     openPanel,
     closePanel,
     calismaAlaniHtml,

@@ -8,6 +8,8 @@
 .tur-fill{fill:rgba(0,0,0,.5)}
 .tur-root.tur-eylem .tur-fill{fill:rgba(0,0,0,.35)}
 .tur-ring{fill:none;stroke:var(--acc);stroke-width:2}
+/* V4-B1 odak kipi: hedef dışındaki dock grupları kararır (tıklama engellenmez) */
+.tur-karart{opacity:.35;filter:saturate(.5);transition:opacity .2s,filter .2s}
 
 /* --- kart (masaüstü) --- */
 .tur-card{position:fixed;width:340px;padding:16px;background:var(--ovl);border-radius:12px;box-shadow:var(--shadow);z-index:2;pointer-events:auto;visibility:hidden;transition:opacity .1s ease-out}
@@ -94,7 +96,10 @@
 .tur-merkez-bar-ic{height:100%;background:var(--acc);border-radius:999px;transition:width .18s cubic-bezier(.16,1,.3,1)}
 .tur-merkez-liste{margin-top:6px}
 .tur-merkez-seviye{margin:18px 0 4px;font-size:13px;line-height:18px;font-weight:600;color:var(--t1);display:flex;align-items:baseline;gap:8px}
+.tur-merkez-seviye-rozet{font-size:11px;line-height:16px;font-weight:500;color:var(--acc);background:var(--rai);border-radius:999px;padding:1px 7px;white-space:nowrap}
 .tur-merkez-seviye-sayi{font-size:12px;font-weight:400;color:var(--t3);font-variant-numeric:tabular-nums}
+.tur-kart-yeri-ayar{display:flex;align-items:center;gap:8px;margin:12px 0 2px;font-size:12.5px;line-height:17px;color:var(--t2)}
+.tur-kart-yeri-ayar select{font:inherit;color:var(--t1);background:var(--rai);border:1px solid var(--line2);border-radius:6px;padding:4px 6px}
 .tur-merkez-satir{display:flex;align-items:center;gap:12px;padding:9px 8px;border-radius:8px;cursor:pointer}
 .tur-merkez-satir:hover{background:var(--rai)}
 .tur-merkez-satir:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
@@ -203,11 +208,13 @@
 @media (prefers-reduced-motion:reduce){
   .tur-card.tur-anim,.tur-dlg,.tur-scrim{animation:none!important}
   .tur-card{transition:none}
+  .tur-karart{transition:none}
   .tur-hayalet-halka.tur-halka-oynat{animation:none!important;opacity:.95}
   .tur-anahtar span{transition:none}
 }
 html.reduce-motion .tur-card.tur-anim,html.reduce-motion .tur-dlg,html.reduce-motion .tur-scrim{animation:none!important}
 html.reduce-motion .tur-card{transition:none}
+html.reduce-motion .tur-karart{transition:none}
 html.reduce-motion .tur-hayalet-halka.tur-halka-oynat{animation:none!important;opacity:.95}
 html.reduce-motion .tur-anahtar span{transition:none}
 
