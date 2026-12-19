@@ -1069,7 +1069,7 @@
         else if (t === 'num') {
           const n = Array.isArray(eski) ? Number(eski[0]) : (eski && typeof eski === 'object' ? NaN : Number(eski));
           v.v = varClamp(v, Number(n) || 0);
-        } else if (t === 'list') v.v = Array.isArray(eski) ? eski.slice() : (eski === null || eski === undefined || eski === '' || (eski && typeof eski === 'object') ? [] : [String(eski)]);
+        } else if (t === 'list') v.v = Array.isArray(eski) ? eski.slice() : (eski === null || eski === undefined || eski === '' || eski === 0 || eski === false || (eski && typeof eski === 'object') ? [] : [String(eski)]);
         else if (t === 'map') v.v = (eski && typeof eski === 'object' && !Array.isArray(eski)) ? Object.assign({}, eski) : {};
         else {
           v.v = (Array.isArray(eski) || (eski && typeof eski === 'object'))

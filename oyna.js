@@ -75,6 +75,19 @@ const OY = {
     ekle(/serif/i.test(birincil) ? 'Georgia,serif' : 'system-ui,sans-serif');
     return parcalar.join(',');
   },
+  /* Oyuncu arayüzü teması (zemin/kutu/yazı/vurgu/köşe): oyun alanına CSS değişkeni olarak yazılır; ekran özel temaya sahipse o geçerli */
+  _temaUygula(g) {
+    const el = g || (typeof this.gameEl === 'function' ? this.gameEl() : null);
+    if (!el) return;
+    const pui = S.playerUi; const base = pui && pui.projectTheme;
+    if (!base) return;
+    const sid = this.screen === 'title' ? 'baslik' : this.screen;
+    const scr = pui.screens && pui.screens[sid];
+    const th = scr && scr.useCustom ? { ...base, ...(scr.theme || {}) } : base;
+    const yaz = (k, v) => { if (v === undefined || v === null || v === '') el.style.removeProperty(k); else el.style.setProperty(k, String(v)); };
+    yaz('--oy-bg', th.bg); yaz('--oy-surface', th.surface); yaz('--oy-text', th.text); yaz('--oy-accent', th.accent);
+    yaz('--oy-radius', th.radius !== undefined && th.radius !== '' ? th.radius + 'px' : '');
+  },
   secenekDurumu(o) {
     if (!o || !o.when || !o.when.var || !this.st) return 'acik';
     const ok = window.ROWL ? ROWL.kosul(this.st.vars, o.when) : false;
@@ -317,6 +330,7 @@ const OY = {
     const g = this.gameEl(); if (!g) return;
     if (typeof this._tercihUygula === 'function') { try { this._tercihUygula(g); } catch (e) { } }
     try { const fz = this._fontZinciri(); if (fz) g.style.fontFamily = fz; } catch (e) { }
+    try { this._temaUygula(g); } catch (e) { }
     const st = this.st; const s = S.scenes[st.sid]; const lb = st.last && blockById(st.last)[0];
     const lines = sceneLines(st.sid);
     const speaking = lb && blockById(lb.id)[1] === st.sid ? lb : null;

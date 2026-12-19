@@ -2056,6 +2056,7 @@
     startTour,
     setUiTheme(k, v) {
       mut('Oyuncu arayüzü teması', () => { uiThemeTarget()[k] = v; });
+      try { if (window.OY && OY.st && typeof OY._temaUygula === 'function') OY._temaUygula(); } catch (e) { }
     },
     setUiSlice(side, v) {
       const n = Math.max(0, Math.min(48, Math.round(Number(v) || 0)));

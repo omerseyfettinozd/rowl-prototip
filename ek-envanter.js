@@ -350,7 +350,7 @@
     const hedefHtml = pref => {
       const a = pref === 'drop' ? dAct : act;
       if (a === 'sahne') return `<label><span class="lab">Gidilecek sahne</span>${selHtml(sahneOpts(), tikVal(c, pref + 'To'), `data-tur="tikla-hedef" onchange="${setFn(pref + 'To')}"`)}</label>`;
-      if (a === 'esya') return `<label><span class="lab">Verilecek eşya</span>${selHtml(esyaOpts('Eşya seç'), tikVal(c, pref === 'drop' ? 'dropVerilen' : 'item'), `onchange="${setFn(pref === 'drop' ? 'dropVerilen' : 'item')}"`)}</label>`;
+      if (a === 'esya') return `<label><span class="lab">Verilecek eşya</span>${selHtml(esyaOpts('Eşya seç'), tikVal(c, pref === 'drop' ? 'dropVerilen' : 'item'), `data-tur="${pref === 'drop' ? 'tikla-birak-verilecek-esya' : 'tikla-verilecek-esya'}" onchange="${setFn(pref === 'drop' ? 'dropVerilen' : 'item')}"`)}</label>`;
       if (a === 'satir') return `<label><span class="lab">Gösterilecek satır</span><input class="field" value="${esc2(c[pref === 'drop' ? 'dropSatir' : 'satir'] || '')}" data-tur="tikla-satir" placeholder="Örn. Kapı kilitli." onchange="${setFn(pref === 'drop' ? 'dropSatir' : 'satir')}"></label>`;
       if (a === 'degisken') return `<label><span class="lab">Değişken işlemi</span>${islemHtml(pref === 'drop' ? 'drop' : 'islem', c, setFn)}</label>`;
       return '';

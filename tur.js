@@ -23,17 +23,34 @@
     { id: 't04-secim', seviye: 1, sira: 4, baslik: 'Oyuncuya seçim sun', ozet: 'Bir seçim ekle, iki seçenek yaz, her birini kendi sahnesine bağla.', sure: 6, proje: 'hikaye' },
     { id: 't05-oyna', seviye: 1, sira: 5, baslik: 'Oyna, geri al, kaydet', ozet: 'Oyununu oyuncu gibi dene, bir değişikliği geri al ve projeni kaydet.', sure: 5, proje: 'hikaye' },
     { id: 't06-pencereler', seviye: 1, sira: 6, baslik: 'Pencereleri yönet', ozet: 'Pencereler menüsünden pencere aç ve kapat, Ctrl+K ile ara, düzeni tek tıkla toparla.', sure: 5, proje: 'hikaye' },
-    { id: 'd01b-projeler', seviye: 4, sira: 40, baslik: 'Projeler ve örnekler', ozet: 'Örnek projelere göz at, şablonları tanı ve satırları kendiliğinden ilerlet.', sure: 3, proje: 'hikaye' },
-    { id: 'd04-degisken', seviye: 2, sira: 4, baslik: 'Değişkenler ve koşullar', ozet: 'Değişken oluştur, seçimlerde değer değiştir ve koşullarla hikâyeyi yönlendir.', sure: 10, proje: 'ornek' },
-    { id: 'd05-sahne', seviye: 2, sira: 5, baslik: 'Sahne kipi: nesneler ve yerleşim', ozet: 'Sahneye nesneler ekle, yerleştir ve katman düzenini kur.', sure: 8, proje: 'ornek' },
-    { id: 'd06-ses', seviye: 2, sira: 6, baslik: 'Ses ve müzik', ozet: 'Sahne müziği ve ses efektleri ekle, mikserde ve seslendirmede kullan.', sure: 8, proje: 'ornek' },
-    { id: 'd07-varlik', seviye: 2, sira: 7, baslik: 'Varlıklar', ozet: 'Varlık tarayıcısında ara, klasörle ve arka planı sahneye ata.', sure: 7, proje: 'ornek' },
-    { id: 'd08-animasyon', seviye: 3, sira: 9, baslik: 'Animasyon', ozet: 'Karakter animasyonu oluştur, klipleri zaman çizelgesinde düzenle.', sure: 10, proje: 'ornek' },
-    { id: 'd09-oyuncu-arayuzu', seviye: 3, sira: 10, baslik: 'Oyuncu arayüzü', ozet: 'Oyuncu arayüzünü özelleştir: diyalog kutusu, ana menü, renk ve yazı tipi.', sure: 8, proje: 'ornek' },
-    { id: 'd10-kayit-galeri', seviye: 3, sira: 11, baslik: 'Kayıt, galeri ve başarımlar', ozet: 'Kayıt yuvalarını, galeri öğelerini ve başarımları kur.', sure: 8, proje: 'ornek' },
-    { id: 'd11-betik', seviye: 4, sira: 18, baslik: 'Betik', ozet: 'Betik panelinde olaylar yaz ve kısa betikleri Konsol’da dene.', sure: 10, proje: 'ornek' },
-    { id: 'd12-ceviri', seviye: 4, sira: 19, baslik: 'Çeviri', ozet: 'Çeviri masasında dil ekle, eksik ve değişmiş satırları tamamla.', sure: 8, proje: 'ornek' },
-    { id: 'd14-yayimla', seviye: 4, sira: 21, baslik: 'Yayımla', ozet: 'Sorunları temizle, derle, dışa aktar ve sürümleri yönet.', sure: 8, proje: 'ornek' }
+    { id: 'o01-varliklar', seviye: 2, sira: 1, baslik: 'Arka plan ve varlıklar', ozet: 'Bir sahnenin arka planını Varlıklar penceresinden değiştir ve önizlemede gör.', sure: 5, proje: 'hikaye' },
+    { id: 'o02-sahne', seviye: 2, sira: 2, baslik: 'Sahneyi düzenle', ozet: 'Sahneye metin nesnesi ekle, taşı, büyüt ve sahnede oynat.', sure: 6, proje: 'hikaye' },
+    { id: 'o03-ses', seviye: 2, sira: 3, baslik: 'Ses ve müzik', ozet: 'Sahneye müzik seç, bir satıra ses efekti ekle ve oyunda dinle.', sure: 6, proje: 'hikaye' },
+    { id: 'o04-degisken', seviye: 2, sira: 4, baslik: 'Değişkenler ve koşullar', ozet: 'Bir değişken oluştur, seçimde değiştir ve koşulla hikâyeyi yönlendir.', sure: 8, proje: 'hikaye' },
+    { id: 'o05-oyuncu-arayuzu', seviye: 2, sira: 5, baslik: 'Oyuncunun ekranı', ozet: 'Başlık ekranının yazısını ve rengini değiştir, seçim düğmelerini düzenle.', sure: 6, proje: 'hikaye' },
+    { id: 'o06-sonlar-kayit', seviye: 2, sira: 6, baslik: 'Sonlar ve kayıt', ozet: 'Bir sahneyi son olarak işaretle; oyunda kaydet, sona ulaş, kaydı yükle.', sure: 7, proje: 'hikaye' },
+    { id: 'o07-yayimla', seviye: 2, sira: 7, baslik: 'Yayımla', ozet: 'Sorunlar listesinden bir hatayı düzelt, web için derle ve bağlantıyı al.', sure: 7, proje: 'hikaye' },
+    { id: 'u01-animasyon', seviye: 3, sira: 1, baslik: 'Animasyon: kısa bir hareket', ozet: 'Karakterine zıplama hareketi yap, ana karesini büyüt ve bir satırda oynat.', sure: 6, proje: 'hikaye' },
+    { id: 'u02-ifadeler', seviye: 3, sira: 2, baslik: 'İfadeler ve katmanlar', ozet: 'Var olan ifadeden yeni bir ifade yap, yüz katmanını değiştir ve bir replikte kullan.', sure: 5, proje: 'hikaye' },
+    { id: 'u03-kamera-gecis', seviye: 3, sira: 3, baslik: 'Kamera ve sahne geçişi', ozet: 'İlk sahnene kamera ekle, yakınlaştır, geçiş türünü seç ve oyunda gör.', sure: 5, proje: 'hikaye' },
+    { id: 'u04-zengin-metin', seviye: 3, sira: 4, baslik: 'Zengin metin: sözcüğü öne çıkar', ozet: 'Bir sözcüğü kalın, renkli ve dalgalı yap; önizlemede ve oyunda gör.', sure: 5, proje: 'hikaye' },
+    { id: 'u05-ses-mikser', seviye: 3, sira: 5, baslik: 'Ortam sesi ve mikser', ozet: 'Sahneye döngülü bir ortam sesi ekle, mikserde dengesini kur ve önizle.', sure: 5, proje: 'hikaye' },
+    { id: 'u06-liste-degisken', seviye: 3, sira: 6, baslik: 'Liste değişkeni: topladıkların', ozet: 'Bir liste değişkeni aç, bir seçimle listeye öğe ekle ve oyunda listenin dolduğunu gör.', sure: 6, proje: 'hikaye' },
+    { id: 'u07-sablon', seviye: 3, sira: 7, baslik: 'Şablonla hızlı sahne', ozet: 'Bir sahneyi şablon olarak kaydet ve şablondan tek tıkla yeni sahne ekle.', sure: 5, proje: 'hikaye' },
+    { id: 'u08-blok-betik', seviye: 3, sira: 8, baslik: 'Blok betik: kod yazmadan', ozet: 'Blokları dizerek bir kural yaz: değişken yetmezse oyuncuya bildirim göster.', sure: 6, proje: 'hikaye' },
+    { id: 'u09-lua', seviye: 3, sira: 9, baslik: 'Lua betik: ilk satırın ve ilk hatan', ozet: 'Lua ile bir satır yaz, çalıştır, bilerek hata yapıp hata kutusunu oku ve düzelt.', sure: 6, proje: 'hikaye' },
+    { id: 'u10-surumler', seviye: 3, sira: 10, baslik: 'Sürümler: geri dönüş yolu', ozet: 'Anlık görüntü al, bir şeyi değiştir ve eski hâle tek tıkla geri dön.', sure: 5, proje: 'hikaye' },
+    { id: 'u11-ceviri', seviye: 3, sira: 11, baslik: 'Çeviri: hikâyen başka dilde', ozet: 'Yeni bir dil ekle, ilk satırı çevir ve oyunda o dili seçip gör.', sure: 6, proje: 'hikaye' },
+    { id: 'u12-git', seviye: 3, sira: 12, baslik: 'Takımla çalışma: gönder ve al', ozet: 'Değişikliğini gönder, takım arkadaşının değişikliğini al ve oyununda gör.', sure: 6, proje: 'hikaye' },
+    { id: 'u13-yardimci', seviye: 3, sira: 13, baslik: 'Yardımcı: özet ve seçenek önerisi', ozet: 'Yardımcıya sahneni özetlet, bir satıra seçenek önert ve öneriyi tek tıkla ekle.', sure: 5, proje: 'hikaye' },
+    { id: 'u14-oyuncu-test', seviye: 3, sira: 14, baslik: 'Oyuncu gözüyle dene', ozet: 'Oyunu oyuncu gibi oyna: hızlı kaydet, hızlı yükle ve geçmişe bak.', sure: 5, proje: 'hikaye' },
+    { id: 'u15-editor-ayar', seviye: 3, sira: 15, baslik: 'Editörü kendine göre ayarla', ozet: 'Temayı, ölçeği ve dili seç, kendi pencere düzenini kaydet.', sure: 5, proje: 'hikaye' },
+    { id: 'u16-muzik-odasi', seviye: 3, sira: 16, baslik: 'Müzik odası ve bölümler', ozet: 'Oyuncunun dinleyebileceği bir müzik odası kur ve hikâyeni bölümlere ayır.', sure: 5, proje: 'hikaye' },
+    { id: 'y01-sablon-ornek', seviye: 4, sira: 1, baslik: 'Hazır şablonla başla', ozet: 'Çalışan bir şablondan yeni proje aç, örnek projelere göz at ve Hikâyem\'e geri dön.', sure: 4, proje: 'hikaye' },
+    { id: 'y02-noktala-envanter', seviye: 4, sira: 2, baslik: 'Noktala-tıkla ve envanter', ozet: 'Eşya tanımla, sahnedeki bir nesneyi tıklanabilir yap ve eşyayı oyuncunun çantasına koy.', sure: 6, proje: 'hikaye' },
+    { id: 'y03-harita-isim', seviye: 4, sira: 3, baslik: 'Harita ve oyuncudan isim alma', ozet: 'Oyuncuya adını sor, yazdığını değişkende sakla ve haritadan yer seçtirip sahneyi değiştir.', sure: 6, proje: 'hikaye' },
+    { id: 'y04-telefon-mesaj', seviye: 4, sira: 4, baslik: 'Telefon mesajlaşma oyunu', ozet: 'Hikâyene telefon mesajı ekle; oyuncu balonu görsün, cevabı telefondan seçsin.', sure: 6, proje: 'hikaye' },
+    { id: 'y05-zamanli-mini', seviye: 4, sira: 5, baslik: 'Zamanlı seçim ve hızlı tepki', ozet: 'Seçime süre ver, süre dolunca varsayılanı seçtir; araya hızlı tepki ekle.', sure: 6, proje: 'hikaye' },
   ];
   var KART_GENISLIK = 340, KORNER_GENISLIK = 300, GAP = 12, KENAR = 8, DOLGU = 6;
   var mqTelefon = window.matchMedia('(max-width: 760px)');
@@ -98,6 +115,8 @@
   var hikayeKaydetBitis = function (ders) {
     try {
       if (!hikayeIsaretliMi() && !hikayeDersiMi(ders)) return false;
+      /* Y1: ders sırasında Hikâyem dışı bir proje (şablon, örnek) açıksa Hikâyem kaydının üstüne yazma. */
+      if (!hikayeIsaretliMi() && ders && ders.id !== DERS_ID_BIRINCI && ders.proje === 'hikaye' && hikayeKaydiVar()) return false;
       if (typeof S !== 'undefined' && S.project) S.project.hikayem = true;
       return hikayeKaydet(true);
     } catch (e) { return false; }
@@ -405,7 +424,8 @@
     return acik.filter(function (pid) { return taban.indexOf(pid) < 0; });
   }
   function dersPencereButcesiKontrol() {
-    if (isTelefon() || !state.aktif || state.kucuk || modalTip) return;
+    /* Alıştırmada kullanıcı serbest: kendi açtığı pencereler bütçeye sayılmaz (ders adımları sayılır). */
+    if (isTelefon() || !state.aktif || state.kucuk || modalTip || alistirmaAktif) return;
     var ek = dersEkPanelleriHesapla();
     if (ek.length > 1) {
       var s = null;
@@ -557,7 +577,10 @@
       harita[d.id] = Object.assign({}, taban, d, { yuklu: true });
     });
     var out = order.map(function (id) { return harita[id]; });
+    /* Önce seviye (Temel → Orta → Ustalık → Türler), sonra sıra: sıradaki ders seviyeler arasında atlamasın. */
     out.sort(function (a, b) {
+      var va = typeof a.seviye === 'number' ? a.seviye : 9, vb = typeof b.seviye === 'number' ? b.seviye : 9;
+      if (va !== vb) return va - vb;
       var sa = typeof a.sira === 'number' ? a.sira : 999, sb = typeof b.sira === 'number' ? b.sira : 999;
       return sa !== sb ? sa - sb : String(a.id).localeCompare(String(b.id));
     });
@@ -565,14 +588,8 @@
   }
   function ilkYukluDers() { var l = yukluDersler(); return l.length ? l[0] : null; }
   function sonrakiKatalogDersi(dersId) {
-    var liste = birlesikKatalog(), cur = null, i;
-    for (i = 0; i < liste.length; i++) if (liste[i].id === dersId) { cur = liste[i]; break; }
-    if (!cur) return null;
-    for (i = 0; i < liste.length; i++) {
-      var s = typeof liste[i].sira === 'number' ? liste[i].sira : 999;
-      var cs = typeof cur.sira === 'number' ? cur.sira : 999;
-      if (s > cs) return liste[i];
-    }
+    var liste = birlesikKatalog(), i;
+    for (i = 0; i < liste.length; i++) if (liste[i].id === dersId) return liste[i + 1] || null;
     return null;
   }
   function aktifDers() { return state.ders ? dersBul(state.ders) : null; }
@@ -1309,6 +1326,24 @@
     }
     return ilk;
   }
+  /* Hedefin kaydırılan kaplarda (panel gövdesi vb.) gerçekten görünen kısmı; halka panel dışına taşmasın. */
+  function gorunurKutu(el, r) {
+    var k = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+    try {
+      var n = el.parentElement;
+      while (n && n !== document.body) {
+        var cs = getComputedStyle(n);
+        if (/(auto|scroll|hidden|clip)/.test(cs.overflowX + ' ' + cs.overflowY)) {
+          var pr = n.getBoundingClientRect();
+          k.left = Math.max(k.left, pr.left); k.top = Math.max(k.top, pr.top);
+          k.right = Math.min(k.right, pr.right); k.bottom = Math.min(k.bottom, pr.bottom);
+        }
+        n = n.parentElement;
+      }
+    } catch (e) { }
+    if (k.right <= k.left || k.bottom <= k.top) return null;
+    return { left: k.left, top: k.top, right: k.right, bottom: k.bottom, width: k.right - k.left, height: k.bottom - k.top, x: k.left, y: k.top };
+  }
   function rectEkrandaMi(r) {
     return r.bottom > 0 && r.right > 0 && r.top < window.innerHeight && r.left < window.innerWidth;
   }
@@ -1486,7 +1521,7 @@
       var kartKutu = { x: kx2, y: ky2, w: cw, h: ch };
       var hedefSkor = kesisimAlani(kartKutu, hedefKutu);
       var grupSkor = grupKutu ? kesisimAlani(kartKutu, grupKutu) : 0;
-      return { ad: a.ad, x: kx2, y: ky2, skor: hedefSkor, hedefSkor: hedefSkor, grupSkor: grupSkor, tam: hedefSkor === 0 && kx2 === Math.round(a.x) && ky2 === Math.round(a.y) };
+      return { ad: a.ad, x: kx2, y: ky2, skor: hedefSkor, hedefSkor: hedefSkor, grupSkor: grupSkor, tam: hedefSkor === 0 && Math.abs(kx2 - a.x) < 1 && Math.abs(ky2 - a.y) < 1 };
     };
     /* V4-B1: önce hedefin grubuyla hiç kesişmeyen, yoksa yalnız hedefle kesişmeyen, o da yoksa kesişimi en az olan.
        sag tercihinde ekranın sağı adayı (Denetçi üstü) aynı havuzda öncelikli tutulur. */
@@ -1595,12 +1630,20 @@
     if (hedefEl) {
       if (hedefEl !== lastTargetEl) { lastTargetEl = hedefEl; kaydirildiEl = null; }
       var r = hedefEl.getBoundingClientRect();
-      if (rectEkrandaMi(r) && ustteMi(hedefEl)) { tr = r; bulundu = true; }
+      var gk = gorunurKutu(hedefEl, r);
+      /* Kabın içinde yarım kalan hedefi bir kez görünür kıl (ör. küçük Varlıklar penceresindeki karo). */
+      if (gk && kaydirildiEl !== hedefEl && r.width * r.height > 0 && (gk.width * gk.height) / (r.width * r.height) < 0.8) {
+        kaydirildiEl = hedefEl;
+        try { hedefEl.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { }
+        r = hedefEl.getBoundingClientRect(); gk = gorunurKutu(hedefEl, r);
+      }
+      if (gk && rectEkrandaMi(gk) && ustteMi(hedefEl)) { tr = gk; bulundu = true; }
       else if (kaydirildiEl !== hedefEl) {
         kaydirildiEl = hedefEl;
         try { hedefEl.scrollIntoView({ block: 'center' }); } catch (e) { }
         var r2 = hedefEl.getBoundingClientRect();
-        if (rectEkrandaMi(r2) && ustteMi(hedefEl)) { tr = r2; bulundu = true; }
+        var gk2 = gorunurKutu(hedefEl, r2);
+        if (gk2 && rectEkrandaMi(gk2) && ustteMi(hedefEl)) { tr = gk2; bulundu = true; }
       }
     }
     /* T5-4: hedefi açık bir iletişim kutusu örtüyorsa halkayı kutunun kapatma düğmesine taşı,
@@ -2416,11 +2459,11 @@
   }
   /* --- Yerinde yardım (E) --- */
   var YARDIM_YEDEK = {
-    degiskenler: 'd04-degisken', sorunlar: 'd14-yayimla', sahneler: 'd01-ilk-oyun', denetci: 'd01-ilk-oyun',
-    karakterler: 't02-karakter', karakter: 't02-karakter', varliklar: 'd07-varlik', animasyon: 'd08-animasyon',
-    'oyuncu-arayuzu': 'd09-oyuncu-arayuzu', 'onizleme-oyun': 'd01-ilk-oyun', oyna: 'd01-ilk-oyun', onizleme: 'd01-ilk-oyun', nesneler: 'd05-sahne',
-    mikser: 'd06-ses', seslendirme: 'd06-ses', galeri: 'd10-kayit-galeri', derleme: 'd14-yayimla',
-    surumler: 'd14-yayimla', betik: 'd11-betik', konsol: 'd11-betik'
+    degiskenler: 'o04-degisken', sorunlar: 'o07-yayimla', sahneler: 'd01-ilk-oyun', denetci: 'd01-ilk-oyun',
+    karakterler: 't02-karakter', karakter: 't02-karakter', varliklar: 'o01-varliklar', animasyon: 'u01-animasyon',
+    'oyuncu-arayuzu': 'o05-oyuncu-arayuzu', 'onizleme-oyun': 'd01-ilk-oyun', oyna: 'd01-ilk-oyun', onizleme: 'd01-ilk-oyun', nesneler: 'o02-sahne',
+    mikser: 'o03-ses', seslendirme: 'u05-ses-mikser', galeri: 'u14-oyuncu-test', derleme: 'o07-yayimla',
+    surumler: 'u10-surumler', betik: 'u09-lua', konsol: 'u09-lua', ceviri: 'u11-ceviri', git: 'u12-git', yardimci: 'u13-yardimci'
   };
   function yardimDersiBul(id) {
     if (!id) return null;

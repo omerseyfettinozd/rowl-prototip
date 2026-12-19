@@ -61,6 +61,7 @@
 .betik-blok .field{height:28px;font-size:12px}
 .betik-blok-icerik{display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:7px;background:var(--win);box-shadow:inset 0 0 0 1px var(--hair)}
 .betik-blok-hedef{align-self:flex-start;height:26px;padding:0 8px;font-size:12px}
+.betik-blok-hedef.on{background:var(--acc-soft,rgba(122,167,247,.16));color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 .betik-blok-bos{padding:6px 2px}
 .betik-blok-one summary{font-size:12.5px;font-weight:600;color:var(--t1);cursor:pointer;padding:4px 0}
 .betik-lua-one{margin:0;padding:10px;border-radius:8px;background:var(--win);box-shadow:inset 0 0 0 1px var(--hair);font-size:12px;line-height:18px;white-space:pre;overflow:auto;color:var(--t1)}

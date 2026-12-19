@@ -75,7 +75,7 @@
 
   return {
     id: 'd31-editor-ayar',
-    seviye: 2,
+    seviye: 4,
     sira: 31,
     baslik: 'Editörü kendine göre ayarla',
     ozet: 'Tema, ölçek, karşıtlık, hareket ve arayüz dilini ayarla; geri alıp yinele, panelleri bul.',

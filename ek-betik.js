@@ -189,7 +189,7 @@
         if (t.v === 'return') {
           next();
           var rt = peek();
-          if (rt.t === 'eof' || rt.t === 'kw' || (rt.t === 'op' && rt.v === ';')) { acceptOp(';'); return { k: 'return', vals: [], line: t.line }; }
+          if (rt.t === 'eof' || (rt.t === 'kw' && /^(end|else|elseif|until)$/.test(rt.v)) || (rt.t === 'op' && rt.v === ';')) { acceptOp(';'); return { k: 'return', vals: [], line: t.line }; }
           var rv = parseExprList(); acceptOp(';');
           return { k: 'return', vals: rv, line: t.line };
         }
@@ -864,7 +864,10 @@
     Object.keys(tabLua.d).forEach(function (k) {
       var id = degiskenId(k, ctx);
       var v = toJs(tabLua.d[k]);
-      if (ctx.vars[id] !== v) { ctx.vars[id] = v; ctx.changes[id] = v; }
+      var bosNesne = function (x) { return !!x && typeof x === 'object' && Object.keys(x).length === 0; };
+      var once = ctx.vars[id];
+      if (bosNesne(once) && bosNesne(v)) return; /* boş liste ile boş tablo aynı */
+      if (JSON.stringify(once) !== JSON.stringify(v)) { ctx.vars[id] = v; ctx.changes[id] = v; }
     });
   }
   function betikCalistir(sc, opts) {
@@ -1069,7 +1072,7 @@
     if (deg.length) {
       satirlar.push('<div class="cap">Değişen değişkenler: ' + E(deg.map(function (k) {
         var s = hasS(); var v = s && Array.isArray(s.vars) ? s.vars.find(function (x) { return x.id === k; }) : null;
-        return (v ? v.name : k) + ' = ' + E(JSON.stringify(ch.changes[k]));
+        return (v ? v.name : k) + ' = ' + JSON.stringify(ch.changes[k]);
       }).join(', ')) + '</div>');
     }
     if (ch.pendingGoto) satirlar.push('<div class="cap">Sahneye git işareti: ' + E(ch.pendingGoto) + ' (Oyna’da uygulanır)</div>');
@@ -1119,11 +1122,11 @@
         + '</span></div>');
       parca.push(blokAlanHtml(b, sc));
       if (b.t === 'eger') {
-        parca.push('<div class="betik-blok-icerik"><span class="cap">Doğruysa</span>' + blokListeHtml(b.ic || [], b.id + ':ic', sc, girinti + 1) + '<button type="button" class="b ghost betik-blok-hedef" data-a="betikBlokHedef" data-yol="' + E(b.id + ':ic') + '" data-scid="' + E(sc.id) + '">Buraya ekle</button></div>');
-        parca.push('<div class="betik-blok-icerik"><span class="cap">Değilse</span>' + blokListeHtml(b.dis || [], b.id + ':dis', sc, girinti + 1) + '<button type="button" class="b ghost betik-blok-hedef" data-a="betikBlokHedef" data-yol="' + E(b.id + ':dis') + '" data-scid="' + E(sc.id) + '">Buraya ekle</button></div>');
+        parca.push('<div class="betik-blok-icerik"><span class="cap">Doğruysa</span>' + blokListeHtml(b.ic || [], b.id + ':ic', sc, girinti + 1) + '<button type="button" class="b ghost betik-blok-hedef' + (UI.hedefScid === sc.id && UI.hedefYol === b.id + ':ic' ? ' on" aria-pressed="true' : '') + '" data-a="betikBlokHedef" data-yol="' + E(b.id + ':ic') + '" data-scid="' + E(sc.id) + '">Buraya ekle</button></div>');
+        parca.push('<div class="betik-blok-icerik"><span class="cap">Değilse</span>' + blokListeHtml(b.dis || [], b.id + ':dis', sc, girinti + 1) + '<button type="button" class="b ghost betik-blok-hedef' + (UI.hedefScid === sc.id && UI.hedefYol === b.id + ':dis' ? ' on" aria-pressed="true' : '') + '" data-a="betikBlokHedef" data-yol="' + E(b.id + ':dis') + '" data-scid="' + E(sc.id) + '">Buraya ekle</button></div>');
       }
       if (b.t === 'tekrarla') {
-        parca.push('<div class="betik-blok-icerik"><span class="cap">İçeri</span>' + blokListeHtml(b.govde || [], b.id + ':govde', sc, girinti + 1) + '<button type="button" class="b ghost betik-blok-hedef" data-a="betikBlokHedef" data-yol="' + E(b.id + ':govde') + '" data-scid="' + E(sc.id) + '">Buraya ekle</button></div>');
+        parca.push('<div class="betik-blok-icerik"><span class="cap">İçeri</span>' + blokListeHtml(b.govde || [], b.id + ':govde', sc, girinti + 1) + '<button type="button" class="b ghost betik-blok-hedef' + (UI.hedefScid === sc.id && UI.hedefYol === b.id + ':govde' ? ' on" aria-pressed="true' : '') + '" data-a="betikBlokHedef" data-yol="' + E(b.id + ':govde') + '" data-scid="' + E(sc.id) + '">Buraya ekle</button></div>');
       }
       parca.push('</div>');
     });

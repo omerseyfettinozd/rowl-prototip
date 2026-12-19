@@ -492,6 +492,8 @@ function compSetS(scope, i, k, v) {
       if (a) { scene().bg = a.art || scene().bg; if (a.url) scene().bgUrl = a.url; else delete scene().bgUrl; }
       else if (!v) { scene().bg = null; delete scene().bgUrl; }
     } else {
+      /* Ses türü değişince kanal da (elle değiştirilmemişse) türü izler */
+      if (c.t === 'ses' && k === 'kind' && (!c.channel || c.channel === c.kind)) c.channel = v;
       c[k] = v;
     }
     if (scope === 'obj' && k === 'char') {

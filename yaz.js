@@ -280,7 +280,7 @@ A.pickCondElseTo = (el, e) => { e.stopPropagation(); const [b] = blockById(el.da
 A.addOpt = (el, e) => { e.stopPropagation(); const [b] = blockById(el.dataset.b); mut('Seçenek', () => b.options.push({ text: '', to: null })); };
 A.goScene = el => { U.scene = el.dataset.s; const l = lastLine(U.scene); U.sel = l ? { k: 'block', id: l.id } : { k: 'scene', id: U.scene }; render(); };
 
-const SLASH = [['line', 'Konuşma', 'talk', 'Enter'], ['narr', 'Anlatım', 'book'], ['choice', 'Seçim', 'choice'], ['jump', 'Sahneye git', 'jump'], '-', ['bg', 'Arka plan', 'image'], ['music', 'Müzik', 'music']];
+const SLASH = [['line', 'Konuşma', 'talk', 'Enter'], ['narr', 'Anlatım', 'book'], ['choice', 'Seçim', 'choice'], ['jump', 'Sahneye git', 'jump'], ['cond', 'Koşul', 'cond'], '-', ['bg', 'Arka plan', 'image'], ['music', 'Müzik', 'music']];
 function blockAddItems() {
   const items = SLASH.map(x => x === '-' ? '-' : { label: x[1], icon: x[2], k: x[3], run: () => addBlock(x[0]) });
   const gruplar = {}; const sira = [];
@@ -688,7 +688,7 @@ function inspector() {
   const s = scene();
   return `<div class="insp" data-tur="denetci"><div><h3>${esc(s.title)}</h3><div class="cap" style="margin-top:2px">${esc(S.chapters.find(c => c.scenes.includes(U.scene))?.name || '')} bölümünde, ${s.blocks.length} blok</div></div>
     <div><span class="lab">Arka plan</span><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px" data-tur="arka-plan-sec">${[['cliff', 'Fener, gece'], ['town', 'Kasaba, akşam'], ['hills', 'Vadi, sis']].map(([k, ad]) => `<div style="min-width:0"><button data-a="setBg" data-k="${k}" style="position:relative;width:100%;aspect-ratio:16/10;border-radius:6px;overflow:hidden;${s.bg === k ? 'outline:1.5px solid var(--acc);outline-offset:1px' : 'outline:1px solid var(--line);outline-offset:-1px'}">${ART.scene(k)}</button><span class="cap" style="display:block;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(ad)}</span></div>`).join('')}</div></div>
-    <label><span class="lab">Müzik</span><select class="field"><option>${esc(s.music || 'Önceki sahneden devam')}</option><option>Sessizlik</option></select></label>
+    <label><span class="lab">Müzik</span><select class="field" data-tur="sahne-muzik" onchange="sceneMusicSet(this.value)"><option value=""${s.music ? '' : ' selected'}>Önceki sahneden devam</option>${S.assets.filter(a => a.kind === 'music').map(a => `<option value="${esc(a.name)}"${s.music === a.name || s.music === a.id ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
     ${typeof sceneCompsBlock === 'function' ? sceneCompsBlock() : ''}
     ${hookHtml('sahneDenetci', U.scene)}
     <div style="margin-top:auto;display:flex;gap:8px">${U.scene !== S.start ? `<button class="b sec" data-a="setStart">${ic('flag', 13)}Başlangıç yap</button>` : ''}<button class="b sec" data-a="delScene" style="color:var(--err)">Sahneyi sil</button></div></div>`;
@@ -714,6 +714,7 @@ function setLine(k, v) {
 }
 A.setFace = el => setLine('face', el.dataset.f);
 A.setPos = el => setLine('pos', el.dataset.p);
+function sceneMusicSet(v) { const sc = scene(); if (!sc) return; mut('Sahne müziği', () => { if (v) sc.music = v; else delete sc.music; }); }
 A.setBg = el => mut('Arka plan', () => { scene().bg = el.dataset.k; delete scene().bgUrl; });
 A.setStart = () => mut('Başlangıç', () => { S.start = U.scene; });
 A.delBlock = () => { const [b, sid] = blockById(U.sel.id); if (!b) return; const before = snap(); mut('Sil', () => { S.scenes[sid].blocks = S.scenes[sid].blocks.filter(x => x !== b); U.sel = { k: 'scene', id: sid }; }); toast('Blok silindi', () => { restore(before); render(); }); };

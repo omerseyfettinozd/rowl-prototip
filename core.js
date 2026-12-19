@@ -326,7 +326,7 @@ window.ROWL_HIKAYEM_AC = () => {
 const scene = (id = U.scene) => S.scenes?.[id];
 const sceneArt = s => !s ? '' : s.bgUrl ? `<img src="${s.bgUrl}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">` : s.bg ? ART.scene(s.bg) : `<div style="position:absolute;inset:0;background:var(--can)" aria-hidden="true"></div>`;
 const blockById = id => { for (const [sid, sc] of Object.entries(S.scenes)) { const b = sc.blocks.find(x => x.id === id); if (b) return [b, sid]; } return [null, null]; };
-function reach() { const seen = new Set([S.start]); const st = [S.start]; while (st.length) { const s = S.scenes[st.pop()]; if (!s) continue; for (const b of s.blocks) { const tos = b.t === 'choice' ? b.options.map(o => o.to) : b.t === 'jump' ? [b.to] : []; for (const t of tos) if (t && !seen.has(t) && S.scenes[t]) { seen.add(t); st.push(t); } } } return seen; }
+function reach() { const seen = new Set([S.start]); const st = [S.start]; while (st.length) { const s = S.scenes[st.pop()]; if (!s) continue; for (const b of s.blocks) { const tos = b.t === 'choice' ? b.options.map(o => o.to) : b.t === 'jump' ? [b.to] : b.t === 'cond' ? [b.to, b.elseTo] : []; for (const t of tos) if (t && !seen.has(t) && S.scenes[t]) { seen.add(t); st.push(t); } } } return seen; }
 function edges() { const out = []; for (const [sid, s] of Object.entries(S.scenes)) s.blocks.forEach(b => { if (b.t === 'choice') b.options.forEach((o, i) => o.to && out.push({ from: sid, to: o.to, i, n: b.options.length, label: o.text })); if (b.t === 'jump' && b.to) out.push({ from: sid, to: b.to, i: -1 }); }); return out; }
 function sceneLines(sid = U.scene) { return (S.scenes[sid]?.blocks || []).filter(b => b.t === 'line' || b.t === 'narr'); }
 function lastLine(sid) { const bl = (scene(sid)?.blocks || []).filter(b => b.t === 'line'); return bl[bl.length - 1]; }
@@ -708,7 +708,7 @@ document.addEventListener('keydown', e => {
 });
 
 /* açılış kancaları: kayit.js ve ek modüller core.js'ten sonra yüklenir; kayıtlar hazır olunca bir kez çalışır */
-function rowlAcilisKancalari() { rowlNormalize(); rowlOrnek(); uidYukselt(); /* B-07: açılış kancaları route()'un ilk çiziminden sonra yük kancasında çalıştığı için bayat (7 sahneli SEED) DOM yeniden çizilir; böylece doğrudan #yaz/F5 açılışı karttan açılışla aynı örnek içeriği gösterir */ try { render(); } catch (e) { } }
+function rowlAcilisKancalari() { rowlNormalize(); if (rowlOrnekMi(S)) rowlOrnek(); uidYukselt(); /* B-07: açılış kancaları route()'un ilk çiziminden sonra yük kancasında çalıştığı için bayat (7 sahneli SEED) DOM yeniden çizilir; böylece doğrudan #yaz/F5 açılışı karttan açılışla aynı örnek içeriği gösterir */ try { render(); } catch (e) { } }
 if (window.ROWL) rowlAcilisKancalari(); else addEventListener('load', rowlAcilisKancalari, { once: true });
 
 /* tema */

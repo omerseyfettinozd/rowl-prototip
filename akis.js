@@ -373,7 +373,7 @@ function nodeHtml(sid) {
     ${sid === S.start ? `<div class="start">${ic('flag', 11)}Başlangıç</div>` : ''}
     <div class="in" data-tur="akis-giris"></div>
     ${nodeThumb(sid)}
-    <div class="hd"><div class="nk">${s.tag ? `<span class="tag-dot" style="background:${esc(s.tag)}"></span>` : ''}${lost ? `<span style="color:var(--warn);display:inline-flex;align-items:center;gap:5px">${ic('warn', 12)}Hiçbir yol gelmiyor</span>` : `${ic('image', 12)}${esc(S.chapters.find(c => c.scenes.includes(sid))?.name || '')}`}</div><div class="tt">${esc(s.title)}</div><div class="bd">${esc(first?.text || 'Boş sahne')}</div></div>
+    <div class="hd"><div class="nk">${s.tag ? `<span class="tag-dot" style="background:${esc(s.tag)}"></span>` : ''}${lost ? `<span style="color:var(--warn);display:inline-flex;align-items:center;gap:5px">${ic('warn', 12)}Hiçbir yol gelmiyor</span>` : `${ic('image', 12)}${esc(S.chapters.find(c => c.scenes.includes(sid))?.name || '')}`}</div><div class="tt">${esc(s.title)}</div><div class="bd">${esc(String(first?.text || '').replace(/<[^>]*>/g, '') || 'Boş sahne')}</div></div>
     ${ch ? ch.options.map((o, i) => `<div class="opt">${ic('choice', 12, 'var(--t3)')}<span style="margin-left:7px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${!o.to ? `<span class="b1-dot" data-tur="denetci-rozet" title="Hedef sahne seçilmedi"></span>` : ''}${esc(o.text || 'Seçenek')}</span><span class="port b1-port ${o.to ? 'on' : ''}" data-tur="akis-port" ${o.to ? '' : 'data-tip="Bağlanmadı: noktayı sürükle"'}></span></div>`).join('') : ''}
     <div class="ft"><span class="num">${lines} satır</span>${jp ? `<span style="display:inline-flex;align-items:center;gap:5px">${ic('jump', 12)}${esc(S.scenes[jp.to]?.title || 'Seçilmedi')}</span>` : ch ? `<span>${ch.options.length} seçenek</span>` : `<span>Son</span>`}</div>
     ${jp ? `<span class="port b1-port ${jp.to ? 'on' : ''}" data-tur="akis-port" style="top:auto;bottom:10px" ${jp.to ? '' : 'data-tip="Noktayı sürükleyerek bağla"'}></span>` : ''}
@@ -670,14 +670,16 @@ function bindCanvas(kok) {
     A.akisAltGrafDon?.();
   });
   cv.addEventListener('dblclick', e => {
-    const sn = e.target.closest('.b1-subnode');
+    /* Sürükleme için işaretçi tuvale kilitlendiğinden gerçek farede dblclick hedefi tuval olur: asıl öğeyi koordinattan bul */
+    const tgt = (e.target === cv ? document.elementFromPoint(e.clientX, e.clientY) : null) || e.target;
+    const sn = tgt.closest('.b1-subnode');
     if (sn) { A.akisAltGrafGir({ dataset: { gr: sn.dataset.gr } }); return; }
-    const gh = e.target.closest('.agroup-hd');
-    if (gh && !e.target.closest('button') && !e.target.closest('.agroup-t')) { const ge = gh.closest('.agroup'); if (ge) { A.akisAltGrafGir({ dataset: { gr: ge.dataset.gr } }); return; } }
-    const gt = e.target.closest('.agroup-t');
+    const gh = tgt.closest('.agroup-hd');
+    if (gh && !tgt.closest('button') && !tgt.closest('.agroup-t')) { const ge = gh.closest('.agroup'); if (ge) { A.akisAltGrafGir({ dataset: { gr: ge.dataset.gr } }); return; } }
+    const gt = tgt.closest('.agroup-t');
     if (gt) { const g = flowGroups().find(x => x.id === gt.dataset.gr); if (g) renameInline(gt, g.title, v => mut('Grup adı', () => { g.title = v; })); return; }
-    const n = e.target.closest('.node');
-    if (n) { U.scene = n.dataset.n; const l = lastLine(U.scene); U.sel = l ? { k: 'block', id: l.id } : { k: 'scene', id: U.scene }; sayfaAc('yaz'); }
+    const n = tgt.closest('.node');
+    if (n) { U.scene = n.dataset.n; const l = lastLine(U.scene); U.sel = l ? { k: 'block', id: l.id } : { k: 'scene', id: U.scene }; sayfaAc('yaz'); /* Yaz paneli zaten açıksa başka sahneyi göstermez: yeniden çiz */ try { if (document.querySelector('[data-dk-panel="yaz"]')) render(); } catch (er) { } }
   });
   cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); const mx = e.clientX - r.left, my = e.clientY - r.top; const z0 = U.zoom; const z = Math.min(1.6, Math.max(.4, z0 * (e.deltaY < 0 ? 1.1 : 1 / 1.1))); U.pan.x = mx - (mx - U.pan.x) * z / z0; U.pan.y = my - (my - U.pan.y) * z / z0; U.zoom = z; applyView(); }, { passive: false });
   cv.addEventListener('dragover', e => { if (e.dataTransfer.types.includes('text/rowl-node')) { e.preventDefault(); cv.classList.add('dropon'); } });

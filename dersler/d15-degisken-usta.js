@@ -263,7 +263,7 @@
 
   (window.ROWL_DERSLER = window.ROWL_DERSLER || []).push({
     id: 'd15-degisken-usta',
-    seviye: 2,
+    seviye: 3,
     sira: 8,
     baslik: 'Değişkenlerde ustalaş',
     ozet: 'Liste ve sözlük değişkenler, yeni işlemler, kalıcı kapsam ve sayı sınırlarıyla çalış.',
