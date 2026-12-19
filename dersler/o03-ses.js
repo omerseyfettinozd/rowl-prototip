@@ -54,6 +54,8 @@
     kurulum: function () {
       taban = {};
       try { var s = sahne(); taban.muzik = s ? (s.music || '') : ''; var b = satir(); taban.fx = b && Array.isArray(b.effects) ? b.effects.length : 0; } catch (e) { }
+      /* Hikâyem'in ilk sahnesinde müzik zaten seçili gelir; adım baştan tamam görünmesin diye dersin hazırlığında boşalt. */
+      try { var s0 = sahne(); if (s0 && s0.music) { if (typeof mut === 'function') mut('Ders hazırlığı', function () { s0.music = ''; }); else s0.music = ''; } } catch (e) { }
       git('yaz');
       try {
         /* Denetçi sahne yerine bir blok göstersin ki müzik düğmesi adımı bir şey değiştirsin (U.sel asla null olmamalı). */

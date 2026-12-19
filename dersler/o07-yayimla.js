@@ -71,9 +71,10 @@
         window.__o07KopyaDinle = true;
         document.addEventListener('click', function (e) {
           try { if (e.target && e.target.closest && e.target.closest('[data-a="yayimWebKopyala"]')) window.__o07Kopyalandi = true; } catch (_) { }
+          try { if (e.target && e.target.closest && e.target.closest('[data-a="p2IssueGo"]')) window.__o07GitTikla = true; } catch (_) { }
         }, true);
       }
-      window.__o07Kopyalandi = false;
+      window.__o07Kopyalandi = false; window.__o07GitTikla = false;
       git('yaz');
     },
     karsilama: {
@@ -104,7 +105,7 @@
         hedef: function () { var b = sorunSatiri(); return b ? 'css:[data-dk-panel="sorunlar"] [data-a="p2IssueGo"][data-i="' + b.dataset.i + '"]' : 'css:[data-dk-panel="sorunlar"]'; },
         metin: 'Listede “' + SECENEK + '” seçeneğinin hedefi yok hatasını bul. Yanındaki Git seni o satıra götürür.',
         gorev: 'Hataya git',
-        bitti: function () { var x = bos(); if (!x) return true; try { return U.scene === x.sid && !!document.querySelector('[data-a="pickTarget"][data-b="' + x.b.id + '"][data-i="' + x.i + '"]'); } catch (e) { return false; } } },
+        bitti: function () { var x = bos(); if (!x) return true; try { return !!window.__o07GitTikla && U.scene === x.sid && !!document.querySelector('[data-a="pickTarget"][data-b="' + x.b.id + '"][data-i="' + x.i + '"]'); } catch (e) { return false; } } },
       { id: 'duzelt', bolum: 'Sorunlar', kim: 'duman', poz: 'goster', tur: 'eylem',
         hedef: function () { var x = bos(); return x ? 'css:[data-a="pickTarget"][data-b="' + x.b.id + '"][data-i="' + x.i + '"]' : 'sorunlar'; },
         metin: function () { return '“' + SECENEK + '” satırındaki Bağlanmadı düğmesine bas ve ' + (sabahId() ? 'Sabah' : 'bir sahne') + ' seç. Sorun sayısı bir azalır.'; },

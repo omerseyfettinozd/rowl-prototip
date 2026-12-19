@@ -151,8 +151,16 @@
         bitti: function () { return !!kosul(); } },
       { id: 'kosul-ayar', bolum: 'Koşul', kim: 'duman', poz: 'goster', tur: 'eylem',
         hazirla: kosulSecili,
-        hedef: function () { var k = kosul(); return k && (k.op === '>=' || k.op === '≥') ? 'kosul-deger' : 'kosul-karsilastirma'; },
-        metin: 'Sağda Karşılaştırma\'yı ≥ yap, Değer\'e 1 yaz.',
+        hedef: function () {
+          var k = kosul(), v = guven();
+          if (k && v && k.var !== v.id) return 'kosul-degisken';
+          return k && (k.op === '>=' || k.op === '≥') ? 'kosul-deger' : 'kosul-karsilastirma';
+        },
+        metin: function () {
+          var k = kosul(), v = guven();
+          if (k && v && k.var !== v.id) return 'Koşul şimdi başka bir değişkene bakıyor. Sağda Değişken\'i güven yap.';
+          return 'Sağda Karşılaştırma\'yı ≥ yap, Değer\'e 1 yaz.';
+        },
         gorev: 'Koşulu “güven ≥ 1” yap',
         bitti: function () { var k = kosul(), v = guven(); return !!(k && v && k.var === v.id && (k.op === '>=' || k.op === '≥') && Number(k.value) >= 1); } },
       { id: 'kosul-hedef', bolum: 'Koşul', kim: 'ayaz', poz: 'goster', hedef: 'kosul-dogruysa', tur: 'eylem',

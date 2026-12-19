@@ -678,7 +678,7 @@ function render() {
     window._inRender = false;
   }
   document.title = { projeler: 'Rowl: projeler', onizleme: 'Rowl: önizleme', 'oyuncu-arayuzu': 'Rowl: oyuncu arayüzü' }[U.view] || 'Rowl: ' + S.project.name;
-  if (keep) { const e = $(`[data-keep="${keep}"]`); if (e) { e.focus(); const r = document.createRange(); r.selectNodeContents(e); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } }
+  if (keep) { const e = $(`[data-keep="${keep}"]`); if (e && (e.tagName === 'INPUT' || e.tagName === 'TEXTAREA')) { e.focus(); try { const n = e.value.length; e.setSelectionRange(n, n); } catch (_) { } } else if (e) { e.focus(); const r = document.createRange(); r.selectNodeContents(e); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } }
   document.dispatchEvent(new CustomEvent('rowl:render', { detail: { view: U.view } }));
 }
 
