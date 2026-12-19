@@ -404,7 +404,7 @@ const OY = {
       <button class="oy-qbtn" data-a="oyOpenSub" data-sub="save" data-tip="Kaydet">${ic('save', 12)}<span>Kaydet</span></button>
       <button class="oy-qbtn" data-a="oyOpenSub" data-sub="load" data-tip="Yükle">${ic('folder', 12)}<span>Yükle</span></button>
       <button class="oy-qbtn ${this.auto ? 'on' : ''}" data-a="oyAuto" data-tip="Otomatik ilerle">${ic(this.auto ? 'pause' : 'play', 11)}<span>Otomatik</span></button>
-      <button class="oy-qbtn" data-a="oySkip" data-tip="Sonraki seçime atla">${ic('speed', 12)}<span>Atla</span></button>
+      <button class="oy-qbtn" data-a="oySkip" data-tip="${this.tercih?.atla === 'hepsi' ? 'Sonraki seçime kadar geç' : 'Okuduğun satırları geç; okumadığın satırda durur'}">${ic('speed', 12)}<span>Atla</span></button>
       <button class="oy-qbtn" data-a="oyOpenSub" data-sub="settings" data-tip="Oyun ayarları">${ic('settings', 12)}<span>Ayarlar</span></button>
       ${hizliHtml}
       ${this.inline ? '' : `<button class="oy-qbtn" data-a="oyPause" data-tip="Duraklatma menüsü|Esc" aria-label="Menü">${ic('more', 13)}</button>`}
@@ -623,7 +623,7 @@ function oynaGovde(panel) {
       <div class="transport">
         <button class="playbtn" id="oyAuto" data-a="oyAuto" data-tip="Kendiliğinden ilerle" aria-label="Kendiliğinden ilerle">${ic(OY.auto ? 'pause' : 'play', 14)}</button>
         <div class="seg">${[[1, '1×'], [2, '2×'], [4, 'Anında']].map(([v, n]) => `<button class="${OY.speed === v ? 'on' : ''}" data-a="oySpeed" data-v="${v}">${n}</button>`).join('')}</div>
-        <button class="b sec" data-a="oySkip" data-tip="Sonraki seçime kadar geç">${ic('speed', 13)}Seçime atla</button>
+        <button class="b sec" data-a="oySkip" data-tip="${OY.tercih?.atla === 'hepsi' ? 'Sonraki seçime kadar geç' : 'Okuduğun satırları geç; okumadığın satırda durur'}">${ic('speed', 13)}Seçime atla</button>
         <button class="b sec oy-tel-rot show-sm" data-a="oyRotate" aria-label="Cihazı döndür">${ic('rotate', 13)}<span>Cihazı döndür</span></button>
         <button class="oy-safe-btn ${sc.safe ? 'on' : ''}" data-a="oySafe" role="switch" aria-checked="${!!sc.safe}">
           <span>Güvenli alan</span>

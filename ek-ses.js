@@ -688,6 +688,16 @@
       kaynakIp({ name: 'onizleme.ogg', seed: 11 }, 'voice', { metin: 'Merhaba, bu bir önizlemedir.' });
       onizleme[kanal] = { zamanlayici: setInterval(function () { kaynakIp({ name: 'onizleme.ogg', seed: 11 }, 'voice', { metin: 'Merhaba, bu bir önizlemedir.' }); }, 2600) };
     }
+    var oniz = onizleme[kanal];
+    if (oniz && oniz.tutac && !oniz.tutac._onizlemeSarildi) {
+      var eskiDur = oniz.tutac.dur;
+      oniz.tutac._onizlemeSarildi = true;
+      oniz.tutac.dur = function () {
+        var sonuc = eskiDur.apply(this, arguments);
+        if (onizleme[kanal] === oniz) { delete onizleme[kanal]; onizlemeDugmeleri(); }
+        return sonuc;
+      };
+    }
     onizlemeDugmeleri();
   }
   function onizlemeDurdur(kanal) {
@@ -697,10 +707,11 @@
     delete onizleme[kanal];
     onizlemeDugmeleri();
   }
+  function onizlemeCaliyor(kanal) { return !!onizleme[kanal]; }
   function onizlemeDugmeleri() {
     guvenli(function () {
       document.querySelectorAll('[data-a="sesOnizle"]').forEach(function (el) {
-        el.textContent = onizleme[el.dataset.id] ? 'Durdur' : 'Önizle';
+        el.textContent = onizlemeCaliyor(el.dataset.id) ? 'Durdur' : 'Önizle';
       });
     });
   }
@@ -893,6 +904,7 @@
     blip: function (cid) { guvenli(function () { blip(cid); }); },
     blipDene: function (cid) { guvenli(function () { blipDene(cid); }); },
     onizle: function (kanal) { guvenli(function () { onizle(kanal); }); },
+    onizlemeCaliyor: function (kanal) { return onizlemeCaliyor(kanal); },
     karakterAyarla: karakterAyarla,
     satirAyarla: satirAyarla,
     sahneGecisAyarla: sahneGecisAyarla,

@@ -1836,7 +1836,7 @@
                 <div style="display:flex;gap:5px">
                   <button class="b ${ch.mute ? 'pri' : 'sec'}" style="height:24px;flex:1;font-size:11.5px;padding:0 6px" data-a="p3MixMute" data-id="${ch.id}">Sessiz</button>
                   <button class="b ${ch.solo ? 'pri' : 'sec'}" style="height:24px;flex:1;font-size:11.5px;padding:0 6px" data-a="p3MixSolo" data-id="${ch.id}">Tek</button>
-                  <button class="b sec" style="height:24px;flex:1;font-size:11.5px;padding:0 6px" data-a="sesOnizle" data-id="${ch.id}" data-tur="mikser-onizle">Önizle</button>
+                  <button class="b sec" style="height:24px;flex:1;font-size:11.5px;padding:0 6px" data-a="sesOnizle" data-id="${ch.id}" data-tur="mikser-onizle">${window.ROWL && ROWL.ses && ROWL.ses.onizlemeCaliyor && ROWL.ses.onizlemeCaliyor(ch.id) ? 'Durdur' : 'Önizle'}</button>
                 </div>
               </div>`;
             }).join('')}

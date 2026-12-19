@@ -1462,6 +1462,54 @@
   function kartYeriSabitMi() {
     return state.kartYeri === 'kosede-sabit';
   }
+  /* Kartın kutuya düşse örteceği bilgi: metin taşıyan/denetim öğelerinin alanı + oyun alanı (.game).
+     Oyun alanı çift ağırlıklıdır. Oyna yan sütunu (#oyside) bölüm bölüm ağırlıklanır: öğrenenin sonucu gördüğü Değişkenler / Geçilen yol
+     değerli, hata ayıklama ve ayar açıklamaları ikincil. Kartın içi sayılmaz. */
+  var OYNA_YAN_AGIRLIK = { 'Değişkenler': 6, 'Geçilen yol': 4, 'Şu an': 3, 'Ekran ayarı': 1, 'Oyuncu arayüzü': 1, 'Hata ayıklama': 0.5 };
+  function bilgiAlani(kutu, grupEl) {
+    var top = 0, game = grupEl.querySelector('.game'), yan = grupEl.querySelector('#oyside');
+    if (game) { var gr0 = game.getBoundingClientRect(); top += 2 * kesisimAlani(kutu, { x: gr0.left, y: gr0.top, w: gr0.width, h: gr0.height }); }
+    if (yan) {
+      var bol = yan.querySelectorAll('.insp > div');
+      for (var bi = 0; bi < bol.length; bi++) {
+        var lab = bol[bi].querySelector('.lab'), ag = lab ? OYNA_YAN_AGIRLIK[lab.textContent.trim()] : undefined;
+        var br = bol[bi].getBoundingClientRect();
+        if (br.width > 0 && br.height > 0) top += kesisimAlani(kutu, { x: br.left, y: br.top, w: br.width, h: br.height }) * (ag === undefined ? 1 : ag);
+      }
+    }
+    var liste = grupEl.querySelectorAll('input,select,textarea,canvas,img,button,a,span,div,p,h1,h2,h3,h4,label,b,small');
+    for (var i = 0; i < liste.length; i++) {
+      var e = liste[i], t = e.tagName;
+      if (card.contains(e) || (yan && yan.contains(e)) || (game && game.contains(e) && t !== 'BUTTON' && t !== 'INPUT')) continue;
+      var denetim = t === 'INPUT' || t === 'SELECT' || t === 'TEXTAREA' || t === 'CANVAS' || t === 'IMG' || t === 'BUTTON';
+      var metin = false;
+      if (!denetim) {
+        for (var c = e.firstChild; c; c = c.nextSibling) if (c.nodeType === 3 && c.nodeValue.trim()) { metin = true; break; }
+      }
+      if (!denetim && !metin) continue;
+      var r = e.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) continue;
+      top += kesisimAlani(kutu, { x: r.left, y: r.top, w: r.width, h: r.height });
+    }
+    return top;
+  }
+  function bilgiEnAzOrten(grupEl, grupKutu, hedefEl, cw, ch, W, H, hedefKutu, adayHesapla) {
+    if (!grupEl || !grupKutu || grupKutu.w * grupKutu.h < 0.4 * W * H || !grupEl.querySelector('#oyside')) return null; /* yalnız Oyna paneli */
+    var sbUst = altBarUstu(), altPay = sbUst !== null ? (H - sbUst) + GAP : KENAR;
+    var xs = [Math.min(W - cw - KENAR, grupKutu.x + grupKutu.w - cw - KENAR), Math.max(KENAR, grupKutu.x + KENAR)];
+    var yMin = Math.max(KENAR, grupKutu.y + KENAR), yMax = Math.max(yMin, H - ch - altPay);
+    var enIyi = null, enSkor = Infinity, yi, xi;
+    for (xi = 0; xi < xs.length; xi++) {
+      for (yi = 0; yi <= 32; yi++) {
+        var y = yMin + (yMax - yMin) * yi / 32;
+        var a = adayHesapla({ ad: 'bilgi', x: xs[xi], y: y });
+        if (a.hedefSkor !== 0) continue;
+        var skor = bilgiAlani({ x: a.x, y: a.y, w: cw, h: ch }, grupEl);
+        if (skor < enSkor) { enSkor = skor; enIyi = a; }
+      }
+    }
+    return enIyi;
+  }
   function kartKonumuMasaustu(tr, ozelKorner, tercih, hedefElParam) {
     var cw = card.offsetWidth || KART_GENISLIK, ch = card.offsetHeight || 200;
     var W = window.innerWidth, H = window.innerHeight;
@@ -1547,6 +1595,12 @@
     var havuzA = tumu.filter(function (h) { return h.grupSkor === 0 && h.hedefSkor === 0; });
     var havuzB = tumu.filter(function (h) { return h.hedefSkor === 0; });
     var enIyi = havuzA.length ? havuzdanSec(havuzA) : (havuzB.length ? havuzdanSec(havuzB) : null);
+    /* V4-C kart-oyna: grup ekranı kaplıyorsa (Oyna paneli) grupla kesişmeden kaçış yok; kartı grubun içinde
+       en az bilgi örten yere koy: sağ/sol kenar boyunca adaylar, ölçüt = örtülen metin/denetim + oyun alanı. */
+    if (!enIyi || (!havuzA.length && !tercih)) {
+      var bilgiEn = bilgiEnAzOrten(grupEl, grupKutu, hedefElParam, cw, ch, W, H, hedefKutu, adayHesapla);
+      if (bilgiEn) enIyi = bilgiEn;
+    }
     if (!enIyi) {
       for (var hi = 0; hi < tumu.length; hi++) {
         var hh = tumu[hi];
