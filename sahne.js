@@ -166,7 +166,7 @@ function objBox(o) {
   const box = inner => `<div class="ob ${visDim ? 'ob-later' : ''}" data-o="${o.id}" style="left:${o.x}%;top:${o.y}%;width:${o.w}%;transform:translate(-50%,-50%) ${tf}"><div class="ob-in" style="opacity:${effOp}">${inner}</div>${badge}</div>`;
   if (res) { const a = S.assets.find(x => x.id === res.asset); return box(a ? `<div style="position:relative;aspect-ratio:16/9;border-radius:4px;overflow:hidden">${a.url ? `<img src="${a.url}" alt="" style="width:100%;height:100%;object-fit:cover">` : ART.scene(a.art)}</div>` : `<div class="phbox">${ic('image', 18)}<span>Resim seç</span></div>`); }
   if (met) return box(`<div style="font-family:Literata,Georgia,serif;font-size:${met.size}cqh;line-height:1.2;color:#E9E4D0;text-align:center;text-shadow:0 2px 12px rgba(0,0,0,.6)">${esc(met.text)}</div>`);
-  if (kut) { const sample = scene().blocks.find(b => b.t === 'line') || scene().blocks.find(b => b.t === 'narr'); const ch = sample?.t === 'line' ? S.characters[sample.who] : null; return box(`<div class="dlgin">${ch ? `<b>${esc(ch.name)}</b>` : ''}${esc(sample ? sample.text : 'Konuşma kutusu')}</div>`); }
+  if (kut) { const sample = scene().blocks.find(b => b.t === 'line') || scene().blocks.find(b => b.t === 'narr'); const ch = sample?.t === 'line' ? S.characters[sample.who] : null; return box(`<div class="dlgin">${ch ? `<b>${esc(ch.name)}</b>` : ''}${sample ? (window.ROWL && ROWL.metin ? ROWL.metin(sample.text || '', { b: sample, yer: 'sahne' }) : esc(sample.text)) : 'Konuşma kutusu'}</div>`); }
   return U.obj === o.id ? `<div class="ob gizmo" data-o="${o.id}" style="left:${o.x}%;top:${o.y}%;opacity:${effOp}">${ic(o.comps.some(c => c.t === 'ses') ? 'sound' : 'grid', 14)}${badge}</div>` : '';
 }
 const SELBOX = '<div class="selbox" id="selbox"><i></i><i></i><i></i><i></i></div>';
@@ -426,7 +426,7 @@ function objVisHtml(o) {
   const n = Math.min(maxN, Math.max(1, Number(o.vis?.n) || Math.min(2, maxN)));
   const targetLine = lines[n - 1];
   const raw = targetLine
-    ? (targetLine.t === 'line' ? `${S.characters[targetLine.who]?.name || ''}: ` : '') + (targetLine.text || 'Boş satır')
+    ? (targetLine.t === 'line' ? `${S.characters[targetLine.who]?.name || ''}: ` : '') + String(targetLine.text || 'Boş satır').replace(/<[^>]*>/g, '')
     : 'Bu sahnede henüz satır yok';
   const shortTxt = raw.length > 52 ? raw.slice(0, 51) + '…' : raw;
   return `<div class="vis-sect">

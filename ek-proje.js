@@ -115,6 +115,8 @@
         const seedIds = new Set((window.SEED?.projects || []).map(p => p.id));
         const ozel = d.list.filter(p => p && p.name && !seedIds.has(p.id) && !S.projects.some(x => x.id === p.id || x.name === p.name));
         if (ozel.length) S.projects = [...ozel, ...S.projects];
+        /* yeniden adlandırılmış örnek kartları (kasaba/vadi/fener) adını korur */
+        d.list.forEach(p => { const x = p && S.projects.find(y => y.id === p.id); if (x && seedIds.has(p.id) && p.name && x.name !== p.name) x.name = p.name; });
       }
     } catch (e) { }
   }
@@ -183,6 +185,8 @@
       localStorage.setItem(OTO_KEY + ad, JSON.stringify(kayit));
       localStorage.setItem(OTO_KEY + 'son', JSON.stringify({ name: ad, time: kayit.time }));
       sonIcerikHash = h; sonOtoMetin = metin;
+      /* A-13: proje listesi ve bellek içi kopya da kalıcı olsun (yeni proje yenilemede Projeler sayfasında durur) */
+      try { window._rowlProjeler = window._rowlProjeler || {}; window._rowlProjeler[ad] = kopya(S); kayitDefteriniYaz(); } catch (e) { }
       return true;
     } catch (e) {
       try { if (typeof log === 'function') log('Otomatik kayıt yazılamadı: ' + (e && e.message ? e.message : e), 'warn'); } catch (_) { }
@@ -1283,6 +1287,71 @@
 
   /* ---------- açılış ---------- */
   defteriYukle();
+  /* A-13: sayfa yenilenince son açık projeyi otomatik kayıttan geri yükle.
+     Öğretici/ders açılışları (?tur, ?ders, ?merkez) kendi projesini kurar; onlara dokunma. */
+  function acilistaGeriYukle() {
+    try {
+      const q = new URLSearchParams(location.search);
+      if (q.get('tur') === '1' || q.get('ders') || q.get('merkez') === '1') return;
+      const son = lsOku(OTO_KEY + 'son', null);
+      if (!son || !son.name) return;
+      const k = otoKayitOku(son.name);
+      if (!k) return;
+      if (S.project && S.project.name === k.name && hash(JSON.stringify(k.data)) === hash(icerikMetni())) return;
+      const liste = S.projects;
+      const surumler = surumleriOku(k.name);
+      for (const key of Object.keys(S)) delete S[key];
+      Object.assign(S, kopya(k.data));
+      S.projects = liste;
+      if (surumler) S.versions = surumler;
+      if (typeof rowlDurumuSifirla === 'function') rowlDurumuSifirla();
+      if (typeof applyProjectScreen === 'function') applyProjectScreen();
+      if (typeof rowlNormalize === 'function') rowlNormalize();
+      if (typeof sahneSeciminiDogrula === 'function') sahneSeciminiDogrula();
+      if (typeof uidYukselt === 'function') uidYukselt();
+    } catch (e) { }
+  }
+  acilistaGeriYukle();
+
+  /* A-8: üst sol proje menüsüne "Yeniden adlandır…" (menü shell.js'te; burada sarmalanır) */
+  try {
+    const eskiProjMenu = A.projMenu;
+    if (typeof eskiProjMenu === 'function') {
+      A.projMenu = function (el) {
+        const eskiMenu = window.menu;
+        window.menu = function (hedef, ogeler, ...kalan) {
+          window.menu = eskiMenu;
+          if (Array.isArray(ogeler) && !ogeler.some(o => o && o.label === 'Yeniden adlandır…')) {
+            const i = ogeler.findIndex(o => o && o.label === 'Kaydet');
+            ogeler = ogeler.slice();
+            ogeler.splice(i < 0 ? ogeler.length : i, 0, { label: 'Yeniden adlandır…', icon: 'edit', run: () => window.P3 && P3.renameCurrentProject && P3.renameCurrentProject() });
+          }
+          return eskiMenu.call(this, hedef, ogeler, ...kalan);
+        };
+        try { return eskiProjMenu.apply(this, arguments); } finally { window.menu = eskiMenu; }
+      };
+    }
+  } catch (e) { }
+
+  /* A-13: "Fener Kulesi" kartı, kayıtlı (düzenlenmiş) kopya varsa onu açar; yoksa örnek veri */
+  try {
+    const eskiOpenProj = A.openProj;
+    if (typeof eskiOpenProj === 'function') {
+      A.openProj = function (el) {
+        const p = (S.projects || []).find(x => x.id === (el && el.dataset && el.dataset.p));
+        const kayit = p && p.id === 'fener' && window._rowlProjeler && window._rowlProjeler[p.name];
+        if (kayit && typeof rowlSVer === 'function') {
+          if (typeof rowlProjeyiKaydet === 'function') rowlProjeyiKaydet();
+          const vers = kopya((window._rowlProjeler[p.name] || {}).versions);
+          rowlSVer(kopya(kayit));
+          if (vers) S.versions = vers;
+          go('yaz');
+          return;
+        }
+        return eskiOpenProj.apply(this, arguments);
+      };
+    }
+  } catch (e) { }
   sonIcerikHash = hash(icerikMetni());
   izgarayiUygula();
   otoZamanlayiciBaslat();

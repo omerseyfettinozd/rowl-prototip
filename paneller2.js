@@ -522,7 +522,7 @@
         <input class="p2-vin" value="${esc(v.name)}" onchange="P2.setVarName('${v.id}',this.value)" aria-label="Değişken adı">
         <button class="p2-vtype" data-a="p2VarTypeMenu" data-id="${v.id}" data-tur="degisken-tur" aria-haspopup="menu"><span>${VAR_TYPE_LABEL[t]}</span>${ic('down', 11, 'var(--t3)')}</button>
         <div>${valCtrl}</div>
-        <button class="ib p2-row-more" data-a="p2VarMenu" data-id="${v.id}" aria-label="Değişken seçenekleri">${ic('more', 13)}</button>
+        <span style="display:inline-flex;gap:0"><button class="ib" style="width:24px;height:24px" data-a="p2VarDel" data-id="${v.id}" data-tur="degisken-sil" data-tip="Değişkeni sil" aria-label="Değişkeni sil">${ic('trash', 13)}</button><button class="ib p2-row-more" style="opacity:1" data-a="p2VarMenu" data-id="${v.id}" aria-label="Değişken seçenekleri">${ic('more', 13)}</button></span>
       </div>
       <div style="margin:1px 6px 7px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">${kapsamSel}${detail}${kaliciNotu}</div>`;
     }).join('');
@@ -541,7 +541,7 @@
           <button class="b sec" style="height:28px;padding:0 9px" data-a="p2VarAdd" data-tur="degisken-ekle">${ic('plus', 13)}Ekle</button>
         </div>
         <div class="p2-scroll" id="p2-var-list">${renderVarsBody()}</div>
-        <div class="p2-foot"><span class="num">${(S.vars || []).length} değişken</span><span class="cap">⋯ Kullanıldığı yerler</span></div>
+        <div class="p2-foot"><span class="num">${(S.vars || []).length} değişken</span><span class="cap">Silmek için çöp kutusu</span></div>
       </div>`;
     },
   });
@@ -954,6 +954,7 @@
         },
       });
     }
+    if (typeof aAdDegistir === 'function') items.push('-', { label: 'Yeniden adlandır', icon: 'edit', run: () => aAdDegistir(a.id) }, { label: 'Sil', icon: 'trash', danger: true, run: () => { U.asset = a.id; A.aDel(); } });
     menu(anchor, items, posOpt || {});
   }
 
@@ -967,11 +968,7 @@
         label: 'Sil',
         icon: 'close',
         danger: true,
-        run: () => {
-          const before = snap();
-          mut('Değişken sil', () => { S.vars = S.vars.filter(x => x.id !== v.id); });
-          toast(`"${v.name}" silindi`, () => { restore(before); render(); });
-        },
+        run: () => A.p2VarDel({ dataset: { id: v.id } }),
       },
     ], posOpt || {});
   }
@@ -1005,6 +1002,8 @@
     menu(el, [
       { label: 'Düzenle', icon: 'edit', run: () => { U.char = cid; sayfaAc('karakter'); } },
       { label: 'Kullanıldığı yerler…', icon: 'search', run: () => openUsedBy('char', cid) },
+      '-',
+      ...(typeof karakterMenuItems === 'function' ? karakterMenuItems(cid) : []),
     ]);
   };
 
@@ -1117,6 +1116,18 @@
     const k = Object.keys(v.v)[i];
     if (!k) return;
     mut('Sözlük anahtarı sil', () => { delete v.v[k]; });
+  };
+  A.p2VarDel = async (el, e) => {
+    e?.stopPropagation();
+    const v = S.vars.find(x => x.id === el.dataset.id); if (!v) return;
+    const n = findUsages('var', v.id).length;
+    if (n) {
+      const ok = await confirmDlg({ title: `"${v.name}" silinsin mi?`, body: `${n} yerde kullanılıyor. Silersen bu yerler değişkensiz kalır. İstersen Ctrl Z ile geri alabilirsin.`, ok: 'Yine de sil', danger: true });
+      if (!ok) return;
+    }
+    const before = snap();
+    mut('Değişken sil', () => { S.vars = S.vars.filter(x => x.id !== v.id); });
+    toast(`"${v.name}" silindi`, () => { restore(before); render(); });
   };
   A.p2VarMenu = (el, e) => { e.stopPropagation(); openVarMenu(el, el.dataset.id); };
 
@@ -1323,6 +1334,8 @@
       menu(charRow, [
         { label: 'Düzenle', icon: 'edit', run: () => { U.char = cid; sayfaAc('karakter'); } },
         { label: 'Kullanıldığı yerler…', icon: 'search', run: () => openUsedBy('char', cid) },
+        '-',
+        ...(typeof karakterMenuItems === 'function' ? karakterMenuItems(cid) : []),
       ], { x: e.clientX, y: e.clientY });
       return;
     }

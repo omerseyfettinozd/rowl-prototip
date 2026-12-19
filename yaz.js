@@ -196,7 +196,17 @@ function yazOdakKayip(el) {
   el.innerHTML = yazMetni(h.b, h.metin);
 }
 
+/* Satır araçları: üstte yüzen küçük çubuk (Kalın, İtalik, Satır menüsü) */
+function blkAraclarHtml(b) {
+  const metinli = b.t === 'line' || b.t === 'narr';
+  const bic = metinli ? `<button type="button" class="blk-tool" data-a="zgBicim" data-b="${b.id}" data-k="kalin" data-tip="Kalın (Ctrl+B)" aria-label="Kalın"><b>K</b></button><button type="button" class="blk-tool" data-a="zgBicim" data-b="${b.id}" data-k="italik" data-tip="İtalik (Ctrl+I)" aria-label="İtalik"><i>İ</i></button><span class="blk-tool-sep"></span>` : '';
+  return `<div class="blk-tools" data-tur="satir-araclari" onmousedown="event.preventDefault()">${bic}<button type="button" class="blk-tool" data-a="blkMenu" data-b="${b.id}" data-tur="satir-menu" data-tip="Satır işlemleri" aria-label="Satır işlemleri">${ic('more', 14)}</button></div>`;
+}
 function blockHtml(b) {
+  const h = blockHtmlIc(b);
+  return /^<div class="blk[ "]/.test(h) ? h.replace(/^(<div class="blk[^>]*>)/, '$1' + blkAraclarHtml(b)) : h;
+}
+function blockHtmlIc(b) {
   const on = U.sel.k === 'block' && U.sel.id === b.id ? 'on' : '';
   const fxBadge = b.effects?.length ? `<span class="blk-fx-tag">${ic('sliders', 11)}${b.effects.length} efekt</span>` : '';
   if (b.t === 'narr') return `<div class="blk narr ${on}" data-a="selBlock" data-b="${b.id}">${fxBadge ? `<div class="blk-meta">${fxBadge}</div>` : ''}<div class="tx" contenteditable="true" spellcheck="false" data-keep="t${b.id}" data-ph="Anlatım yaz" oninput="editText('${b.id}',this)" onfocusin="yazOdak(this)" onclick="yazOdak(this)" onfocusout="yazOdakKayip(this)">${yazMetni(b, b.text)}</div></div>`;
@@ -216,7 +226,7 @@ function blockHtml(b) {
       const ops = Array.isArray(o.ops) ? o.ops : [];
       const chips = ops.length ? `<div class="ch-ops">${ops.map(op => `<button type="button" class="opt-op-chip" data-a="optPick" data-b="${b.id}" data-i="${i}" aria-pressed="${selI === i}">${esc(optOpLabel(op))}</button>`).join('')}</div>` : '';
       const condChip = o.when ? `<span class="opt-op-chip" style="flex:none" data-tip="Seçenek koşulu">${ic('lock', 11)}${esc(condWhereLabel(o.when))}</span>` : '';
-      return `<div class="ch opt-row ${selI === i ? 'opt-on' : ''}" data-a="optPick" data-b="${b.id}" data-i="${i}" style="flex-direction:column;align-items:stretch"><div class="ch-line"><div class="tx" contenteditable="true" spellcheck="false" data-keep="o${b.id}_${i}" data-ph="Seçenek" oninput="editOpt('${b.id}',${i},this)" onfocusin="yazOdak(this)" onclick="yazOdak(this)" onfocusout="yazOdakKayip(this)">${yazMetni(b, o.text)}</div>${condChip}<button class="to ${S.scenes[o.to] ? '' : 'none'}" data-a="pickTarget" data-b="${b.id}" data-i="${i}" ${i === 0 ? 'data-tur="secenek-hedef"' : ''} data-tip="Nereye gider">${S.scenes[o.to] ? esc(S.scenes[o.to].title) : 'Bağlanmadı'}</button></div>${chips}</div>`;
+      return `<div class="ch opt-row ${selI === i ? 'opt-on' : ''}" data-a="optPick" data-b="${b.id}" data-i="${i}" style="flex-direction:column;align-items:stretch"><div class="ch-line"><div class="tx" contenteditable="true" spellcheck="false" data-keep="o${b.id}_${i}" data-ph="Seçenek" oninput="editOpt('${b.id}',${i},this)" onfocusin="yazOdak(this)" onclick="yazOdak(this)" onfocusout="yazOdakKayip(this)">${yazMetni(b, o.text)}</div>${condChip}<button class="to ${S.scenes[o.to] ? '' : 'none'}" data-a="pickTarget" data-b="${b.id}" data-i="${i}" ${i === 0 ? 'data-tur="secenek-hedef"' : ''} data-tip="Nereye gider">${S.scenes[o.to] ? esc(S.scenes[o.to].title) : 'Bağlanmadı'}</button><button type="button" class="ib opt-more" data-a="optMenu" data-b="${b.id}" data-i="${i}" data-tur="secenek-menu" data-tip="Seçenek işlemleri" aria-label="Seçenek işlemleri">${ic('more', 14)}</button></div>${chips}</div>`;
     }).join('');
     return `<div class="blk ${on}" data-a="selBlock" data-b="${b.id}"${ilkSecimMi ? ' data-tur="secim-blok"' : ''}><div class="chlab">${ic('choice', 13)}Oyuncu seçer</div><div class="chs">${optsHtml}<div class="ch"><button class="b ghost" style="color:var(--t2);padding-left:0" data-a="addOpt" data-b="${b.id}" data-tur="secenek-ekle">${ic('plus', 13)}Seçenek ekle</button></div></div></div>`;
   }
@@ -273,11 +283,157 @@ A.optPick = (el, e) => {
   refreshRight();
 };
 function refreshRight() { if (window.DOCK) { DOCK.refresh(['onizleme', 'denetci', 'gecmis']); return; } const r = $('.right'); if (!r) return; const tmp = document.createElement('div'); tmp.innerHTML = `<div class="right">${previewCard()}<section class="isl" style="flex:1;min-height:0;display:flex;flex-direction:column">${inspector()}</section></div>`; r.replaceWith(tmp.firstChild); }
-A.pickTarget = (el, e) => { e.stopPropagation(); const [b] = blockById(el.dataset.b); const i = +el.dataset.i; menu(el, [{ head: 'Nereye gider' }, ...Object.entries(S.scenes).map(([id, s]) => ({ label: s.title, icon: 'image', run: () => mut('Hedef', () => { b.options[i].to = id; }) })), '-', { label: 'Yeni sahne oluştur', icon: 'plus', run: () => { const id = nid('s'); const ust = S.scenes[U.scene] || {}; let nx = (ust.x || 60) + 320, ny = (ust.y || 120) + i * 180; while (Object.values(S.scenes).some(o => Math.abs((o.x || 0) - nx) < 260 && Math.abs((o.y || 0) - ny) < 150)) ny += 180; mut('Yeni sahne', () => { S.scenes[id] = { title: b.options[i].text.slice(0, 28) || 'Yeni sahne', bg: 'cliff', x: nx, y: ny, blocks: [{ id: nid('b'), t: 'narr', text: '' }] }; S.chapters[0].scenes.push(id); b.options[i].to = id; }); } }]); };
-A.pickJump = (el, e) => { e.stopPropagation(); const [b] = blockById(el.dataset.b); menu(el, Object.entries(S.scenes).map(([id, s]) => ({ label: s.title, icon: 'image', run: () => mut('Hedef', () => { b.to = id; }) }))); };
+A.pickTarget = (el, e) => { e.stopPropagation(); const [b] = blockById(el.dataset.b); const i = +el.dataset.i; menu(el, [{ head: 'Nereye gider' }, ...Object.entries(S.scenes).map(([id, s]) => ({ label: s.title + (id === U.scene ? ' (bu sahne, başa döner)' : ''), icon: 'image', run: () => mut('Hedef', () => { b.options[i].to = id; }) })), '-', { label: 'Yeni sahne oluştur', icon: 'plus', run: () => { const id = nid('s'); const ust = S.scenes[U.scene] || {}; let nx = (ust.x || 60) + 320, ny = (ust.y || 120) + i * 180; while (Object.values(S.scenes).some(o => Math.abs((o.x || 0) - nx) < 260 && Math.abs((o.y || 0) - ny) < 150)) ny += 180; mut('Yeni sahne', () => { S.scenes[id] = { title: b.options[i].text.slice(0, 28) || 'Yeni sahne', bg: 'cliff', x: nx, y: ny, blocks: [{ id: nid('b'), t: 'narr', text: '' }] }; S.chapters[0].scenes.push(id); b.options[i].to = id; }); } }]); };
+A.pickJump = (el, e) => { e.stopPropagation(); const [b] = blockById(el.dataset.b); menu(el, Object.entries(S.scenes).map(([id, s]) => ({ label: s.title + (id === U.scene ? ' (bu sahne, başa döner)' : ''), icon: 'image', run: () => mut('Hedef', () => { b.to = id; }) }))); };
 A.pickCondTo = (el, e) => { e.stopPropagation(); const [b] = blockById(el.dataset.b); if (!b) return; menu(el, [{ head: 'Doğruysa git' }, ...Object.entries(S.scenes).map(([id, s]) => ({ label: s.title, icon: 'image', checked: b.to === id, run: () => mut('Koşul hedefi', () => { b.to = id; }) }))]); };
 A.pickCondElseTo = (el, e) => { e.stopPropagation(); const [b] = blockById(el.dataset.b); if (!b) return; menu(el, [{ head: 'Değilse git' }, { label: 'Sıradaki satır', icon: 'chev', checked: !b.elseTo, run: () => mut('Koşul hedefi', () => { b.elseTo = null; }) }, '-', ...Object.entries(S.scenes).map(([id, s]) => ({ label: s.title, icon: 'image', checked: b.elseTo === id, run: () => mut('Koşul hedefi', () => { b.elseTo = id; }) }))]); };
 A.addOpt = (el, e) => { e.stopPropagation(); const [b] = blockById(el.dataset.b); mut('Seçenek', () => b.options.push({ text: '', to: null })); };
+/* ---- B-7 / B-8: satır ve seçenek işlemleri (taşı, çoğalt, araya ekle, sil) ---- */
+/* Yapısal değişiklikten (taşı, ekle, sil) hemen sonra yazı alanındayken Ctrl+Z tarayıcının harf geri almasına değil projeye gider */
+function yapiIsaretle() { U._yapiSon = H.past.length; }
+function blkOdak(id, bas) {
+  yapiIsaretle();
+  const el = $(`.tx[data-keep="t${id}"]`); if (!el) return;
+  el.focus();
+  const n = el.textContent.length;
+  yazSecimKoy(el, bas == null ? n : Math.min(bas, n), bas == null ? n : Math.min(bas, n));
+}
+function blkOpt(id, i, bas) {
+  yapiIsaretle();
+  const el = $(`.tx[data-keep="o${id}_${i}"]`); if (!el) return;
+  el.focus(); const n = el.textContent.length; const p = bas == null ? n : Math.min(bas, n); yazSecimKoy(el, p, p);
+}
+function blkYeniBlok(b, arr, i, text) {
+  if (b.t === 'line') return { id: nid('b'), t: 'line', who: b.who, face: b.face, pos: b.pos || 'orta', text: text || '' };
+  if (b.t === 'narr') return { id: nid('b'), t: 'narr', text: text || '' };
+  const onceki = arr.slice(0, i + 1).reverse().find(x => x.t === 'line');
+  const who = onceki?.who && S.characters[onceki.who] ? onceki.who : Object.keys(S.characters || {})[0] || '';
+  if (!who) return { id: nid('b'), t: 'narr', text: text || '' };
+  return { id: nid('b'), t: 'line', who, face: (onceki?.who === who ? onceki.face : '') || S.characters[who]?.exprs?.[0]?.id || '', pos: onceki?.pos || 'orta', text: text || '' };
+}
+function blkEkle(id, nereye, text, bolunen) {
+  const [b, sid] = blockById(id); if (!b) return null;
+  const arr = S.scenes[sid].blocks; const i = arr.indexOf(b);
+  const yeni = blkYeniBlok(b, arr, i, text);
+  mut(bolunen ? 'Satırı böl' : (nereye === 'ust' ? 'Üste satır ekle' : 'Alta satır ekle'), () => {
+    if (bolunen) b.text = bolunen.once;
+    arr.splice(nereye === 'ust' ? i : i + 1, 0, yeni); U.sel = { k: 'block', id: yeni.id };
+  });
+  blkOdak(yeni.id, 0);
+  return yeni.id;
+}
+function blkTasi(id, d, bas) {
+  const [b, sid] = blockById(id); if (!b) return;
+  const arr = S.scenes[sid].blocks; const i = arr.indexOf(b), j = i + d;
+  if (j < 0 || j >= arr.length) { toast(d < 0 ? 'Bu satır zaten en üstte' : 'Bu satır zaten en altta'); return; }
+  mut(d < 0 ? 'Satırı yukarı taşı' : 'Satırı aşağı taşı', () => { arr.splice(i, 1); arr.splice(j, 0, b); U.sel = { k: 'block', id }; });
+  if (b.t === 'line' || b.t === 'narr') blkOdak(id, bas);
+}
+function blkCogalt(id) {
+  const [b, sid] = blockById(id); if (!b) return;
+  const arr = S.scenes[sid].blocks; const kopya = JSON.parse(JSON.stringify(b)); kopya.id = nid('b');
+  (kopya.effects || []).forEach(fx => { if (fx && fx.id) fx.id = nid('fx'); });
+  mut('Satırı çoğalt', () => { arr.splice(arr.indexOf(b) + 1, 0, kopya); U.sel = { k: 'block', id: kopya.id }; });
+  toast('Satır çoğaltıldı');
+}
+function blkSil(id, odakOnceki) {
+  const [b, sid] = blockById(id); if (!b) return;
+  const arr = S.scenes[sid].blocks; const i = arr.indexOf(b); const onceki = arr[i - 1] || arr[i + 1] || null;
+  mut('Satırı sil', () => { S.scenes[sid].blocks = arr.filter(x => x !== b); U.sel = onceki ? { k: 'block', id: onceki.id } : { k: 'scene', id: sid }; });
+  toast('Satır silindi', () => A.undo());
+  if (odakOnceki && onceki && (onceki.t === 'line' || onceki.t === 'narr')) blkOdak(onceki.id);
+}
+function blkMenuItems(id) {
+  const [b, sid] = blockById(id); if (!b) return [];
+  const arr = S.scenes[sid].blocks; const i = arr.indexOf(b);
+  return [
+    { label: 'Yukarı taşı', icon: 'up', k: 'Alt+↑', disabled: i <= 0, run: () => blkTasi(id, -1) },
+    { label: 'Aşağı taşı', icon: 'down', k: 'Alt+↓', disabled: i >= arr.length - 1, run: () => blkTasi(id, 1) },
+    '-',
+    { label: 'Çoğalt', icon: 'plus', run: () => blkCogalt(id) },
+    { label: 'Üstüne satır ekle', icon: 'plus', run: () => blkEkle(id, 'ust', '') },
+    { label: 'Altına satır ekle', icon: 'plus', k: 'Enter', run: () => blkEkle(id, 'alt', '') },
+    '-',
+    { label: 'Sil', icon: 'trash', danger: true, run: () => blkSil(id) },
+  ];
+}
+A.blkMenu = (el, e) => { if (e) e.stopPropagation(); menu(el, blkMenuItems(el.dataset.b)); };
+
+function optTasi(bid, i, d, odak) {
+  const [b] = blockById(bid); if (!b || b.t !== 'choice') return;
+  const j = i + d; if (j < 0 || j >= b.options.length) { toast(d < 0 ? 'Bu seçenek zaten en üstte' : 'Bu seçenek zaten en altta'); return; }
+  mut(d < 0 ? 'Seçeneği yukarı taşı' : 'Seçeneği aşağı taşı', () => { const [o] = b.options.splice(i, 1); b.options.splice(j, 0, o); U.sel = { k: 'block', id: bid }; U.optSel = { b: bid, i: j }; U.optIdx = j; });
+  if (odak) blkOpt(bid, j, odak.bas);
+}
+function optSil(bid, i, odakOnceki) {
+  const [b] = blockById(bid); if (!b || b.t !== 'choice') return;
+  if (b.options.length <= 1) { toast('Seçimde en az bir seçenek kalmalı. Hepsini silmek için satırı sil.'); return; }
+  mut('Seçeneği sil', () => { b.options.splice(i, 1); U.sel = { k: 'block', id: bid }; U.optSel = null; });
+  toast('Seçenek silindi', () => A.undo());
+  if (odakOnceki) blkOpt(bid, Math.max(0, i - 1));
+}
+function optMenuItems(bid, i) {
+  const [b] = blockById(bid); if (!b || !b.options) return [];
+  return [
+    { label: 'Yukarı taşı', icon: 'up', k: 'Alt+↑', disabled: i <= 0, run: () => optTasi(bid, i, -1) },
+    { label: 'Aşağı taşı', icon: 'down', k: 'Alt+↓', disabled: i >= b.options.length - 1, run: () => optTasi(bid, i, 1) },
+    '-',
+    { label: 'Seçeneği sil', icon: 'trash', danger: true, disabled: b.options.length <= 1, run: () => optSil(bid, i) },
+  ];
+}
+A.optMenu = (el, e) => { if (e) e.stopPropagation(); menu(el, optMenuItems(el.dataset.b, +el.dataset.i)); };
+
+/* sağ tık: satır ya da seçenek menüsü (yazı seçiliyken tarayıcının kopyala/yapıştır menüsü kalır) */
+document.addEventListener('contextmenu', e => {
+  const blk = e.target.closest && e.target.closest('.doc .blk[data-b]'); if (!blk) return;
+  const sel = getSelection();
+  if (sel && !sel.isCollapsed && e.target.closest('[contenteditable=true]') && sel.toString().length) return;
+  e.preventDefault();
+  const pos = { x: e.clientX, y: e.clientY };
+  const opt = e.target.closest('.opt-row[data-i]');
+  if (opt && blk.contains(opt)) { menu(null, [{ head: 'Seçenek' }, ...optMenuItems(blk.dataset.b, +opt.dataset.i)], pos); return; }
+  menu(null, [{ head: 'Satır' }, ...blkMenuItems(blk.dataset.b)], pos);
+});
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || String(e.key).toLowerCase() !== 'z') return;
+  if (!e.target.closest || !e.target.closest('.doc .blk .tx[data-keep]')) return;
+  if (U._yapiSon == null || U._yapiSon !== H.past.length) return;
+  e.preventDefault(); U._yapiSon = null; e.shiftKey ? A.redo() : A.undo();
+}, true);
+/* klavye: Enter altına yeni satır (ortadaysa böler), boş satırda Backspace siler, Alt+↑/↓ taşır (dock'un Alt+ok panel gezintisinden önce, window yakalamasında) */
+window.addEventListener('keydown', e => {
+  const tx = e.target.closest && e.target.closest('.doc .blk .tx[data-keep]'); if (!tx || e.isComposing) return;
+  const keep = tx.dataset.keep || '';
+  const blkEl = tx.closest('.blk[data-b]'); if (!blkEl) return;
+  const id = blkEl.dataset.b; const [b] = blockById(id); if (!b) return;
+  const off = yazSecimOffsetleri(tx) || [0, 0]; const txt = tx.textContent;
+  if (keep.charAt(0) === 't' && (b.t === 'line' || b.t === 'narr')) {
+    if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); e.stopPropagation(); blkTasi(id, e.key === 'ArrowUp' ? -1 : 1, off[0]); return; }
+    if (e.key === 'Enter' && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      if (off[0] >= txt.length && off[1] >= txt.length) blkEkle(id, 'alt', '');
+      else blkEkle(id, 'alt', txt.slice(off[1]), { once: txt.slice(0, off[0]) });
+      return;
+    }
+    if (e.key === 'Backspace' && !e.ctrlKey && !e.metaKey && !e.altKey && txt === '') {
+      const [, sid] = blockById(id);
+      if (S.scenes[sid].blocks.length > 1) { e.preventDefault(); blkSil(id, true); }
+    }
+    return;
+  }
+  if (keep.charAt(0) === 'o' && b.t === 'choice') {
+    const i = +keep.slice(keep.lastIndexOf('_') + 1);
+    if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); e.stopPropagation(); optTasi(id, i, e.key === 'ArrowUp' ? -1 : 1, { bas: off[0] }); return; }
+    if (e.key === 'Enter' && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      if (i + 1 < b.options.length) blkOpt(id, i + 1, 0);
+      else { mut('Seçenek', () => b.options.push({ text: '', to: null })); blkOpt(id, i + 1, 0); }
+      return;
+    }
+    if (e.key === 'Backspace' && !e.ctrlKey && !e.metaKey && !e.altKey && txt === '' && b.options.length > 1) { e.preventDefault(); optSil(id, i, true); }
+  }
+}, true);
+
 A.goScene = el => { U.scene = el.dataset.s; const l = lastLine(U.scene); U.sel = l ? { k: 'block', id: l.id } : { k: 'scene', id: U.scene }; render(); };
 
 const SLASH = [['line', 'Konuşma', 'talk', 'Enter'], ['narr', 'Anlatım', 'book'], ['choice', 'Seçim', 'choice'], ['jump', 'Sahneye git', 'jump'], ['cond', 'Koşul', 'cond'], '-', ['bg', 'Arka plan', 'image'], ['music', 'Müzik', 'music']];
@@ -326,7 +482,8 @@ function nlKey(e, inp) {
   if (e.key === '/' && !inp.value) { e.preventDefault(); menu(inp, blockAddItems(), { hot: 0, onEsc: () => inp.focus() }); }
   else if (e.key === 'Enter' && inp.value.trim()) { e.preventDefault(); const v = inp.value; inp.value = ''; addBlock(Object.keys(S.characters || {}).length ? 'line' : 'narr', v); setTimeout(() => $('#nl')?.focus()); }
 }
-function titleEdit(el) { if (!el._h) { H.past.push(snap()); el._h = 1; } scene().title = el.textContent; savedSoon(); }
+function titleEdit(el) { if (!el._h) { H.past.push(snap()); el._h = 1; el._eski = scene().title; } scene().title = el.textContent; savedSoon(); }
+function titleBitir(el) { const s = scene(); if (s && !String(s.title).trim()) { s.title = el._eski || 'Adsız sahne'; toast('Sahne adı boş olamaz, eski ad geri geldi.'); } render(); }
 function titleKey(e, el) { if (e.key === 'Enter') { e.preventDefault(); el.blur(); render(); } }
 
 function fxVal(fx, k) {
@@ -733,8 +890,8 @@ SAYFA.yaz = {
   ciz() {
     const s = scene();
     return `<div class="doc"><div class="docin">
-      <h1 contenteditable="true" spellcheck="false" data-keep="title" data-tur="sahne-adi" oninput="titleEdit(this)" onkeydown="titleKey(event,this)" onblur="render()">${esc(s.title)}</h1>
-      <div class="chips">${s.bg || s.bgUrl ? `<button class="chip" data-a="selScene" data-tur="arka-plan">${ic('image', 13)}${esc({ cliff: 'Fener, gece', town: 'Kasaba, akşam', hills: 'Vadi, sis' }[s.bg] || 'Özel arka plan')}</button>` : `<button class="chip add" data-a="selScene" data-tur="arka-plan">${ic('image', 13)}Arka plan seç</button>`}<button class="chip" data-a="selScene">${ic('music', 13)}${esc(s.music || 'Önceki müzik')}</button><button class="chip add" data-a="selScene">${ic('plus', 12)}Atmosfer</button></div>
+      <h1 contenteditable="true" spellcheck="false" data-keep="title" data-tur="sahne-adi" oninput="titleEdit(this)" onkeydown="titleKey(event,this)" onblur="titleBitir(this)">${esc(s.title)}</h1>
+      <div class="chips">${s.bg || s.bgUrl ? `<button class="chip" data-a="selScene" data-f="bg" data-tur="arka-plan">${ic('image', 13)}${esc({ cliff: 'Fener, gece', town: 'Kasaba, akşam', hills: 'Vadi, sis' }[s.bg] || 'Özel arka plan')}</button>` : `<button class="chip add" data-a="selScene" data-f="bg" data-tur="arka-plan">${ic('image', 13)}Arka plan seç</button>`}<button class="chip" data-a="selScene" data-f="music" data-tur="sahne-muzik-rozet">${ic('music', 13)}${esc(s.music || 'Önceki müzik')}</button><button class="chip add" data-a="selScene" data-f="atm" data-tur="atmosfer-rozet">${ic('plus', 12)}Atmosfer</button></div>
       ${(s.blocks || []).map(blockHtml).join('')}
       <div class="newline" data-tur="yeni-blok">${ic('plus', 14, 'var(--t4)')}<input id="nl" placeholder="Yazmaya başla ya da / ile ekle" onkeydown="nlKey(event,this)" aria-label="Yeni satır"></div>
     </div></div><button class="fab" data-a="fabYaz" aria-label="Ekle">${ic('plus', 24, 'currentColor', 2)}</button>`;
@@ -743,7 +900,19 @@ SAYFA.yaz = {
   denetci() { return inspector(); },
 };
 V.yaz = app => { app.innerHTML = shell('yaz'); };
-A.selScene = () => { U.sel = { k: 'scene', id: U.scene }; render(); };
+/* E-2: sahne rozetleri sahne ayarlarını (Denetçi) açar ve ilgili alanı vurgular */
+A.selScene = el => {
+  U.sel = { k: 'scene', id: U.scene }; render();
+  const f = el && el.dataset ? el.dataset.f : '';
+  try { if (window.DOCK && DOCK.openPanel && !panelGorunur('denetci')) DOCK.openPanel('denetci'); } catch (e) { }
+  setTimeout(() => {
+    const hedef = f === 'bg' ? $('[data-tur="arka-plan-sec"]') : f === 'music' ? $('[data-tur="sahne-muzik"]') : f === 'atm' ? $('[data-a="compAdd"][data-sc="scene"]') : null;
+    if (!hedef) return;
+    try { hedef.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { }
+    const kutu = hedef.closest('label, div') || hedef; kutu.classList.add('flash-hedef'); setTimeout(() => kutu.classList.remove('flash-hedef'), 1400);
+    if (f !== 'bg' && hedef.focus) hedef.focus({ preventScroll: true });
+  }, 60);
+};
 A.fabYaz = el => menu(el, blockAddItems());
 
 function exprGrid(cid, cur, q = '') {

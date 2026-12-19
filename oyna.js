@@ -436,7 +436,14 @@ const OY = {
           if (durum === 'kilitli') return `<button class="opt locked${this._secimOdakOpt === i ? ' odak' : ''}" data-a="oyPick" data-i="${i}" disabled aria-disabled="true" style="opacity:.5;cursor:not-allowed"><span class="hide-sm" style="opacity:.5;margin-right:12px;font-family:Inter;font-size:12px">${i + 1}</span>${ic('lock', 12)}${window.ROWL ? ROWL.metin(o.text || 'Seçenek', { b: chb, OY: this, yer: 'secim', baglantiSpan: true }) : esc(o.text || 'Seçenek')}</button>${o.ipucu ? `<div class="opt-ipucu" style="font-size:12px;color:var(--t2);padding:2px 10px 6px">${esc(o.ipucu)}</div>` : ''}`;
           return `<button class="opt${this._secimOdakOpt === i ? ' odak' : ''}" data-a="oyPick" data-i="${i}"><span class="hide-sm" style="opacity:.5;margin-right:12px;font-family:Inter;font-size:12px">${i + 1}</span>${window.ROWL ? ROWL.metin(o.text || 'Seçenek', { b: chb, OY: this, yer: 'secim', baglantiSpan: true }) : esc(o.text || 'Seçenek')}</button>`;
         }).join('')}</div>` : ''}
-        ${st.ended && this.screen === 'play' ? `<div class="end"><div>${!(S.scenes[st.sid]?.blocks?.length) ? 'Bu sahnede henüz satır yok. Yaz kipinde ilk satırını ekle.' : st.unlinked ? 'Bu seçim bir yere bağlanmamış' : 'Hikâye burada bitiyor'}</div>${!(S.scenes[st.sid]?.blocks?.length) ? '' : `<div style="font-family:Inter;font-size:13px;color:#A8A290;max-width:420px;text-align:center;line-height:19px">${st.unlinked ? `“${esc(st.unlinked)}” seçeneğinin hedefi yok. Yaz kipinde seçeneğin yanındaki düğmeden bir sahne seç.` : 'Bu sahneden giden yol yok. Oyuncu burada son ekranı görür.'}</div>`}<div style="display:flex;gap:8px;margin-top:6px"><button class="b sec" data-a="oyRestart">${ic('rewind', 13)}Baştan oyna</button>${this.inline ? `<button class="b pri" data-a="stageEdit">${ic('edit', 13)}Düzenlemeye dön</button>` : `<button class="b pri" data-a="oyEdit">${ic('edit', 13)}Burayı düzenle</button>`}</div></div>` : ''}
+        ${st.ended && this.screen === 'play' ? (() => {
+          const bosSahne = !(S.scenes[st.sid]?.blocks?.length); const sc0 = S.scenes[st.sid];
+          const sonAd = sc0?.son ? (sc0.sonAd || sc0.title || '') : '';
+          const baslik = bosSahne ? 'Bu sahnede henüz satır yok. Yaz kipinde ilk satırını ekle.' : st.unlinked ? 'Bu seçim bir yere bağlanmamış' : 'Son';
+          const alt = bosSahne ? '' : st.unlinked ? `“${esc(st.unlinked)}” seçeneğinin hedefi yok. Yaz kipinde seçeneğin yanındaki düğmeden bir sahne seç.` : (sonAd ? esc(sonAd) : '');
+          const yazarNotu = (!bosSahne && !st.unlinked) ? '<div class="oy-yazar-notu" data-tur="yazar-notu">Yazar notu (oyuncu görmez): bu sahneden giden yol yok, oyun burada biter.</div>' : '';
+          return `<div class="end"><div>${baslik}</div>${alt ? `<div style="font-family:Inter;font-size:15px;color:#E9E4D0;max-width:420px;text-align:center;line-height:21px">${alt}</div>` : ''}${yazarNotu}<div style="display:flex;gap:8px;margin-top:6px"><button class="b sec" data-a="oyRestart">${ic('rewind', 13)}Başa dön</button>${this.inline ? `<button class="b pri" data-a="stageEdit">${ic('edit', 13)}Düzenlemeye dön</button>` : `<button class="b sec" data-a="oyTitle">${ic('flag', 13)}Başlık ekranı</button><button class="b pri" data-a="oyEdit">${ic('edit', 13)}Burayı düzenle</button>`}</div></div>`;
+        })() : ''}
         ${overlayHtml}
       </div>`;
     /* Tıklanabilir alanlar sahne nesneleriyle hizalı kalmalı: kamera katmanına geri taşı */
@@ -702,7 +709,7 @@ A.oyContinue = (el, e) => {
   if (typeof OY._devamEt === 'function' && OY._devamEt()) return;
   OY.screen = 'play'; OY.draw(false);
 };
-A.oyTitleQuit = (el, e) => { e?.stopPropagation(); toast('Oyunda uygulamayı kapatır; önizlemede "Düzenlemeye dön" ile çıkabilirsin'); };
+A.oyTitleQuit = (el, e) => { e?.stopPropagation(); toast('Gerçek oyunda uygulamayı kapatır. Önizleme paneli kapandı.'); A.oyPanelKapat?.(); };
 A.oyPause = (el, e) => { e?.stopPropagation(); if (OY.inline) return; OY.stop(); OY.screen = OY.screen === 'pause' ? 'play' : 'pause'; OY.draw(false); };
 A.oyResume = (el, e) => { e?.stopPropagation(); OY.screen = 'play'; OY.draw(false); };
 A.oyOpenSub = (el, e) => {
@@ -817,3 +824,16 @@ document.addEventListener('touchend', e => {
     OY.back();
   }
 }, { passive: true });
+
+/* C-13: reklam/ara ekranı klavyeyle de kapanır: Boşluk/Enter birincil düğme, Esc reddet ya da devam */
+window.addEventListener('keydown', e => {
+  const kap = document.querySelector('.bh-odeme-kap'); if (!kap) return;
+  if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable=true]')) return;
+  if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Escape') return;
+  let btn = null;
+  if (e.key === 'Escape') btn = kap.querySelector('[data-tur="odeme-riza-red"],[data-tur="odeme-vazgec"],[data-tur="odeme-devam"]');
+  else if (e.target.closest && e.target.closest('button') && kap.contains(e.target)) return; /* odaklı düğmenin kendi davranışı */
+  else btn = kap.querySelector('.oy-mbtn.pri');
+  if (!btn) { e.preventDefault(); e.stopPropagation(); return; } /* izleniyor/işleniyor adımında tuşları yut */
+  e.preventDefault(); e.stopPropagation(); btn.click();
+}, true);

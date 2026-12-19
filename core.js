@@ -211,7 +211,7 @@ function sahneSeciminiDogrula() {
 function restore(j) { const o = JSON.parse(j); for (const k of SNAP_KEYS) if (!(k in o)) delete S[k]; Object.assign(S, o); uidYukselt(); sahneSeciminiDogrula(); applyProjectScreen(); saveProjectScreen(); }
 A.undo = () => { if (!H.past.length) return; H.syncMeta(); H.fut.push(snap()); H.futMeta.push(H.meta.pop() || { label: 'Düzenleme', time: logTime() }); restore(H.past.pop()); log('Geri alındı', 'info'); render(); toast('Geri alındı'); };
 A.redo = () => { if (!H.fut.length) return; H.syncMeta(); H.past.push(snap()); H.meta.push(H.futMeta.pop() || { label: 'Düzenleme', time: logTime() }); restore(H.fut.pop()); log('Yinelendi', 'info'); render(); };
-A.saveProj = () => { window._rowlKurtarmaTemizle?.(); U.dirty = false; U.unsaved = false; U.unsavedCount = 0; const e = $('#saved'); if (e) e.textContent = 'Kaydedildi'; log('Proje kaydedildi: ' + (S.project?.name || ''), 'info'); toast('Kaydedildi (bu tarayıcı oturumu)'); };
+A.saveProj = () => { window._rowlKurtarmaTemizle?.(); U.dirty = false; U.unsaved = false; U.unsavedCount = 0; const e = $('#saved'); if (e) e.textContent = 'Kaydedildi'; log('Proje kaydedildi: ' + (S.project?.name || ''), 'info'); toast('Kaydedildi (bu tarayıcıda)'); };
 let saveT; function savedSoon(fromMut) {
   if (!fromMut) { U.unsaved = true; U.unsavedCount = (U.unsavedCount || 0) + 1; }
   clearTimeout(saveT);
@@ -259,6 +259,19 @@ window.ROWL_BOS_PROJE = (ad, sablon) => {
   veri.chapters = [{ id: 'c1', name: '1. Bölüm', scenes: ['s1'] }];
   veri.start = 's1';
   veri.characters = {};
+  /* B-3/A-9: örnek proje (Fener Kulesi) verisi yeni projeye sızmasın. Yalnız uygulamanın hazır medya paketi (arka plan/ses/müzik) kalır, 'yerlesik' işaretli. */
+  veri.assets = (veri.assets || []).filter(a => a.kind !== 'char' && a.kind !== 'font' && a.scope !== 'genel').map(a => ({ ...a, scope: 'proje', folder: 'Hazır içerik', yerlesik: true }))
+    .concat((veri.assets || []).filter(a => a.scope === 'genel'));
+  veri.folders = { proje: ['Hazır içerik'], genel: (SEED.folders && SEED.folders.genel) ? SEED.folders.genel.slice() : [] };
+  veri.scripts = []; veri.translations = {}; veri.gallery = []; veri.achievements = []; veri.voices = {}; veri.versions = [];
+  veri.saves = (veri.saves || []).map(sv => ({ slot: sv.slot, sceneId: null, date: '' }));
+  if (veri.telemetry) veri.telemetry = { ...veri.telemetry, events: [] };
+  try {
+    const ts = veri.playerUi && veri.playerUi.screens;
+    if (ts && ts.baslik && ts.baslik.texts) { ts.baslik.texts.title = adTemiz; ts.baslik.texts.sub = ''; }
+    if (ts && ts.hud && ts.hud.texts) { ts.hud.texts.nameTag = 'Anlatıcı'; ts.hud.texts.sampleLine = 'Konuşma satırı burada görünür.'; }
+    if (ts && ts.bildirim && ts.bildirim.texts) ts.bildirim.texts.body = '';
+  } catch (e) { }
   veri.vars = sablon === 'secimli' ? [{ id: 'puan', name: 'Puan', v: 0 }] : [];
   veri.scenes = {
     s1: {

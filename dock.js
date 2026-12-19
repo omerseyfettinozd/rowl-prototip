@@ -13,6 +13,7 @@
   const DK_MIN_W = 280;
   const DK_MIN_H = 200;
   const DK_MAIN_MIN_W = 440;
+  const DK_BUYUK_PANELLER = ['karakterler', 'karakter', 'varliklar', 'oyuncu-arayuzu', 'ceviri', 'betik', 'animasyon', 'nesneler', 'magaza'];
   const PREFS_KEY = 'rowl-prefs-v1';
   const CLOSE_HINT_KEY = 'rowl-close-hint-v1';
   const MIN_PANEL = 280;
@@ -71,7 +72,9 @@
   }
   const getPanel = id => PANEL_MAP[id];
   const panelName = (p, mode) => typeof p.ad === 'function' ? p.ad(mode) : p.ad;
-  const panelIcon = (p, mode) => typeof p.ikon === 'function' ? p.ikon(mode) : p.ikon;
+  /* D-1: aynı simgeyi paylaşan paneller sekme şeridinde ayırt edilsin diye ikinci simge */
+  const PANEL_IKON_AYRIK = { sahne: 'stage', karakter: 'userEdit', 'oyuncu-arayuzu': 'uiPanel', dugum: 'nodes', git: 'commit', 'varlik-mini': 'thumbs', esyalar: 'bag', etkinlik: 'bolt', analitik: 'chart', 'geri-alma': 'undo', surumler: 'tag', ekicerik: 'puzzle', 'konusma-sesi': 'mic', yardimci: 'sparkle', sozluk: 'translate' };
+  const panelIcon = (p, mode) => (PANEL_IKON_AYRIK[p.id] && window.ICONS && window.ICONS[PANEL_IKON_AYRIK[p.id]]) ? PANEL_IKON_AYRIK[p.id] : (typeof p.ikon === 'function' ? p.ikon(mode) : p.ikon);
   const panelsForMode = () => PANELS.slice();
   const sayfaDef = id => (typeof window !== 'undefined' && window.SAYFA && window.SAYFA[id]) || null;
   function registerSayfaPanel(id, fallbackAd, fallbackIcon) {
@@ -82,7 +85,7 @@
       ciz() {
         const sf = sayfaDef(id);
         if (sf && typeof sf.ciz === 'function') {
-          try { return sf.ciz(); } catch (e) { return panelEmpty(fallbackIcon, 'Yükleniyor'); }
+          try { return sf.ciz(); } catch (e) { try { console.error('Panel çizilemedi: ' + id, e); } catch (e2) { } return panelEmpty(fallbackIcon, 'Bu panel açılamadı'); }
         }
         return panelEmpty(fallbackIcon, 'Yükleniyor');
       },
@@ -103,6 +106,28 @@
   window.panelYardimBtn = panelYardimBtn;
 
   /* Bu turdaki paneller — sonraki turda yeni paneller tek registerPanel({...}) satırıyla eklenir */
+  /* Sahneler ağacı: q doluysa kapalı bölümlerdeki eşleşmeler de gösterilir */
+  function treeHtml(q) {
+    q = String(q || '').trim().toLocaleLowerCase('tr');
+    const r = reach(); let hic = 0;
+    const body = S.chapters.map(c => {
+      const hepsi = (c.scenes || []).filter(s => S.scenes[s]);
+      const adEsles = q && c.name.toLocaleLowerCase('tr').includes(q);
+      const liste = q ? (adEsles ? hepsi : hepsi.filter(s => S.scenes[s].title.toLocaleLowerCase('tr').includes(q))) : hepsi;
+      if (q && !liste.length) return '';
+      hic += liste.length;
+      const acik = q ? true : !!U.open[c.id];
+      const sayi = q && liste.length !== hepsi.length ? `${liste.length}/${hepsi.length}` : hepsi.length;
+      return `<button class="grp" data-a="toggleCh" data-c="${c.id}" aria-expanded="${acik}">${ic(acik ? 'down' : 'chev', 12, 'var(--t3)')}<span class="tree-ad">${esc(c.name)}</span><span class="n num">${sayi}</span><span class="tree-more" role="button" tabindex="0" data-a="chMenu" data-c="${c.id}" aria-label="Bölüm seçenekleri" data-tip="Bölüm seçenekleri">${ic('more', 13)}</span></button>` +
+        (acik ? liste.map(sid => {
+          const s = S.scenes[sid]; const lost = !r.has(sid);
+          return `<button class="row ${U.scene === sid ? 'on' : ''}" draggable="true" data-a="pickScene" data-s="${sid}" data-tip="${lost ? 'Hiçbir yol buraya gelmiyor' : ''}">${ic('image', 13, 'var(--t3)')}<span class="tree-ad" style="flex:1">${esc(s.title)}</span>${sid === S.start ? `<span data-tip="Başlangıç" style="color:var(--acc);flex:none">${ic('flag', 12)}</span>` : ''}${lost ? `<span class="warn" style="flex:none">${ic('warn', 12)}</span>` : ''}<span class="tree-more" role="button" tabindex="0" data-a="sceneMenu" data-s="${sid}" aria-label="Sahne seçenekleri" data-tip="Sahne seçenekleri">${ic('more', 13)}</span></button>`;
+        }).join('') : '');
+    }).join('');
+    return body + (q && !hic ? `<div class="cap" style="padding:18px 8px;text-align:center">“${esc(q)}” ile eşleşen sahne yok</div>` : '');
+  }
+  window.treeHtml = treeHtml;
+
   registerPanel({
     id: 'sahneler',
     ad: 'Sahneler',
@@ -110,13 +135,7 @@
     ciz() {
       const total = Object.keys(S.scenes).length;
       if (!total) return panelEmpty('image', 'Projede henüz sahne yok.', `<button class="b pri" data-a="newScene" data-tur="yeni-sahne">${ic('plus', 13)}Yeni sahne</button>`);
-      const r = reach();
-      const body = S.chapters.map(c => `<button class="grp" data-a="toggleCh" data-c="${c.id}">${ic(U.open[c.id] ? 'down' : 'chev', 12, 'var(--t3)')}${esc(c.name)}<span class="n num">${c.scenes.length}</span></button>` +
-        (U.open[c.id] ? c.scenes.filter(s => S.scenes[s]).map(sid => {
-          const s = S.scenes[sid]; const lost = !r.has(sid);
-          return `<button class="row ${U.scene === sid ? 'on' : ''}" data-a="pickScene" data-s="${sid}" data-tip="${lost ? 'Hiçbir yol buraya gelmiyor' : ''}">${ic('image', 13, 'var(--t3)')}<span style="flex:1">${esc(s.title)}</span>${sid === S.start ? `<span data-tip="Başlangıç" style="color:var(--acc)">${ic('flag', 12)}</span>` : ''}${lost ? `<span class="warn">${ic('warn', 12)}</span>` : ''}</button>`;
-        }).join('') : '')).join('');
-      return `<div class="search" style="margin-top:8px">${ic('search', 13)}<input placeholder="Sahne ara" data-a="noop" oninput="filterTree(this.value)" aria-label="Sahne ara"><span class="kbd">Ctrl K</span></div><div class="tree" id="tree" data-tur="sahneler">${body}</div><div class="leftfoot"><button class="b sec" style="width:100%" data-a="newScene" data-tur="yeni-sahne">${ic('plus', 13)}Yeni sahne</button></div>`;
+      return `<div class="search" style="margin-top:8px">${ic('search', 13)}<input placeholder="Sahne ara" data-a="noop" value="${esc(U.treeQ || '')}" oninput="filterTree(this.value)" aria-label="Sahne ara"><span class="kbd">Ctrl K</span></div><div class="tree" id="tree" data-tur="sahneler">${treeHtml(U.treeQ)}</div><div class="leftfoot" style="display:flex;gap:6px"><button class="b sec" style="flex:1" data-a="newScene" data-tur="yeni-sahne">${ic('plus', 13)}Yeni sahne</button><button class="b sec" style="flex:1" data-a="newChapter" data-tur="yeni-bolum">${ic('plus', 13)}Yeni bölüm</button></div>`;
     },
   });
 
@@ -1254,6 +1273,27 @@
     const rects = groupRectsForLayout(lay);
     const anaGrupMu = g => g.tabs.some(t => MAIN_PANELS.includes(t));
     const gorunurSayi = groups.filter(g => !g.collapsed).length;
+    const rootEl0 = document.querySelector('#dk-root');
+    const kokY = rootEl0 ? rootEl0.clientHeight : innerHeight;
+    const buyuk = DK_BUYUK_PANELLER.includes(pid);
+    /* Büyük içerikli panel: yeterince geniş/yüksek, ana olmayan bir grup varsa onda sekme olarak aç */
+    if (buyuk) {
+      let sekmeHedef = null, sekmeAlan = -1;
+      for (const g of groups) {
+        if (g.collapsed || anaGrupMu(g)) continue;
+        const sz = rects[g.id];
+        if (!sz || sz.width < 480 || sz.height < 240) continue;
+        const alan = sz.width * sz.height;
+        if (alan > sekmeAlan) { sekmeAlan = alan; sekmeHedef = g; }
+      }
+      if (sekmeHedef) {
+        if (!sekmeHedef.tabs.includes(pid)) sekmeHedef.tabs.push(pid);
+        sekmeHedef.active = pid;
+        sekmeHedef.collapsed = false;
+        delete sekmeHedef.keepEmpty;
+        return sekmeHedef;
+      }
+    }
     let best = null;
     if (gorunurSayi < 5) {
       for (const g of groups) {
@@ -1270,13 +1310,16 @@
           if (fits) { axis = ax; break; }
         }
         if (!axis) continue;
+        /* Yaz (ana) grup dikeyde bölünürken ~%40 altına düşmesin */
+        if (axis === 'y' && anaGrupMu(g) && (sz.height - 6) * 0.5 < kokY * 0.4) continue;
         const area = sz.width * sz.height;
         if (!best || area > best.area) best = { g, axis, area };
       }
     }
     if (best) {
       const ng = mkGroup([pid]);
-      lay.tree = mapTree(lay.tree, g => g.id === best.g.id ? mkSplit(g, ng, best.axis, 0.5) : g);
+      const oran = (buyuk && best.axis === 'y' && anaGrupMu(best.g)) ? 0.46 : 0.5;
+      lay.tree = mapTree(lay.tree, g => g.id === best.g.id ? mkSplit(g, ng, best.axis, oran) : g);
       return ng;
     }
     let target = null;
@@ -1826,6 +1869,7 @@
     return `<section class="isl dk-group ${isMax ? 'dk-max' : ''} ${isCol ? 'dk-collapsed' : ''} ${isFocused ? 'dk-odakli' : ''}" data-gid="${g.id}">
       <div class="dk-tabbar" role="tablist" data-gid="${g.id}">
         <div class="dk-tabs">${tabsHtml}</div>
+        <button class="ib dk-ovf" data-a="dkTabOvf" data-g="${g.id}" data-tip="Tüm sekmeler" aria-label="Tüm sekmeler" hidden>${ic('chev', 13)}</button>
         <button class="ib dk-addtab" data-a="dkAddTab" data-g="${g.id}" data-tip="Panel ekle" aria-label="Panel ekle">${ic('plus', 13)}</button>
         <div class="dk-tabbar-sp"></div>
         <div class="dk-tact">
@@ -3626,6 +3670,7 @@
     const curGrp = findGroup(lay.tree, gid);
     const isCol = !!curGrp?.collapsed;
     menu(anchor, [
+      ...(pid === 'sahneler' ? [{ label: 'Yeni bölüm', icon: 'plus', run: () => A.newChapter() }, '-'] : []),
       { label: 'Taşı', icon: 'move', disabled: pinned, sub: moveSub },
       { label: 'Başka alana taşı', icon: 'layout', disabled: pinned, sub: () => moveWsSub },
       { label: 'Sağa böl', icon: 'splitRight', disabled: pinned && (curGrp?.tabs.length || 0) > 1, run: () => splitGroupFromTab(gid, pid, 'x') },
@@ -4069,6 +4114,57 @@
   A.winMenu = el => openWinMenu(el);
   A.panelYardim = (el, e) => { e?.stopPropagation(); try { window.TUR?.yardimAc?.(el.dataset.p, el); } catch (err) { } };
   A.dkPanelMenu = (el, e) => { e.stopPropagation(); openPanelMenu(el, el.dataset.g, el.dataset.p); };
+  A.dkTabOvf = (el, e) => {
+    e.stopPropagation();
+    const mode = curMode();
+    const lay = curLayout(mode);
+    const g = findGroup(lay.tree, el.dataset.g);
+    if (!g) return;
+    menu(el, g.tabs.map(pid => {
+      const p = getPanel(pid);
+      if (!p) return null;
+      return { label: panelName(p, mode) + (pid === g.active ? '  •' : ''), icon: panelIcon(p, mode), run: () => openPanel(pid) };
+    }).filter(Boolean));
+  };
+  /* D-1 / D-12: etkin olmayan sekmelerde ad (az sekme + yer varsa); taşınca » menüsü, etkin sekme görünür kalır */
+  function fitTabs() {
+    document.querySelectorAll('.dk-tabbar').forEach(tb => {
+      const tabs = tb.querySelector('.dk-tabs'); if (!tabs) return;
+      const ovf = tb.querySelector('.dk-ovf');
+      tabs.classList.remove('dk-lab');
+      if (ovf) ovf.hidden = true;
+      const n = tabs.querySelectorAll('.dk-tab').length;
+      if (n >= 2 && n <= 4) {
+        tabs.classList.add('dk-lab');
+        if (tabs.scrollWidth > tabs.clientWidth + 1) tabs.classList.remove('dk-lab');
+      }
+      if (tabs.scrollWidth > tabs.clientWidth + 1) {
+        if (ovf) ovf.hidden = false;
+        const on = tabs.querySelector('.dk-tab.on');
+        if (on) {
+          const l = on.offsetLeft - tabs.offsetLeft, r = l + on.offsetWidth;
+          if (l < tabs.scrollLeft) tabs.scrollLeft = l - 4;
+          else if (r > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = r - tabs.clientWidth + 4;
+        }
+      }
+    });
+  }
+  /* D-14: üst çubuktaki kip düğmesi, o kipin ana paneli kapatılmışsa geri getirir */
+  document.addEventListener('click', e => {
+    const bt = e.target && e.target.closest && e.target.closest('[data-a="mode"][data-m]');
+    if (!bt || isMobile()) return;
+    const m = bt.dataset.m;
+    setTimeout(() => {
+      try {
+        if (!isWorkspace(m) || curMode() !== m) return;
+        const lay = curLayout(m);
+        const ana = mainPanelForWorkspace(m);
+        if (getPanel(ana) && !isPanelOpen(lay, ana)) openPanel(ana);
+      } catch (err) { }
+    }, 40);
+  }, true);
+  let fitTabsT = 0;
+  window.addEventListener('resize', () => { clearTimeout(fitTabsT); fitTabsT = setTimeout(fitTabs, 120); });
   A.dkAddTab = (el, e) => { e.stopPropagation(); menu(el, closedPanelMenuItems(el.dataset.g, curMode())); };
   A.dkDockBack = el => dockBackFloating(el.dataset.p);
   A.dkCloseFloat = el => closePanel(el.dataset.p);
@@ -4307,6 +4403,7 @@
 
   window.DOCK = {
     panels: PANELS,
+    ikon: panelIcon,
     registerPanel,
     panelEmpty,
     panelYardimBtn,
@@ -4320,6 +4417,7 @@
       if (!isWorkspace(U.view)) return;
       enhanceShellNav();
       restoreScroll();
+      fitTabs();
       bindDock();
       if (isMobile()) {
         bindMobileSheet();

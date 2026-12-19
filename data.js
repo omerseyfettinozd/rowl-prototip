@@ -104,7 +104,7 @@ window.SEED = {
     {
       id: 'sc1',
       name: 'baslangic.lua',
-      code: '-- Fener Kulesi açılış betiği\nlocal fener = false\nlocal cesaret = 1\n\nfunction sahne_basla(ad)\n  if ad == "s1" then\n    bildir("Fırtına yaklaşıyor.")\n  end\nend\n\nreturn { fener = fener, cesaret = cesaret }\n',
+      code: '-- Fener Kulesi açılış betiği\nlocal fener = false\nlocal cesaret = 1\n\nfunction sahne_basla(ad)\n  if ad == "s1" then\n    rowl.notify("Fırtına yaklaşıyor.")\n  end\nend\n\nreturn { fener = fener, cesaret = cesaret }\n',
     },
     {
       id: 'sc2',

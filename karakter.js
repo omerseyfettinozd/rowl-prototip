@@ -59,7 +59,7 @@ function karakterGovde(panel) {
       <button class="b pri" data-a="exAdd" style="margin-left:auto">${ic('plus', 13)}İfade ekle</button></div>
     <div class="egrid" id="egrid">${shown.map(e => `<button class="ecard ${U.expr === e.id ? 'on' : ''}" data-a="exSel" data-e="${e.id}"><div class="im" style="aspect-ratio:200/250;background:var(--can)">${katmanliExprArt(U.char, e.id)}</div><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:${U.expr === e.id ? 500 : 400}">${esc(e.name)}</span></button>`).join('')}${c.exprs.length && !shown.length ? '<div class="cap" style="grid-column:1/-1;padding:16px 0">Eşleşen ifade yok</div>' : ''}</div>`;
   const animTab = `<div class="etools"><span class="cap" style="line-height:17px;max-width:520px">Her klip ne zaman oynayacağını kendisi bilir. Konuşma, göz kırpma, nefes ya da kendi yaptığın herhangi bir hareket.</span><button class="b pri" data-a="clipNew" style="margin-left:auto">${ic('plus', 13)}Yeni animasyon</button></div>${animList(c)}`;
-  const mid = `<div class="canvtop karakter-canvtop"><div class="crumb">${panel ? '' : `<button type="button" class="ib show-sm karakter-back" data-a="caExit" aria-label="Düzenleyiciye dön">${ic('back', 16)}</button>`}${ic('person', 14)}<input class="field karakter-ad-input" data-tur="karakter-ad" value="${esc(c.name)}" style="width:150px;height:28px" aria-label="Karakter adı" onchange="caSetName(this.value)"><input class="field cap karakter-rol-input" data-a="caRole" value="${esc(c.role || '')}" style="width:124px;height:28px" placeholder="Rol" aria-label="Rol" oninput="caRoleSet(this)"><span class="karakter-renkler" role="group" aria-label="Renk">${CHAR_COLORS.map(([k, lab]) => `<button type="button" class="ca-color-swatch ${c.color === k ? 'on' : ''}" data-a="caColor" data-c="${k}" data-tip="${esc(lab)}" aria-label="${esc(lab)}" aria-pressed="${c.color === k}" style="background:var(--kc-${k})"></button>`).join('')}</span></div><button class="b sec show-sm karakter-yeni-btn" data-a="caNew" data-tur="karakter-yeni" aria-label="Yeni karakter">${ic('plus', 13)}<span class="karakter-yeni-txt">Yeni karakter</span></button><button class="b sec show-sm karakter-den-btn" data-a="caDenetci" data-tur="karakter-denetcisi" aria-pressed="${!!U.karDenAcik}" aria-label="Karakter denetçisi">${ic('edit', 13)}<span>Düzenle</span></button><div class="seg karakter-seg"><button class="${U.ctab === 'ifadeler' ? 'on' : ''}" data-a="caTab" data-t="ifadeler">İfadeler <span class="num" style="opacity:.6">${c.exprs.length}</span></button><button class="${U.ctab === 'anim' ? 'on' : ''}" data-a="caTab" data-t="anim">Animasyonlar <span class="num" style="opacity:.6">${c.anims.length}</span></button></div></div>
+  const mid = `<div class="canvtop karakter-canvtop"><div class="crumb">${panel ? '' : `<button type="button" class="ib show-sm karakter-back" data-a="caExit" aria-label="Düzenleyiciye dön">${ic('back', 16)}</button>`}${ic('person', 14)}<input class="field karakter-ad-input" data-tur="karakter-ad" value="${esc(c.name)}" style="width:150px;height:28px" aria-label="Karakter adı" onchange="caSetName(this.value)"><input class="field cap karakter-rol-input" data-a="caRole" value="${esc(c.role || '')}" style="width:124px;height:28px" placeholder="Rol" aria-label="Rol" oninput="caRoleSet(this)"><span class="karakter-renkler" role="group" aria-label="Renk">${CHAR_COLORS.map(([k, lab]) => `<button type="button" class="ca-color-swatch ${c.color === k ? 'on' : ''}" data-a="caColor" data-c="${k}" data-tip="${esc(lab)}" aria-label="${esc(lab)}" aria-pressed="${c.color === k}" style="background:var(--kc-${k})"></button>`).join('')}</span><button type="button" class="ib karakter-menu-btn" data-a="caMenu" data-c="${U.char}" data-tur="karakter-menu" data-tip="Karakter işlemleri" aria-label="Karakter işlemleri">${ic('more', 16)}</button></div><button class="b sec show-sm karakter-yeni-btn" data-a="caNew" data-tur="karakter-yeni" aria-label="Yeni karakter">${ic('plus', 13)}<span class="karakter-yeni-txt">Yeni karakter</span></button><button class="b sec show-sm karakter-den-btn" data-a="caDenetci" data-tur="karakter-denetcisi" aria-pressed="${!!U.karDenAcik}" aria-label="Karakter denetçisi">${ic('edit', 13)}<span>Düzenle</span></button><div class="seg karakter-seg"><button class="${U.ctab === 'ifadeler' ? 'on' : ''}" data-a="caTab" data-t="ifadeler">İfadeler <span class="num" style="opacity:.6">${c.exprs.length}</span></button><button class="${U.ctab === 'anim' ? 'on' : ''}" data-a="caTab" data-t="anim">Animasyonlar <span class="num" style="opacity:.6">${c.anims.length}</span></button></div></div>
     <div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:12px 12px 0" id="cmid">${preview}<div style="flex:1;min-height:0;display:flex;flex-direction:column">${U.ctab === 'ifadeler' ? exprTab : animTab}</div></div>
     <div class="drop" id="drop">Bırak, her resim bir ifade olsun</div><input type="file" id="exfile" accept="image/*" multiple hidden onchange="exFiles(this.files)"><input type="file" id="exone" accept="image/*" hidden onchange="exReplace(this.files)"><input type="file" id="katfile" accept="image/*" hidden onchange="katParcaFiles(this.files)">`;
   const insp = U.ctab === 'ifadeler' ? exprInsp(c) : clipInsp(c);
@@ -199,6 +199,50 @@ function askCharName(id) {
   if (el && c) renameInline(el, c.name, v => mut('Karakter adı', () => { c.name = v; }));
 }
 A.caNew = () => { const id = nid('c'); mut('Karakter', () => { S.characters[id] = { name: 'Yeni karakter', role: '', exprs: [], anims: [] }; U.char = id; U.expr = null; U.ctab = 'ifadeler'; }); askCharName(id); toast('Yeni karakter eklendi. Resimlerini sürükleyip bırak.'); };
+/* B-4: karakter yeniden adlandır / çoğalt / sil (satırlarda kullanılıyorsa onaylı; o satırlar anlatıma döner) */
+function karakterSatirSayisi(cid) { let n = 0; Object.values(S.scenes).forEach(sc => (sc.blocks || []).forEach(b => { if (b.t === 'line' && b.who === cid) n++; })); return n; }
+function karakterAdDegistir(cid) {
+  const c = S.characters[cid]; if (!c) return;
+  if ($(`[data-a="caPick"][data-c="${cid}"] .char-name`) || $('[data-tur="karakter-ad"]')) { if (U.char !== cid) { U.char = cid; U.expr = null; render(); } setTimeout(() => askCharName(cid), 30); return; }
+  U.char = cid; sayfaAc('karakter'); setTimeout(() => askCharName(cid), 80);
+}
+function karakterCogalt(cid) {
+  const c = S.characters[cid]; if (!c) return;
+  const id = nid('c'); const kopya = JSON.parse(JSON.stringify(c)); kopya.name = c.name + ' 2';
+  (kopya.exprs || []).forEach(e => { e.id = nid('e'); });
+  (kopya.anims || []).forEach(a => { a.id = nid('k'); });
+  mut('Karakteri çoğalt', () => { S.characters[id] = kopya; U.char = id; U.expr = kopya.exprs?.[0]?.id || null; });
+  toast(`${kopya.name} oluşturuldu`);
+}
+async function karakterSil(cid) {
+  const c = S.characters[cid]; if (!c) return;
+  const n = karakterSatirSayisi(cid);
+  const ok = await confirmDlg({ title: `${c.name} silinsin mi?`, body: n ? `${c.name} ${n} satırda konuşuyor. Bu satırların yazısı kalır, yalnız konuşan olmadan anlatım satırına dönüşür. Ctrl Z ile geri alabilirsin.` : 'Hiçbir satırda kullanılmıyor. Ctrl Z ile geri alabilirsin.', ok: 'Karakteri sil', danger: true });
+  if (!ok) return;
+  mut('Karakter sil', () => {
+    Object.values(S.scenes).forEach(sc => (sc.blocks || []).forEach(b => {
+      if (b.t === 'line' && b.who === cid) { b.t = 'narr'; delete b.who; delete b.face; delete b.pos; delete b.anim; }
+      if (Array.isArray(b.effects)) b.effects = b.effects.filter(fx => !(fx && fx.t === 'ifade' && fx.char === cid));
+    }));
+    S.assets = S.assets.filter(a => !(a.kind === 'char' && a.char === cid));
+    delete S.characters[cid];
+    if (U.char === cid) { U.char = Object.keys(S.characters)[0] || ''; U.expr = null; U.clip = null; }
+  });
+  toast(n ? `${c.name} silindi, ${n} satır anlatıma döndü` : `${c.name} silindi`, () => A.undo());
+}
+function karakterMenuItems(cid) {
+  return [
+    { label: 'Yeniden adlandır', icon: 'edit', run: () => karakterAdDegistir(cid) },
+    { label: 'Çoğalt', icon: 'plus', run: () => karakterCogalt(cid) },
+    '-',
+    { label: 'Sil', icon: 'trash', danger: true, run: () => karakterSil(cid) },
+  ];
+}
+A.caMenu = (el, e) => { if (e) e.stopPropagation(); menu(el, karakterMenuItems(el.dataset.c || U.char)); };
+document.addEventListener('contextmenu', e => {
+  const r = e.target.closest && e.target.closest('[data-a="caPick"][data-c]'); if (!r) return;
+  e.preventDefault(); menu(null, [{ head: S.characters[r.dataset.c]?.name || 'Karakter' }, ...karakterMenuItems(r.dataset.c)], { x: e.clientX, y: e.clientY });
+});
 A.caExit = () => go(U.back && !['karakter', 'onizleme', 'animasyon'].includes(U.back) ? U.back : 'yaz');
 A.clipSel = (el, e) => { if (e.target.closest('button')) return; U.clip = el.dataset.k; render(); };
 A.clipOn = (el, e) => { e.stopPropagation(); const a = ch().anims.find(x => x.id === el.dataset.k); mut('Aç kapa', () => { a.off = !a.off; }); };

@@ -97,7 +97,7 @@ A.moreMenu = el => {
 };
 function showKeys() { confirmDlg({ title: 'Kısayollar', body: '1, 2, 3: kipler. P: oyna. Ctrl K: her şeyi bul. Ctrl Z / Ctrl Shift Z: geri al, yinele. Yaz kipinde boş satıra / yaz: blok ekle. Akış kipinde sürükle: kaydır, tekerlek: yakınlaştır. Önizlemede boşluk ya da tıklama: ilerle. Esc: geri dön ya da sürüklemeyi iptal et.', ok: 'Anladım' }); }
 
-function filterTree(q) { q = q.toLocaleLowerCase('tr'); $$('#tree .row').forEach(r => r.style.display = r.textContent.toLocaleLowerCase('tr').includes(q) ? '' : 'none'); }
+function filterTree(q) { U.treeQ = String(q || ''); const t = $('#tree'); if (t) t.innerHTML = treeHtml(U.treeQ); }
 A.leftTab = el => { U.left = el.dataset.t; render(); };
 A.toggleCh = el => { U.open[el.dataset.c] = !U.open[el.dataset.c]; render(); };
 A.pickScene = el => { U.scene = el.dataset.s; U.pvStep = null; const l = lastLine(U.scene); U.sel = l ? { k: 'block', id: l.id } : { k: 'scene', id: U.scene }; if (panelGorunur('sahne') && U.stagePlay) OY.st = null; log('Sahne seçildi: ' + (S.scenes[U.scene]?.title || U.scene), 'info'); render(); };
@@ -109,7 +109,143 @@ function yeniSahneAdi() {
   let i = 2; while (taken.has('Yeni sahne ' + i)) i++;
   return 'Yeni sahne ' + i;
 }
-A.newScene = () => { const id = nid('s'); const ad = yeniSahneAdi(); mut('Yeni sahne', () => { S.scenes[id] = { title: ad, bg: null, x: 200 + Math.random() * 300, y: 500, blocks: [] }; if (!S.chapters?.length) S.chapters = [{ id: 'c1', name: '1. Bölüm', scenes: [] }]; S.chapters[0].scenes.push(id); U.scene = id; U.sel = { k: 'scene', id }; }); toast('Yeni sahne eklendi. Bir seçimden buraya bağla.'); };
+function bolumDe(sid) { return (S.chapters || []).find(c => (c.scenes || []).includes(sid)); }
+function yeniSahneEkle(bolumId) {
+  const id = nid('s'); const ad = yeniSahneAdi(); let hedefAd = '';
+  mut('Yeni sahne', () => {
+    S.scenes[id] = { title: ad, bg: null, x: 200 + Math.random() * 300, y: 500, blocks: [] };
+    if (!S.chapters?.length) S.chapters = [{ id: 'c1', name: '1. Bölüm', scenes: [], selectable: true, unlock_when: null, default_vars: {} }];
+    const c = S.chapters.find(x => x.id === bolumId) || bolumDe(U.scene) || S.chapters[0];
+    c.scenes.push(id); U.open[c.id] = true; hedefAd = c.name;
+    U.scene = id; U.sel = { k: 'scene', id };
+  });
+  toast(`“${ad}” eklendi: ${hedefAd}. Bir seçimden buraya yol bağla.`);
+}
+A.newScene = () => yeniSahneEkle(null);
+
+/* ---- Bölüm ve sahne yönetimi (Sahneler paneli) ---- */
+function adSor({ title, body, deger = '', ok = 'Tamam', max = 60 }) {
+  return new Promise(res => {
+    const w = document.createElement('div'); w.className = 'scrim';
+    w.innerHTML = `<div class="fl dlgw" role="dialog" aria-labelledby="adsor-t"><div id="adsor-t" style="font-size:15px;line-height:22px;font-weight:600">${esc(title)}</div>${body ? `<p style="margin:6px 0 12px;color:var(--t2);line-height:19px">${esc(body)}</p>` : '<div style="height:12px"></div>'}<input class="field" id="adsor-in" maxlength="${max}" aria-label="${esc(title)}"><div style="margin-top:18px;display:flex;justify-content:flex-end;gap:8px"><button class="b sec" data-x="0">Vazgeç</button><button class="b pri" data-x="1">${esc(ok)}</button></div></div>`;
+    const inp = w.querySelector('#adsor-in'); inp.value = deger;
+    const close = v => { w.remove(); document.removeEventListener('keydown', k, true); res(v); };
+    const kaydet = () => { const v = inp.value.trim(); if (!v) { inp.focus(); return; } close(v); };
+    const k = e => { if (e.key === 'Escape') { e.preventDefault(); close(null); } else if (e.key === 'Enter') { e.preventDefault(); kaydet(); } };
+    w.onclick = e => { if (e.target === w) close(null); const x = e.target.closest('[data-x]'); if (x) x.dataset.x === '1' ? kaydet() : close(null); };
+    document.addEventListener('keydown', k, true); document.body.append(w); inp.focus(); inp.select();
+  });
+}
+function bolumAdiBosta() { let i = (S.chapters || []).length + 1; const a = new Set((S.chapters || []).map(c => c.name)); while (a.has(i + '. Bölüm')) i++; return i + '. Bölüm'; }
+A.newChapter = async () => {
+  const ad = await adSor({ title: 'Yeni bölüm', body: 'Bölüm adı oyuncunun bölüm seçme ekranında görünür.', deger: bolumAdiBosta(), ok: 'Bölüm ekle' });
+  if (!ad) return; const id = nid('c');
+  mut('Yeni bölüm', () => { if (!Array.isArray(S.chapters)) S.chapters = []; S.chapters.push({ id, name: ad, scenes: [], selectable: true, unlock_when: null, default_vars: {} }); U.open[id] = true; });
+  toast(`“${ad}” bölümü eklendi. Sahneleri sağ tıkla ya da … menüsüyle bu bölüme taşıyabilirsin.`);
+};
+async function bolumAdiDegistir(cid) {
+  const c = S.chapters.find(x => x.id === cid); if (!c) return;
+  const ad = await adSor({ title: 'Bölümü yeniden adlandır', deger: c.name, ok: 'Kaydet' });
+  if (!ad || ad === c.name) return; mut('Bölüm adı', () => { c.name = ad; });
+}
+async function bolumSil(cid) {
+  const i = S.chapters.findIndex(x => x.id === cid); const c = S.chapters[i];
+  if (!c) return; if (S.chapters.length < 2) { toast('Son bölüm silinemez. Projede en az bir bölüm olmalı.'); return; }
+  const sahneler = (c.scenes || []).filter(x => S.scenes[x]);
+  const hedef = i > 0 ? S.chapters[i - 1] : S.chapters[1];
+  if (sahneler.length) {
+    const ok = await confirmDlg({ title: `“${c.name}” silinsin mi?`, body: `Bölümdeki ${sahneler.length} sahne silinmez; “${hedef.name}” bölümüne taşınır. İstersen Ctrl Z ile geri alabilirsin.`, ok: 'Bölümü sil', danger: true });
+    if (!ok) return;
+  }
+  mut('Bölüm sil', () => {
+    if (i > 0) hedef.scenes = (hedef.scenes || []).concat(c.scenes || []); else hedef.scenes = (c.scenes || []).concat(hedef.scenes || []);
+    if (sahneler.length) U.open[hedef.id] = true;
+    S.chapters = S.chapters.filter(x => x !== c);
+  });
+  toast(sahneler.length ? `“${c.name}” silindi, sahneleri “${hedef.name}” bölümüne taşındı.` : `“${c.name}” silindi.`);
+}
+function bolumTasi(cid, yon) {
+  const i = S.chapters.findIndex(x => x.id === cid), j = i + yon; if (i < 0 || j < 0 || j >= S.chapters.length) return;
+  mut(yon < 0 ? 'Bölümü yukarı taşı' : 'Bölümü aşağı taşı', () => { const [c] = S.chapters.splice(i, 1); S.chapters.splice(j, 0, c); });
+}
+function sahneyiBolumeTasi(sid, hedefId, oncesi) {
+  const hedef = S.chapters.find(x => x.id === hedefId); if (!hedef || !S.scenes[sid]) return;
+  mut('Sahne bölümü', () => {
+    S.chapters.forEach(c => { c.scenes = (c.scenes || []).filter(x => x !== sid); });
+    if (!Array.isArray(hedef.scenes)) hedef.scenes = [];
+    const k = oncesi ? hedef.scenes.indexOf(oncesi) : -1;
+    if (k >= 0) hedef.scenes.splice(k, 0, sid); else hedef.scenes.push(sid);
+    U.open[hedef.id] = true;
+  });
+  toast(`“${S.scenes[sid].title}” → ${hedef.name}`);
+}
+async function sahneAdiDegistir(sid) {
+  const sc = S.scenes[sid]; if (!sc) return;
+  const ad = await adSor({ title: 'Sahneyi yeniden adlandır', deger: sc.title, ok: 'Kaydet' });
+  if (!ad || ad === sc.title) return; mut('Sahne adı', () => { sc.title = ad; });
+}
+function bolumMenuAc(cid, pos, anchor) {
+  const i = S.chapters.findIndex(x => x.id === cid), c = S.chapters[i]; if (!c) return;
+  menu(anchor || null, [
+    { head: c.name },
+    { label: 'Yeniden adlandır', icon: 'edit', k: 'F2', run: () => bolumAdiDegistir(cid) },
+    { label: 'Bu bölüme yeni sahne', icon: 'plus', run: () => yeniSahneEkle(cid) },
+    '-',
+    { label: 'Yukarı taşı', icon: 'up', disabled: i <= 0, run: () => bolumTasi(cid, -1) },
+    { label: 'Aşağı taşı', icon: 'down', disabled: i >= S.chapters.length - 1, run: () => bolumTasi(cid, 1) },
+    '-',
+    { label: 'Yeni bölüm', icon: 'plus', run: () => A.newChapter() },
+    { label: 'Sil', icon: 'trash', danger: true, disabled: S.chapters.length < 2, run: () => bolumSil(cid) },
+  ], pos || {});
+}
+function sahneMenuAc(sid, pos, anchor) {
+  const sc = S.scenes[sid]; if (!sc) return; const cur = bolumDe(sid);
+  menu(anchor || null, [
+    { head: sc.title },
+    { label: 'Yeniden adlandır', icon: 'edit', k: 'F2', run: () => sahneAdiDegistir(sid) },
+    { label: 'Çoğalt', icon: 'plus', run: () => dupScene(sid) },
+    { label: 'Bölüme taşı', icon: 'folder', sub: () => S.chapters.map(c => ({ label: c.name, checked: c === cur, disabled: c === cur, run: () => sahneyiBolumeTasi(sid, c.id) })) },
+    { label: 'Başlangıç sahnesi yap', icon: 'flag', disabled: sid === S.start, run: () => mut('Başlangıç', () => { S.start = sid; }) },
+    '-',
+    { label: 'Sil', icon: 'trash', danger: true, disabled: sid === S.start, run: async () => { U.scene = sid; U.sel = { k: 'scene', id: sid }; await A.delScene(); render(); } },
+  ], pos || {});
+}
+A.chMenu = (el, e) => { if (e) e.stopPropagation(); bolumMenuAc(el.dataset.c, null, el); };
+A.sceneMenu = (el, e) => { if (e) e.stopPropagation(); sahneMenuAc(el.dataset.s, null, el); };
+function agacBosMenu(pos) {
+  menu(null, [{ label: 'Yeni bölüm', icon: 'plus', run: () => A.newChapter() }, { label: 'Yeni sahne', icon: 'plus', run: () => A.newScene() }], pos);
+}
+document.addEventListener('contextmenu', e => {
+  const t = e.target.closest && e.target.closest('#tree'); if (!t) return;
+  e.preventDefault(); const pos = { x: e.clientX, y: e.clientY };
+  const row = e.target.closest('.row[data-s]'), grp = e.target.closest('.grp[data-c]');
+  if (row) sahneMenuAc(row.dataset.s, pos); else if (grp) bolumMenuAc(grp.dataset.c, pos); else agacBosMenu(pos);
+});
+/* ağaç tıklamada satırı yeniden çizdiği için tarayıcı dblclick üretmez; ikinci tıkı (detail 2) çift tık say */
+document.addEventListener('click', e => {
+  if (e.detail !== 2 || !e.target.closest || e.target.closest('.tree-more')) return;
+  const grp = e.target.closest('#tree .grp[data-c]'); if (grp) { bolumAdiDegistir(grp.dataset.c); return; }
+  const row = e.target.closest('#tree .row[data-s]'); if (row) sahneAdiDegistir(row.dataset.s);
+}, true);
+document.addEventListener('keydown', e => {
+  const f = document.activeElement;
+  if (e.key === 'Enter' || e.key === ' ') { if (f && f.classList && f.classList.contains('tree-more')) { e.preventDefault(); f.click(); } return; }
+  if (e.key !== 'F2' || !f || !f.closest || !f.closest('#tree') || $('.scrim')) return;
+  const row = f.closest('.row[data-s]'), grp = f.closest('.grp[data-c]');
+  if (row) { e.preventDefault(); sahneAdiDegistir(row.dataset.s); } else if (grp) { e.preventDefault(); bolumAdiDegistir(grp.dataset.c); }
+}, true);
+/* sürükle-bırak: sahneyi başka bölüme ya da sıraya taşı */
+(function () {
+  let sur = null;
+  document.addEventListener('dragstart', e => { const r = e.target.closest && e.target.closest('#tree .row[data-s]'); if (!r) return; sur = r.dataset.s; try { e.dataTransfer.setData('text/plain', sur); e.dataTransfer.effectAllowed = 'move'; } catch (x) { } });
+  document.addEventListener('dragend', () => { sur = null; $$('#tree .drop').forEach(x => x.classList.remove('drop')); });
+  document.addEventListener('dragover', e => { if (!sur) return; const h = e.target.closest && e.target.closest('#tree .row[data-s], #tree .grp[data-c]'); if (!h) return; e.preventDefault(); $$('#tree .drop').forEach(x => x.classList.remove('drop')); h.classList.add('drop'); });
+  document.addEventListener('drop', e => {
+    if (!sur) return; const h = e.target.closest && e.target.closest('#tree .row[data-s], #tree .grp[data-c]'); if (!h) return; e.preventDefault();
+    const sid = sur; sur = null;
+    if (h.dataset.s) { if (h.dataset.s === sid) return; const c = bolumDe(h.dataset.s); if (c) sahneyiBolumeTasi(sid, c.id, h.dataset.s); } else sahneyiBolumeTasi(sid, h.dataset.c);
+  });
+})();
 
 function previewCard() {
   const s = scene(); const l = curLine(); const ch = l && S.characters[l.who];
@@ -148,7 +284,7 @@ function statusbar() {
       <span style="display:inline-flex;align-items:center">${statusHtml}</span>
     </div>
     <div class="sb-r">
-      <span class="num">${S.chapters.find(c => c.scenes.includes(U.scene))?.name || ''} bölümü, ${Object.keys(S.scenes).length} sahne</span>
+      <span class="num">${(() => { const c = S.chapters.find(c => c.scenes.includes(U.scene)); if (!c) return `${Object.keys(S.scenes).length} sahne`; const n = c.scenes.filter(x => S.scenes[x]).length; return `${/bölüm$/i.test(c.name.trim()) ? c.name : c.name + ' bölümü'}, ${n} sahne`; })()}</span>
       <span class="sb-sep"></span>
       <button class="sb-btn ${rOn ? 'on' : ''}" data-a="dkEdge" data-side="right" data-tip="${rOn ? 'Sağ grubu gizle' : 'Sağ grubu göster'}" aria-label="Sağ kenar paneli" aria-pressed="${rOn}">${ic('panelRight', 13)}</button>
     </div>
@@ -700,6 +836,7 @@ function openPalette() {
     ['Varlıklar paneli', 'grid', A.openAssets],
     ['Animasyon paneli', 'speed', () => sayfaAc('animasyon')],
     ['Yeni sahne', 'plus', A.newScene],
+    ['Yeni bölüm', 'plus', A.newChapter],
     ['Kaydet', 'save', () => A.saveProj?.()],
     ['Yaz kipi', 'choice', () => go('yaz')],
     ['Akış kipi', 'branch', () => go('akis')],
@@ -766,7 +903,7 @@ function openPalette() {
     });
     hot = Math.min(hot, Math.max(0, shown.length - 1)); let g = '';
     const onekSatiri = onek ? `<div class="mhead">${onek}: ile aranıyor</div>` : '';
-    list.innerHTML = shown.length ? onekSatiri + shown.map((it, i) => (it.g !== g ? `<div class="mhead">${(g = it.g)}</div>` : '') + `<button class="mi ${i === hot ? 'hot' : ''}" data-i="${i}">${ic(it.icon, 14, 'var(--t2)')}<span>${hl(it.label, term)}</span><span class="k">${hl(it.sub || '', term)}</span></button>`).join('') : `<div style="padding:28px 12px;text-align:center"><div style="font-weight:500">“${esc(inp.value)}” ile eşleşen bir şey yok</div><div class="cap" style="margin-top:4px">Yazımı kontrol et ya da daha kısa bir sözcük dene. Önekle dene: sahne: , metin: , degisken:</div></div>`; $('.mi.hot', list)?.scrollIntoView({ block: 'nearest' });
+    list.innerHTML = shown.length ? onekSatiri + shown.map((it, i) => (it.g !== g ? `<div class="mhead">${(g = it.g)}</div>` : '') + `<button class="mi ${i === hot ? 'hot' : ''}" data-i="${i}">${ic(it.icon, 14, 'var(--t2)')}<span>${hl(it.label, term)}</span><span class="k">${hl(it.sub || '', term)}</span></button>`).join('') : `<div style="padding:28px 12px;text-align:center"><div style="font-weight:500">“${esc(inp.value)}” ile eşleşen bir şey yok</div><div class="cap" style="margin-top:4px">Yazımı kontrol et ya da daha kısa bir sözcük dene. Önekle dene: sahne:, karakter:, metin:, değişken:</div></div>`; $('.mi.hot', list)?.scrollIntoView({ block: 'nearest' });
   };
   const close = () => { w.remove(); document.removeEventListener('keydown', key, true); };
   const run = i => { const it = shown[i]; close(); it && it.run(); };

@@ -166,6 +166,13 @@
 /* D2: oyuncu arayüzü sayfa paneli (pg-) */
 .pg-oyuncu .p3-ui-left{width:220px}
 .pg-oyuncu .p3-ui-right{width:320px}
+/* D-11: dar panelde üç sütun sığmaz; sütunlar alt alta dizilir, panel içeriği kaydırılır */
+@container (max-width:900px){
+  .pg-oyuncu{flex-direction:column;overflow-y:auto;overflow-x:hidden;gap:8px}
+  .pg-oyuncu .p3-ui-left,.pg-oyuncu .p3-ui-right{width:auto;flex:none;max-height:none;overflow:visible}
+  .pg-oyuncu .p3-ui-mid{flex:none;min-height:280px;overflow:visible}
+  .pg-oyuncu .p3-ui-stagewrap{min-height:180px}
+}
 @container (max-width:560px){
   .pg-oyuncu .p3-ui-left{width:auto;flex:none}
   .pg-oyuncu .p3-ui-right{width:auto;flex:none;max-height:42%;overflow:auto}

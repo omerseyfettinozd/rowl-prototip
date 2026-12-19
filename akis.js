@@ -169,8 +169,20 @@ function akisHizalaIsle(tur) {
     }
   });
 }
+/* Yeni kayıp: bağlantı değişince ulaşılamaz kalan sahneleri toast ile bildir */
+function akisKayipUyari(oncekiReach) {
+  try {
+    const simdi = reach();
+    const kayip = [...oncekiReach].filter(id => S.scenes[id] && !simdi.has(id));
+    if (!kayip.length) return false;
+    const ad = kayip.slice(0, 2).map(id => '"' + (S.scenes[id].title || id) + '"').join(', ') + (kayip.length > 2 ? ' ve ' + (kayip.length - 2) + ' sahne daha' : '');
+    toast(ad + ' artık ulaşılamıyor. Ctrl+Z ile geri alabilirsin.', () => A.undo());
+    return true;
+  } catch (e) { return false; }
+}
 function baglaKablo(from, i, to) {
   const sc = S.scenes[from]; if (!sc || !S.scenes[to] || from === to) return;
+  const once = reach();
   mut('Kablo bağla', () => {
     const ch = (sc.blocks || []).find(b => b.t === 'choice');
     if (i >= 0 && ch && ch.options && ch.options[i]) { ch.options[i].to = to; }
@@ -180,19 +192,61 @@ function baglaKablo(from, i, to) {
       jp.to = to;
     }
   });
-  toast('Bağlandı: ' + (sc.title || '') + ' → ' + (S.scenes[to].title || ''));
+  if (!akisKayipUyari(once)) toast('Bağlandı: ' + (sc.title || '') + ' → ' + (S.scenes[to].title || ''));
+}
+function kabloKaldir(from, i) {
+  const sc = S.scenes[from]; if (!sc) return;
+  const once = reach();
+  const ch = (sc.blocks || []).find(b => b.t === 'choice');
+  const jp = (sc.blocks || []).find(b => b.t === 'jump');
+  const op = i >= 0 && ch && ch.options ? ch.options[i] : null;
+  if (!(op && op.to) && !(i < 0 && jp && jp.to)) return;
+  U.akisKablo = '';
+  mut('Bağlantıyı kaldır', () => { if (op) op.to = null; else jp.to = null; });
+  if (!akisKayipUyari(once)) toast(i >= 0 ? 'Bağlantı kaldırıldı; seçenek duruyor, hedefi boş.' : 'Bağlantı kaldırıldı.', () => A.undo());
+}
+function kabloSec(key) { U.akisKablo = key || ''; const w = $('#wires'); if (w) w.innerHTML = wiresSvg(); }
+function kabloMenusu(from, i, pos) {
+  const sc = S.scenes[from]; if (!sc) return;
+  const ch = (sc.blocks || []).find(b => b.t === 'choice');
+  const jp = (sc.blocks || []).find(b => b.t === 'jump');
+  const to = i >= 0 ? ch?.options?.[i]?.to : jp?.to;
+  kabloSec(from + '|' + i);
+  menu(null, [
+    { head: (sc.title || '') + ' → ' + (S.scenes[to]?.title || '') },
+    { label: 'Bağlantıyı kaldır', icon: 'trash', danger: true, k: 'Delete', run: () => kabloKaldir(from, i) },
+  ], pos);
+}
+/* Yeni sahne için boş yer: verilen noktadan başlayıp üst üste binmeyen ilk hücreyi bul */
+function akisBosYer(wx, wy, haric) {
+  const yuk = NODE_TH + 74 + 30, kutular = Object.keys(S.scenes).filter(id => id !== haric).map(id => { const q = S.scenes[id]; return [q.x || 0, q.y || 0, (q.x || 0) + NODE_W, (q.y || 0) + nodeH(id)]; });
+  const bos = (x, y) => !kutular.some(k => x < k[2] + 24 && x + NODE_W > k[0] - 24 && y < k[3] + 24 && y + yuk > k[1] - 24);
+  for (let r = 0; r < 40; r++) for (let c = 0; c < 8; c++) {
+    const x = wx + c * (NODE_W + 40), y = wy + r * (yuk + 50);
+    if (bos(x, y)) return [Math.round(x / 10) * 10, Math.round(y / 10) * 10];
+  }
+  return [wx, wy];
+}
+/* Yeni sahne görünür alanda değilse tuvali ona kaydır */
+function akisGorunumeGetir(id) {
+  const cv = $('#cv'), q = S.scenes[id]; if (!cv || !q) return;
+  const r = cv.getBoundingClientRect(); if (!r.width) return;
+  const x0 = q.x * U.zoom + U.pan.x, y0 = q.y * U.zoom + U.pan.y, x1 = x0 + NODE_W * U.zoom, y1 = y0 + nodeH(id) * U.zoom;
+  if (x0 >= 8 && y0 >= 8 && x1 <= r.width - 8 && y1 <= r.height - 8) return;
+  U.pan.x = r.width / 2 - (q.x + NODE_W / 2) * U.zoom; U.pan.y = r.height / 2 - (q.y + nodeH(id) / 2) * U.zoom; applyView();
 }
 function fitToIds(ids, ekstra = []) {
   const cv = $('#cv'); if (!cv) return;
   const liste = (ids || []).filter(id => S.scenes[id]);
   if (!liste.length && !ekstra.length) return;
-  const r = cv.getBoundingClientRect(); const pay = 16;
+  const r = cv.getBoundingClientRect(); const pay = 20;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   liste.forEach(id => { const s = S.scenes[id]; x0 = Math.min(x0, s.x || 0); y0 = Math.min(y0, s.y || 0); x1 = Math.max(x1, (s.x || 0) + NODE_W); y1 = Math.max(y1, (s.y || 0) + nodeH(id)); });
   ekstra.forEach(g => { x0 = Math.min(x0, g.x); y0 = Math.min(y0, g.y); x1 = Math.max(x1, g.x + g.w); y1 = Math.max(y1, g.y + g.h); });
+  y0 -= 30; /* "Başlangıç" etiketi düğümün üstüne taşar */
   const w = x1 - x0, h = y1 - y0; if (!(w > 0) || !(h > 0)) return;
-  const z = Math.max(.4, Math.min(1.2, Math.min(Math.max(1, r.width - pay * 2) / w, Math.max(1, r.height - pay * 2) / h)));
-  U.zoom = z; U.pan.x = pay - x0 * z; U.pan.y = pay - y0 * z; applyView();
+  const z = Math.max(.12, Math.min(1.2, Math.min(Math.max(1, r.width - pay * 2) / w, Math.max(1, r.height - pay * 2) / h)));
+  U.zoom = z; U.pan.x = (r.width - w * z) / 2 - x0 * z; U.pan.y = (r.height - h * z) / 2 - y0 * z; applyView();
 }
 function renkFiltreSinif(tag) {
   const f = U.b1Renk || '';
@@ -222,7 +276,7 @@ function minimapHtml() {
   }).join('');
   const grp = flowGroups().map(g => `<rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="24" fill="none" stroke="var(--t4)" stroke-width="3" stroke-dasharray="10 8"/>`).join('');
   const gizli = U.b1MiniGizli ? ' b1-mm-gizli' : '';
-  return `<div class="b1-minimap${gizli}" data-tur="mini-harita" data-bounds="${b.x0},${b.y0},${b.x1},${b.y1}" title="Mini harita: tıklayıp sürükle, görünüm taşınır"><svg id="b1-mm-svg" viewBox="${b.x0} ${b.y0} ${b.x1 - b.x0} ${b.y1 - b.y0}" preserveAspectRatio="none" aria-hidden="true">${grp}${rects}<rect id="b1-mm-vp" fill="none" stroke="var(--acc)" stroke-width="5"/></svg></div>`;
+  return `<button class="ib b1-mm-btn${U.b1MiniGizli ? '' : ' on'}" data-a="akisMiniToggle" aria-label="${U.b1MiniGizli ? 'Mini haritayı göster' : 'Mini haritayı gizle'}" data-tip="${U.b1MiniGizli ? 'Mini haritayı göster' : 'Mini haritayı gizle'}">${ic('grid', 13)}</button><div class="b1-minimap${gizli}" data-tur="mini-harita" data-bounds="${b.x0},${b.y0},${b.x1},${b.y1}" title="Mini harita: tıklayıp sürükle, görünüm taşınır"><svg id="b1-mm-svg" viewBox="${b.x0} ${b.y0} ${b.x1 - b.x0} ${b.y1 - b.y0}" preserveAspectRatio="none" aria-hidden="true">${grp}${rects}<rect id="b1-mm-vp" fill="none" stroke="var(--acc)" stroke-width="5"/></svg></div>`;
 }
 function minimapVpGuncelle() {
   const vp = $('#b1-mm-vp'); const cv = $('#cv'); if (!vp || !cv) return;
@@ -292,17 +346,19 @@ function dupScene(sid) {
   toast(`"${src.title}" kopyalandı`);
 }
 function addSceneAt(wx, wy) {
+  [wx, wy] = akisBosYer(wx, wy);
   const id = nid('s');
   const ad = typeof yeniSahneAdi === 'function' ? yeniSahneAdi() : 'Yeni sahne';
   const alt = akisAltGrup();
   mut('Yeni sahne', () => {
     S.scenes[id] = { title: ad, bg: null, x: wx, y: wy, blocks: [] };
-    S.chapters[0].scenes.push(id);
+    const bol = (typeof bolumDe === 'function' ? bolumDe(U.scene) : null) || S.chapters[0];
+    bol.scenes.push(id);
     if (alt) { if (!Array.isArray(alt.members)) alt.members = []; if (!alt.members.includes(id)) alt.members.push(id); }
     U.scene = id;
     U.sel = { k: 'scene', id };
   });
-  toast('Yeni sahne eklendi');
+  toast('Yeni sahne eklendi. Çıkış noktasını sürükleyerek başka sahneye bağla.');
   return id;
 }
 function addFlowNoteAt(wx, wy) {
@@ -323,6 +379,8 @@ function openNodeCtxMenu(sid, pos) {
     { label: 'Oyna buradan', icon: 'play', run: () => A.play() },
     { label: 'Kopyala', icon: 'plus', run: () => dupScene(sid) },
     { label: _akisCoklu.has(sid) ? 'Çoklu seçimden çıkar' : 'Çoklu seçime ekle', icon: 'layers', run: () => { U.scene = sid; akisCokluDegistir(sid, !_akisCoklu.has(sid)); } },
+    { label: 'Yeniden adlandır', icon: 'edit', k: 'F2', run: () => sahneAdiDegistir(sid) },
+    { label: 'Başlangıç sahnesi yap', icon: 'flag', disabled: sid === S.start, run: () => mut('Başlangıç', () => { S.start = sid; }) },
     { label: 'Renk etiketi', icon: 'flag', sub: tagColorSub(s.tag, hex => mut('Renk etiketi', () => { if (hex) s.tag = hex; else delete s.tag; })) },
     '-',
     { label: 'Sil', icon: 'trash', danger: true, disabled: sid === S.start, run: () => A.delScene() },
@@ -364,19 +422,26 @@ function nodeThumb(sid) {
   const bgHtml = s.bg || s.bgUrl ? sceneArt(s) : `<div class="nth-nobg">${ic('image', 16, 'var(--t3)')}<span>Arka plan yok</span></div>`;
   return `<div class="nth">${bgHtml}${chHtml}</div>`;
 }
+/* C-22: bölüm sırasına göre sabit küçük renk paleti */
+const BOLUM_RENKLERI = ['#7AA7F7', '#6FBF8E', '#E2BC78', '#E5736A', '#B39DDB', '#5CC8C8', '#E58FB5', '#A3B86C'];
+function bolumRengi(sid) {
+  const i = (S.chapters || []).findIndex(c => (c.scenes || []).includes(sid));
+  return i < 0 ? '' : BOLUM_RENKLERI[i % BOLUM_RENKLERI.length];
+}
 function nodeHtml(sid) {
-  const s = S.scenes[sid]; const r = reach(); const lost = !r.has(sid); const on = U.scene === sid;
+  const s = S.scenes[sid]; const r = reach(); const bcol = bolumRengi(sid); const lost = !r.has(sid); const on = U.scene === sid;
   const ch = s.blocks.find(b => b.t === 'choice'); const jp = s.blocks.find(b => b.t === 'jump');
   const first = s.blocks.find(b => b.t === 'line' || b.t === 'narr');
   const lines = s.blocks.filter(b => b.t === 'line' || b.t === 'narr').length;
-  return `<div class="node ${on ? 'on' : ''} ${lost ? 'lost' : ''} ${s.tag ? 'has-tag' : ''} ${_akisCoklu.has(sid) ? 'b1-coklu ' : ''}${renkFiltreSinif(s.tag)}" data-n="${sid}" style="left:${s.x}px;top:${s.y}px${s.tag ? `;--ntag:${esc(s.tag)}` : ''}">
+  return `<div class="node ${on ? 'on' : ''} ${lost ? 'lost' : ''} ${s.tag ? 'has-tag' : ''} ${_akisCoklu.has(sid) ? 'b1-coklu ' : ''}${renkFiltreSinif(s.tag)}" data-n="${sid}" style="left:${s.x}px;top:${s.y}px${bcol ? `;--chc:${bcol}` : ''}${s.tag ? `;--ntag:${esc(s.tag)}` : ''}">
     ${sid === S.start ? `<div class="start">${ic('flag', 11)}Başlangıç</div>` : ''}
     <div class="in" data-tur="akis-giris"></div>
+    ${bcol ? `<div class="ch-strip" data-tur="akis-bolum-seridi" aria-hidden="true"></div>` : ''}
     ${nodeThumb(sid)}
-    <div class="hd"><div class="nk">${s.tag ? `<span class="tag-dot" style="background:${esc(s.tag)}"></span>` : ''}${lost ? `<span style="color:var(--warn);display:inline-flex;align-items:center;gap:5px">${ic('warn', 12)}Hiçbir yol gelmiyor</span>` : `${ic('image', 12)}${esc(S.chapters.find(c => c.scenes.includes(sid))?.name || '')}`}</div><div class="tt">${esc(s.title)}</div><div class="bd">${esc(String(first?.text || '').replace(/<[^>]*>/g, '') || 'Boş sahne')}</div></div>
+    <div class="hd"><div class="nk">${s.tag ? `<span class="tag-dot" style="background:${esc(s.tag)}"></span>` : ''}${lost ? `<span style="color:var(--warn);display:inline-flex;align-items:center;gap:5px">${ic('warn', 12)}Hiçbir yol gelmiyor</span>` : `<span class="ch-dot" aria-hidden="true"></span>${esc(S.chapters.find(c => c.scenes.includes(sid))?.name || '')}`}</div><div class="tt">${esc(s.title)}</div><div class="bd">${esc(String(first?.text || '').replace(/<[^>]*>/g, '') || 'Boş sahne')}</div></div>
     ${ch ? ch.options.map((o, i) => `<div class="opt">${ic('choice', 12, 'var(--t3)')}<span style="margin-left:7px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${!o.to ? `<span class="b1-dot" data-tur="denetci-rozet" title="Hedef sahne seçilmedi"></span>` : ''}${esc(o.text || 'Seçenek')}</span><span class="port b1-port ${o.to ? 'on' : ''}" data-tur="akis-port" ${o.to ? '' : 'data-tip="Bağlanmadı: noktayı sürükle"'}></span></div>`).join('') : ''}
-    <div class="ft"><span class="num">${lines} satır</span>${jp ? `<span style="display:inline-flex;align-items:center;gap:5px">${ic('jump', 12)}${esc(S.scenes[jp.to]?.title || 'Seçilmedi')}</span>` : ch ? `<span>${ch.options.length} seçenek</span>` : `<span>Son</span>`}</div>
-    ${jp ? `<span class="port b1-port ${jp.to ? 'on' : ''}" data-tur="akis-port" style="top:auto;bottom:10px" ${jp.to ? '' : 'data-tip="Noktayı sürükleyerek bağla"'}></span>` : ''}
+    <div class="ft"><span class="num">${lines} satır</span>${jp ? `<span style="display:inline-flex;align-items:center;gap:5px">${ic('jump', 12)}${esc(S.scenes[jp.to]?.title || 'Seçilmedi')}</span>` : ch ? `<span>${ch.options.length} seçenek</span>` : `<span title="Bu sahneden çıkış yok. Sağdaki noktayı sürükleyip başka sahneye bırakırsan yol oluşur.">Son · çıkışı sürükle</span>`}</div>
+    ${jp ? `<span class="port b1-port ${jp.to ? 'on' : ''}" data-tur="akis-port" style="top:auto;bottom:10px" ${jp.to ? '' : 'data-tip="Noktayı sürükleyerek bağla"'}></span>` : !ch ? `<span class="port b1-port b1-port-bos" data-tur="akis-port" style="top:auto;bottom:10px" data-tip="Çıkış: sürükleyip başka sahneye bırak. Yeni bir 'Sahneye git' yolu oluşur."></span>` : ''}
   </div>`;
 }
 function portXY(sid, i) {
@@ -388,13 +453,26 @@ function portXY(sid, i) {
 function inXY(sid) { const s = S.scenes[sid]; const el = document.querySelector(`.node[data-n="${sid}"] .in`); return [s.x, s.y + (el ? el.offsetTop + 5 : 21)]; }
 function wiresSvg() {
   const gorunur = new Set(visibleFlowIds());
-  return edges().filter(e => S.scenes[e.from] && S.scenes[e.to] && gorunur.has(e.from) && gorunur.has(e.to)).map(e => {
+  const sel = U.akisKablo || '';
+  const defs = ['acc', 't4'].map(k => `<marker id="wire-arr-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L10 5L0 9Z" fill="var(--${k})"/></marker>`).join('');
+  const govde = edges().filter(e => S.scenes[e.from] && S.scenes[e.to] && gorunur.has(e.from) && gorunur.has(e.to)).map(e => {
     const [x1, y1] = portXY(e.from, e.i), [x2, y2] = inXY(e.to);
     const dx = Math.max(60, Math.abs(x2 - x1) * 0.5), back = x2 < x1 + 20;
-    const d = back ? `M${x1} ${y1}C${x1 + 80} ${y1} ${x2 - 80} ${y2} ${x2} ${y2}` : `M${x1} ${y1}C${x1 + dx} ${y1} ${x2 - dx} ${y2} ${x2} ${y2}`;
-    const hot = e.from === U.scene || e.to === U.scene;
-    return `<path d="${d}" stroke="${hot ? 'var(--acc)' : 'var(--t4)'}" stroke-width="${hot ? 1.8 : 1.4}" fill="none" ${e.i < 0 ? 'stroke-dasharray="5 4"' : ''}/><circle cx="${x2}" cy="${y2}" r="2.5" fill="${hot ? 'var(--acc)' : 'var(--t4)'}"/>`;
+    const d = back ? `M${x1} ${y1}C${x1 + 80} ${y1} ${x2 - 80} ${y2} ${x2 - 6} ${y2}` : `M${x1} ${y1}C${x1 + dx} ${y1} ${x2 - dx} ${y2} ${x2 - 6} ${y2}`;
+    const key = e.from + '|' + e.i;
+    const secili = key === sel;
+    const hot = secili || e.from === U.scene || e.to === U.scene;
+    const renk = hot ? 'acc' : 't4';
+    const metin = e.i >= 0 ? (e.label || 'Seçenek') : 'Sahneye git';
+    const kisa = metin.length > 28 ? metin.slice(0, 27) + '…' : metin;
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, lw = Math.max(40, kisa.length * 6.6 + 14);
+    return `<g class="wire${secili ? ' sel' : ''}${hot ? ' hot' : ''}" data-from="${e.from}" data-i="${e.i}" data-tur="akis-kablo">
+      <path class="wire-vis" d="${d}" stroke="var(--${renk})" stroke-width="${secili ? 2.6 : hot ? 1.8 : 1.4}" fill="none" marker-end="url(#wire-arr-${renk})" ${e.i < 0 ? 'stroke-dasharray="5 4"' : ''}/>
+      <path class="wire-hit" d="${d}" fill="none" stroke="transparent" stroke-width="16"><title>${esc(metin)}: seç ya da sağ tıkla</title></path>
+      <g class="wire-lbl" transform="translate(${mx} ${my})"><rect x="${-lw / 2}" y="-10" width="${lw}" height="20" rx="6"/><text text-anchor="middle" y="4">${esc(kisa)}</text></g>
+    </g>`;
   }).join('');
+  return `<defs>${defs}</defs>${govde}`;
 }
 function akisInsp() {
   const s = scene(); const inc = edges().filter(e => e.to === U.scene), out = edges().filter(e => e.from === U.scene);
@@ -452,6 +530,8 @@ function bindCanvas(kok) {
   let drag = null;
   const akisBaglamMenusu = (cx, cy, tgt) => {
     const pos = { x: cx, y: cy };
+    const wr = tgt && tgt.closest ? tgt.closest('.wire') : null;
+    if (wr) { kabloMenusu(wr.dataset.from, +wr.dataset.i, pos); return; }
     const sn = tgt && tgt.closest ? tgt.closest('.b1-subnode') : null;
     if (sn) { openGroupCtxMenu(sn.dataset.gr, null, pos); return; }
     const n = tgt && tgt.closest ? tgt.closest('.node') : null;
@@ -496,6 +576,12 @@ function bindCanvas(kok) {
   cv.addEventListener('pointerdown', e => {
     if (e.button !== 0 || e.target.closest('.zoom,.b1-minimap,button,input,select')) return;
     if (e.target.closest('.anote-tx')) return;
+    const kabloEl = e.target.closest('.wire-hit');
+    if (kabloEl) {
+      const g = kabloEl.closest('.wire'); _akisCoklu.clear(); akisCokluCiz();
+      kabloSec(g.dataset.from + '|' + g.dataset.i); e.preventDefault(); return;
+    }
+    if (U.akisKablo) kabloSec('');
     const portEl = e.target.closest('.b1-port');
     if (portEl) {
       const nel = portEl.closest('.node'); const sid = nel?.dataset.n;
@@ -612,14 +698,16 @@ function bindCanvas(kok) {
         else if (!altEl || !altEl.dataset.n) {
           const r = cv.getBoundingClientRect();
           if (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) {
-            const wx = Math.round(((e.clientX - r.left - U.pan.x) / U.zoom) / 10) * 10;
-            const wy = Math.round(((e.clientY - r.top - U.pan.y) / U.zoom) / 10) * 10;
+            let wx = Math.round(((e.clientX - r.left - U.pan.x) / U.zoom) / 10) * 10;
+            let wy = Math.round(((e.clientY - r.top - U.pan.y) / U.zoom) / 10) * 10;
             const nidYeni = nid('s');
+            d.once = reach();
+            [wx, wy] = akisBosYer(wx, wy);
             const adYeni = typeof yeniSahneAdi === 'function' ? yeniSahneAdi() : 'Yeni sahne';
             const alt = akisAltGrup();
             mut('Yeni sahne ve kablo', () => {
               S.scenes[nidYeni] = { title: adYeni, bg: null, x: wx, y: wy, blocks: [] };
-              const ch0 = S.chapters[0] || (S.chapters = [{ id: 'c1', name: '1. Bölüm', scenes: [] }], S.chapters[0]);
+              const ch0 = (typeof bolumDe === 'function' ? bolumDe(d.from) : null) || S.chapters[0] || (S.chapters = [{ id: 'c1', name: '1. Bölüm', scenes: [] }], S.chapters[0]);
               ch0.scenes.push(nidYeni);
               if (alt) { if (!Array.isArray(alt.members)) alt.members = []; if (!alt.members.includes(nidYeni)) alt.members.push(nidYeni); }
               const sc = S.scenes[d.from];
@@ -628,7 +716,7 @@ function bindCanvas(kok) {
               else { let jp = (sc.blocks || []).find(b => b.t === 'jump'); if (!jp) { jp = { id: nid('b'), t: 'jump', to: null }; sc.blocks.push(jp); } jp.to = nidYeni; }
               U.scene = nidYeni; U.sel = { k: 'scene', id: nidYeni };
             });
-            toast('Yeni sahneye bağlandı: ' + adYeni);
+            if (!akisKayipUyari(d.once)) toast('Yeni sahneye bağlandı: ' + adYeni);
           }
         }
       }
@@ -681,7 +769,7 @@ function bindCanvas(kok) {
     const n = tgt.closest('.node');
     if (n) { U.scene = n.dataset.n; const l = lastLine(U.scene); U.sel = l ? { k: 'block', id: l.id } : { k: 'scene', id: U.scene }; sayfaAc('yaz'); /* Yaz paneli zaten açıksa başka sahneyi göstermez: yeniden çiz */ try { if (document.querySelector('[data-dk-panel="yaz"]')) render(); } catch (er) { } }
   });
-  cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); const mx = e.clientX - r.left, my = e.clientY - r.top; const z0 = U.zoom; const z = Math.min(1.6, Math.max(.4, z0 * (e.deltaY < 0 ? 1.1 : 1 / 1.1))); U.pan.x = mx - (mx - U.pan.x) * z / z0; U.pan.y = my - (my - U.pan.y) * z / z0; U.zoom = z; applyView(); }, { passive: false });
+  cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); const mx = e.clientX - r.left, my = e.clientY - r.top; const z0 = U.zoom; const z = Math.min(1.6, Math.max(.1, z0 * (e.deltaY < 0 ? 1.1 : 1 / 1.1))); U.pan.x = mx - (mx - U.pan.x) * z / z0; U.pan.y = my - (my - U.pan.y) * z / z0; U.zoom = z; applyView(); }, { passive: false });
   cv.addEventListener('dragover', e => { if (e.dataTransfer.types.includes('text/rowl-node')) { e.preventDefault(); cv.classList.add('dropon'); } });
   cv.addEventListener('dragleave', () => cv.classList.remove('dropon'));
   cv.addEventListener('drop', e => {
@@ -698,7 +786,7 @@ function bindCanvas(kok) {
 function refreshAkisRight() { if (window.DOCK) { DOCK.refresh(['onizleme', 'denetci', 'gecmis']); $$('#tree .row').forEach(x => x.classList.toggle('on', x.dataset.s === U.scene)); return; } const r = $('.right'); if (!r) return; const t = document.createElement('div'); t.innerHTML = `<div class="right">${previewCard()}<section class="isl" style="flex:1;min-height:0;display:flex;flex-direction:column">${akisInsp()}</section></div>`; r.replaceWith(t.firstChild); $$('#tree .row').forEach(x => x.classList.toggle('on', x.dataset.s === U.scene)); }
 A.pickNode = el => { U.scene = el.dataset.s; U.sel = { k: 'scene', id: U.scene }; log('Sahne seçildi: ' + (S.scenes[U.scene]?.title || U.scene), 'info'); render(); };
 A.openYaz = () => { const l = lastLine(U.scene); U.sel = l ? { k: 'block', id: l.id } : { k: 'scene', id: U.scene }; sayfaAc('yaz'); };
-A.zoomBy = el => { const cv = $('#cv'); if (!cv) return; const r = cv.getBoundingClientRect(); const mx = r.width / 2, my = r.height / 2; const z0 = U.zoom; const z = Math.min(1.6, Math.max(.4, z0 * (+el.dataset.d > 0 ? 1.2 : 1 / 1.2))); U.pan.x = mx - (mx - U.pan.x) * z / z0; U.pan.y = my - (my - U.pan.y) * z / z0; U.zoom = z; applyView(); };
+A.zoomBy = el => { const cv = $('#cv'); if (!cv) return; const r = cv.getBoundingClientRect(); const mx = r.width / 2, my = r.height / 2; const z0 = U.zoom; const z = Math.min(1.6, Math.max(.1, z0 * (+el.dataset.d > 0 ? 1.2 : 1 / 1.2))); U.pan.x = mx - (mx - U.pan.x) * z / z0; U.pan.y = my - (my - U.pan.y) * z / z0; U.zoom = z; applyView(); };
 A.homeView = () => { const cv = $('#cv'); if (!cv) return; const r = cv.getBoundingClientRect(); const ids = Object.keys(S.scenes); const x0 = Math.min(...ids.map(i => S.scenes[i].x)), y0 = Math.min(...ids.map(i => S.scenes[i].y)), y1 = Math.max(...ids.map(i => S.scenes[i].y + nodeH(i))); U.zoom = .8; U.pan.x = 40 - x0 * U.zoom; U.pan.y = Math.max(40, (r.height - (y1 - y0) * U.zoom) / 2) - y0 * U.zoom; applyView(); };
 A.fitView = () => { const ekstra = akisAltGrup() ? [] : flowGroups(); fitToIds(visibleFlowIds(), ekstra); };
 A.akisHizalaMenu = el => {
@@ -756,5 +844,51 @@ window.B1.hizala = t => akisHizalaIsle(t || 'sol');
 window.B1.kopyala = () => akisPanoKopyalaFn();
 window.B1.yapistir = () => akisYapistirFn();
 window.B1.cogalt = () => akisCogaltFn();
-window.B1.miniGizle = () => { U.b1MiniGizli = !U.b1MiniGizli; const m = $('.b1-minimap'); if (m) m.classList.toggle('b1-mm-gizli', !!U.b1MiniGizli); };
+window.B1.miniGizle = () => {
+  U.b1MiniGizli = !U.b1MiniGizli; const m = $('.b1-minimap'); if (m) m.classList.toggle('b1-mm-gizli', !!U.b1MiniGizli);
+  const bt = $('.b1-mm-btn'); if (bt) { bt.classList.toggle('on', !U.b1MiniGizli); const t = U.b1MiniGizli ? 'Mini haritayı göster' : 'Mini haritayı gizle'; bt.setAttribute('aria-label', t); bt.dataset.tip = t; }
+};
+A.akisMiniToggle = () => window.B1.miniGizle();
 document.addEventListener('rowl:render', e => { if (!panelGorunur('akis')) _akisIcindeMi = false; });
+
+/* Seçili bağlantıyı Delete ile kaldır (sahne silme kısayolundan önce yakala) */
+window.addEventListener('keydown', e => {
+  if (!U.akisKablo || (e.key !== 'Delete' && e.key !== 'Backspace') || e.ctrlKey || e.metaKey) return;
+  if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable=true]')) return;
+  if (!panelGorunur('akis') || $('.scrim') || $('#menu')) return;
+  const [from, i] = U.akisKablo.split('|');
+  e.preventDefault(); e.stopImmediatePropagation();
+  kabloKaldir(from, +i);
+}, true);
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && U.akisKablo && panelGorunur('akis') && !$('.scrim') && !$('#menu')) { kabloSec(''); }
+}, true);
+
+/* "+ Sahne" (Sahneler paneli dahil): yeni sahne boş bir yere konsun ve görünür olsun */
+if (typeof yeniSahneEkle === 'function') {
+  const _yeniSahneEkle0 = yeniSahneEkle;
+  yeniSahneEkle = function (bolumId) {
+    const once = new Set(Object.keys(S.scenes)); const onceSahne = S.scenes[U.scene];
+    _yeniSahneEkle0(bolumId);
+    const id = Object.keys(S.scenes).find(k => !once.has(k)); if (!id) return;
+    const yeni = S.scenes[id];
+    const bx = onceSahne ? (onceSahne.x || 0) + NODE_W + 50 : 100, by = onceSahne ? (onceSahne.y || 0) : 100;
+    [yeni.x, yeni.y] = akisBosYer(bx, by, id);
+    U.dirty = true; savedSoon();
+    try { if (panelGorunur('akis')) { render(); setTimeout(() => akisGorunumeGetir(id), 30); } } catch (er) { }
+  };
+}
+
+/* Alt çubuktaki "Akışta göster": ulaşılamayan sahneleri sığdır ve kısa süre vurgula */
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('.statusbar a[href="#akis"]'); if (!a) return;
+  const kayip = Object.keys(S.scenes).filter(id => !reach().has(id) && S.chapters.some(c => c.scenes.includes(id)));
+  const dene = (n) => {
+    if (!$('#cv') && n > 0) { setTimeout(() => dene(n - 1), 80); return; }
+    if (!$('#cv')) return;
+    fitToIds(kayip.length ? kayip : visibleFlowIds());
+    kayip.forEach(id => $(`.node[data-n="${id}"]`)?.classList.add('akis-vurgu'));
+    setTimeout(() => $$('.node.akis-vurgu').forEach(x => x.classList.remove('akis-vurgu')), 2600);
+  };
+  setTimeout(() => dene(10), 120);
+}, true);

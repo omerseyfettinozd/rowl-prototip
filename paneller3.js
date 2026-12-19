@@ -82,9 +82,9 @@
     { id: 'linux-x64', name: 'Linux x86_64', sub: 'Kendini açan .sh, AppImage ya da taşınabilir klasör', icon: 'desktop', signLabel: 'Paket imzası (.sig)' },
     { id: 'linux-arm64', name: 'Linux arm64', sub: 'Kendini açan .sh, AppImage ya da taşınabilir klasör', icon: 'desktop', signLabel: 'Paket imzası (.sig)' },
     { id: 'windows', name: 'Windows', sub: 'Yükleyici sihirbazı ya da taşınabilir .exe', icon: 'desktop', signLabel: 'Kod imzası (Windows)' },
-    { id: 'macos', name: 'macOS', sub: '.app paketi (imza/noter sonra)', icon: 'desktop', signLabel: 'Kod imzası (macOS)' },
+    { id: 'macos', name: 'macOS', sub: '.app paketi', icon: 'desktop', signLabel: 'Kod imzası (macOS)' },
     { id: 'android', name: 'Android', sub: 'APK / AAB', icon: 'phone', signLabel: 'Keystore imzası (.jks)' },
-    { id: 'ios', name: 'iOS', sub: '.ipa paketi (Faz 4)', icon: 'phone', signLabel: 'Uygulama imzası' },
+    { id: 'ios', name: 'iOS', sub: '.ipa paketi', icon: 'phone', signLabel: 'Uygulama imzası' },
     { id: 'pkg', name: 'Yalnız paket (.rowlpkg)', sub: 'Taşınabilir Rowl oyun paketi', icon: 'folder', signLabel: 'Paket imzası (.sig)' },
   ];
 
@@ -137,7 +137,7 @@
         return [F('Oyun.exe (taşınabilir)', 16800), F('game.rowlpkg', oyunKb + varlikKb)];
       case 'macos': return [F('Oyun.app', 15200), F('game.rowlpkg', oyunKb + varlikKb)];
       case 'android': return [F('oyun.apk', 9800 + varlikKb), F('oyun.aab', 8600 + varlikKb)];
-      case 'ios': return [F('oyun.ipa (Faz 4)', 10200 + varlikKb)];
+      case 'ios': return [F('oyun.ipa', 10200 + varlikKb)];
       default: return [F('oyun.rowlpkg', oyunKb + varlikKb), ...(opt.sign ? [F('oyun.rowlpkg.sig', 1)] : [])];
     }
   }
@@ -188,7 +188,7 @@
       const dosya = (b.dosyalar || []).map(f => `<div class="yayim-file"><b>${esc(f.ad)}</b><span class="num">${esc(f.boyut)}</span></div>`).join('');
       const fbox = card.querySelector('[data-bfiles]');
       if (fbox && dosya) { fbox.hidden = false; fbox.innerHTML = `<span class="lab">Çıktı dosyaları (tahmini)</span>${dosya}`; }
-      if (bEl) bEl.innerHTML = `${ic('check', 14, 'var(--ok)')}<div><b style="color:var(--t1);font-weight:600;display:block">Benzetim tamamlandı</b><span>${paketAdi ? esc(paketAdi) + ' · ' : ''}Doğrulama: ${esc(b.dogrulama || 'Geçti')} · İmza: ${esc(b.sign ? 'İmzalı' + (b.signKey ? ' (' + b.signKey + ')' : '') : 'İmzasız')}. Prototipte benzetim: gerçek dosya üretilmez.</span></div>`;
+      if (bEl) bEl.innerHTML = `${ic('check', 14, 'var(--ok)')}<div><b style="color:var(--t1);font-weight:600;display:block">Derleme tamamlandı</b><span>${paketAdi ? esc(paketAdi) + ' · ' : ''}Doğrulama: ${esc(b.dogrulama || 'Geçti')} · İmza: ${esc(b.sign ? 'İmzalı' + (b.signKey ? ' (' + b.signKey + ')' : '') : 'İmzasız')}. Bu prototipte dosya indirilmez; gerçek motorda bu adım seçtiğin türde oyun paketini üretir.</span></div>`;
     };
     const azalt = (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || document.documentElement.dataset.reduceMotion === '1';
     if (azalt) requestAnimationFrame(bitir);
@@ -284,7 +284,7 @@
             <div class="seg" style="display:flex;flex-wrap:wrap;gap:6px" role="group" aria-label="Paket türü">
               ${paketSecenekleri(target.id).map(p => `<button class="${opt.paketTuru === p.id ? 'on' : ''}" data-exp-paket="${p.id}" data-tur="yayim-paket-${p.id}" aria-pressed="${opt.paketTuru === p.id}">${esc(p.ad)}</button>`).join('')}
             </div>
-            <div class="cap" style="margin-top:4px">Seçilen tür derleme adımlarında ve bitti kartında gösterilir. Prototipte benzetim: gerçek dosya üretilmez.</div>
+            <div class="cap" style="margin-top:4px">Seçilen tür derleme adımlarında ve bitti kartında gösterilir. Bu prototipte dosya indirilmez; gerçek motorda paket üretilir.</div>
           </div>` : ''}
           ${S.yayin ? `<div class="cap">Yayın: ${S.yayin.kanal === 'beta' ? 'Beta' : 'Kararlı'} kanalı${S.yayin.yas ? ' · ' + esc(S.yayin.yas) : ''}${S.yayin.karistir ? ' · varlık koruma açık' : ''}${S.yayin.kayitImzasi ? ' · kayıt imzası açık' : ''}</div>` : ''}
         </div>
@@ -371,7 +371,7 @@
         };
         S.builds.unshift(build);
         try { if (typeof ROWL_PROJE_KAYDET === 'function') ROWL_PROJE_KAYDET(); } catch (e) { }
-        log(`Derleme benzetimi (${target.name}${build.paketAdi ? ' · ' + build.paketAdi : ''} v${opt.version}): doğrulama ${build.dogrulama}, imza ${build.sign ? 'var' : 'yok'} — gerçek dosya üretilmez`, 'info');
+        log(`Derleme benzetimi (${target.name}${build.paketAdi ? ' · ' + build.paketAdi : ''} v${opt.version}): doğrulama ${build.dogrulama}, imza ${build.sign ? 'var' : 'yok'} — prototipte dosya indirilmez`, 'info');
         close();
         showBuildStatusCard(target, { ...opt, version: build.version }, build);
         if (window.DOCK && $('[data-dk-panel="derleme"]')) DOCK.refresh(['derleme']);
@@ -421,7 +421,7 @@
           </span>
           <span class="${b.status && String(b.status).includes('tamamlandı') ? 'p3-badge-ok' : 'p3-badge-warn'}">${esc(b.status)}</span>
         </div>`).join('')}</div>
-        <div class="p2-foot"><span class="cap">Prototipte benzetim: gerçek dosya üretilmez</span></div>
+        <div class="p2-foot"><span class="cap">Bu prototipte dosya indirilmez; gerçek motorda paket üretilir.</span></div>
       </div>`;
     },
   });
@@ -1620,7 +1620,7 @@
         delete window._rowlProjeler[curName];
         if (window._rowlProjeler[next]?.project) window._rowlProjeler[next].project.name = next;
       }
-      if (S.project?.name === curName) S.project.name = next;
+      if (S.project?.name === curName) { S.project.name = next; try { window.B4?.otoKayitYaz?.(true); } catch (e) { } }
       close();
       render();
       toast(`Proje adı "${next}" olarak güncellendi`);
@@ -2052,6 +2052,14 @@
     openExportDlg,
     openSettingsDlg,
     openNewProjectDlg,
+    renameCurrentProject() {
+      const ad = S.project?.name;
+      if (!ad) return;
+      if (!Array.isArray(S.projects)) S.projects = [];
+      let p = S.projects.find(x => x.name === ad);
+      if (!p) { p = { id: nid('pr'), name: ad, meta: Object.keys(S.scenes || {}).length + ' sahne', when: 'Az önce', art: 'cliff', folder: '~/Rowl/' + slugify(ad), tpl: 'bos', orient: 'yatay', playable: false }; S.projects.unshift(p); }
+      openRenameProjDlg(p);
+    },
     leaveProject,
     startTour,
     setUiTheme(k, v) {

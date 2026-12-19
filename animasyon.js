@@ -3,7 +3,10 @@ const AE = { f: 0, playing: false, raf: 0, t0: 0, key: null };
 function aeOwner() {
   const o = U.animOwner || { k: 'char', id: U.char || 'nuri' };
   if (o.k === 'obj') { const ob = objById(o.id, o.sid); return { name: ob?.name || 'Nesne', anims: ob?.anims || [], obj: ob, sid: o.sid }; }
-  const c = S.characters[o.id]; return { name: c.name, anims: c.anims, cid: o.id };
+  let cid = o.id;
+  if (!S.characters[cid]) cid = S.characters[U.char] ? U.char : Object.keys(S.characters || {})[0];
+  if (!cid) return { name: 'Animasyon', anims: [], bos: true };
+  const c = S.characters[cid]; return { name: c.name, anims: c.anims, cid };
 }
 const aeClip = () => { const w = aeOwner(); return w.anims.find(a => a.id === U.clip) || w.anims[0]; };
 function aePreviewHtml(clip, fr) {
@@ -49,8 +52,12 @@ function aeInsp(clip) {
     ${keyPart}
     <p class="cap" style="margin:auto 0 0;line-height:17px">İskelet animasyonu (Spine, Live2D) Karakterler panelinden bağlanır; prototipte yer tutucu nefes animasyonu oynar.</p></div>`;
 }
+function aeBosDurum(panel) {
+  return `<main class="isl mid${panel ? ' pg-ana' : ''}" style="padding:12px" data-tur="animasyon-bos"><div class="dk-empty">${ic('speed', 30, 'var(--t3)')}<div style="font-weight:500;color:var(--t1)">Önce bir karakter ekle</div><p>Animasyonlar karakterlere (ya da sahnedeki nesnelere) bağlıdır. Bir karakter eklediğinde klipleri burada düzenlersin.</p><button class="b pri" data-a="caNew" data-tur="karakter-yeni">${ic('plus', 13)}Karakter ekle</button></div></main>`;
+}
 function animasyonGovde(panel) {
-  const w = aeOwner(); const clip = aeClip(); if (clip) U.clip = clip.id; if (AE.f > (clip?.len || 0)) AE.f = 0;
+  const w = aeOwner();
+  if (w.bos) return { w, clip: null, ana: aeBosDurum(panel), sag: '' }; const clip = aeClip(); if (clip) U.clip = clip.id; if (AE.f > (clip?.len || 0)) AE.f = 0;
   const ticks = clip ? Array.from({ length: Math.floor(clip.len / step(clip)) + 1 }, (_, i) => i * step(clip)) : [];
   const tl = clip ? `<div class="tl" id="tl">
       <div class="tlh"><div class="tlname"><button class="b ghost" data-a="aeAddTrack" style="padding:0 6px">${ic('plus', 13)}İz ekle</button></div><div class="ruler" id="ruler">${ticks.map(t => `<span style="left:${t / clip.len * 100}%">${t}</span>`).join('')}</div></div>

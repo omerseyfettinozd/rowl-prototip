@@ -637,6 +637,8 @@
       pairs: builtin(function (a) { return a[0] && a[0].__lt ? a[0] : lt(); }),
       ipairs: builtin(function (a) { return a[0] && a[0].__lt ? a[0] : lt(); }),
       error: builtin(function (a, c) { throw luaErr(luaStr(a[0]), c.line); }),
+      /* Türkçe takma ad: örnek betikteki bildir("...") = rowl.notify("...") (data.js tohumu bildir kullanıyor) */
+      bildir: ltGet(rowl, 'notify'),
       rowl: rowl, math: mathT, string: stringT, table: tableT
     };
     return g;

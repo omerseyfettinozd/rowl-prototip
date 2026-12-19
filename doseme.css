@@ -115,3 +115,11 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* D-1 / D-12: sekme adları (az sekme), taşma menüsü */
+.dk-tabs.dk-lab .dk-tab:not(.on) .dk-tlabel { display: inline; max-width: 96px; }
+.dk-ovf { width: 24px; height: 24px; flex: none; color: var(--t3); }
+.dk-ovf:hover { color: var(--t1); background: var(--hair); }
+.dk-ovf[hidden] { display: none; }
+.dk-ovf svg { transform: rotate(90deg); }
+.dk-tabbar .dk-tabs { scroll-behavior: auto; }

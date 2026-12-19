@@ -46,3 +46,8 @@
 @media (prefers-reduced-motion:reduce){
   .bh-odeme-cubuk i{transition:none}
 }
+
+/* D-11: Çeviri masası dar yükseklikte araçlar kaydırılır, tabloya yer kalır */
+.p2-wrap:has(.bh-tr-bar2){overflow-y:auto;overflow-x:hidden}
+.p2-wrap:has(.bh-tr-bar2) .p2-scroll{flex:none;min-height:176px;overflow:visible}
+.p2-wrap:has(.bh-tr-bar2) .bh-tr-bar2{flex:none}

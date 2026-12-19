@@ -624,8 +624,10 @@
       if (hedef) {
         if (!Array.isArray(hedef.scenes)) hedef.scenes = [];
         hedef.scenes.push(sid);
+        if (U && U.open) U.open[hedef.id] = true;
       }
     });
+    try { var h = (S.chapters || []).find(function (x) { return x.id === hedefId; }); if (h && typeof toast === 'function') toast('Sahne “' + S.scenes[sid].title + '” → ' + h.name); } catch (e) { }
   };
   B3.secimStil = function (k, v) {
     if (typeof mut !== 'function') return;
@@ -726,7 +728,7 @@
     if (!Array.isArray(Sx.muzikOdasi)) {
       Sx.muzikOdasi = [];
       var ilk = true;
-      (Sx.assets || []).filter(function (a) { return a.kind === 'music'; }).forEach(function (a) {
+      (Sx.assets || []).filter(function (a) { return a.kind === 'music' && !a.yerlesik; }).forEach(function (a) {
         Sx.muzikOdasi.push({
           id: 'mz-' + a.id, ad: String(a.name || a.id).replace(/\.[^.]+$/, ''), asset: a.id, assetName: a.name || '',
           sanatci: '', not: a.meta || '', unlock_on_play: true, baslangictanAc: ilk, when: null,
@@ -734,7 +736,7 @@
         ilk = false;
       });
     } else {
-      (Sx.assets || []).filter(function (a) { return a.kind === 'music'; }).forEach(function (a, i) {
+      (Sx.assets || []).filter(function (a) { return a.kind === 'music' && !a.yerlesik; }).forEach(function (a, i) {
         var varMi = Sx.muzikOdasi.some(function (t) { return t.asset === a.id || t.assetName === a.name; });
         if (!varMi) Sx.muzikOdasi.push({
           id: 'mz-' + a.id, ad: String(a.name || a.id).replace(/\.[^.]+$/, ''), asset: a.id, assetName: a.name || '',
@@ -853,7 +855,7 @@
       try { return (S.chapters || []).map(function (ch) { return '<option value="' + esc(ch.id) + '"' + (ch.id === bolumId ? ' selected' : '') + '>' + esc(ch.name) + '</option>'; }).join(''); }
       catch (e) { return ''; }
     })();
-    return '<div class="insp" style="gap:8px">'
+    return '<div class="b3-ek-blok" style="display:flex;flex-direction:column;flex:none;gap:8px;min-height:fit-content;overflow:visible">'
       + '<h3>Ek içerik</h3>'
       + '<label style="display:flex;align-items:center;gap:8px;min-height:44px"><input type="checkbox" data-tur="bu-bir-son" ' + (sc.son ? 'checked' : '') + ' onchange="B3.sahneSon(this.checked,\'' + esc(sid) + '\')"><span>Bu bir son</span></label>'
       + '<label><span class="lab">Sonun adı</span><input class="field" data-tur="sonun-adi" value="' + esc(sc.sonAd || '') + '" placeholder="Örn. Vadiye Dönüş" onchange="B3.sahneSonAd(this.value,\'' + esc(sid) + '\')"></label>'

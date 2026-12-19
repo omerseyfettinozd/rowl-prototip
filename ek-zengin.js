@@ -380,6 +380,16 @@
     } catch (e) { }
   }
   document.addEventListener('selectionchange', secimKaydet);
+  /* B-1: Ctrl+B / Ctrl+I yazı alanında kalın / italik */
+  document.addEventListener('keydown', function (e) {
+    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+    var k = String(e.key || '').toLowerCase(); if (k !== 'b' && k !== 'i') return;
+    var el = e.target && e.target.closest && e.target.closest('.doc .tx[data-keep]'); if (!el) return;
+    var keep = el.getAttribute('data-keep') || ''; if (keep.charAt(0) !== 't') return;
+    e.preventDefault(); e.stopPropagation();
+    secimKaydet();
+    bicimUygula(keep.slice(1), k === 'b' ? 'kalin' : 'italik');
+  }, true);
 
   function caretKoy(el, bas, son) {
     try {
@@ -420,8 +430,34 @@
       yerlestirilecek = acEtiket + ic + kapatEtiket;
       icBas = bas + acEtiket.length; icSon = icBas + ic.length;
     }
-    if (tur === 'kalin') sar('<b>', '</b>', 'metin');
-    else if (tur === 'italik') sar('<i>', '</i>', 'metin');
+    if (tur === 'kalin' || tur === 'italik') {
+      /* B-2: aç/kapat. Seçim zaten sarılıysa etiketi kaldır; sarılı bölgenin ortasıysa o kısmı dışarıda bırak; bitişik etiketleri birleştir */
+      var tg = tur === 'kalin' ? 'b' : 'i', ac = '<' + tg + '>', kp = '</' + tg + '>';
+      var once = metin.slice(0, bas), orta = secili, sonra = metin.slice(son);
+      var kes = function (t) { return t.split(ac).join('').split(kp).join(''); };
+      var uyg = function (yeniMetin, sb, se) {
+        if (typeof mut === 'function') mut('Biçim', function () { b.text = yeniMetin; }); else b.text = yeniMetin;
+        securedSel = { b: bid, s: sb, e: se };
+        var txU = document.querySelector('.tx[data-keep="t' + bid + '"]'); if (txU) caretKoy(txU, sb, se);
+      };
+      var derin = once.split(ac).length - once.split(kp).length;
+      if (derin > 0) {
+        if (!orta) { if (typeof toast === 'function') toast(tur === 'kalin' ? 'Burası zaten kalın. Kaldırmak için metni seç.' : 'Burası zaten italik. Kaldırmak için metni seç.'); return; }
+        var orta2 = kes(orta);
+        var on2 = once.slice(-ac.length) === ac ? once.slice(0, -ac.length) : once + kp;
+        var so2 = sonra.slice(0, kp.length) === kp ? sonra.slice(kp.length) : ac + sonra;
+        uyg(on2 + orta2 + so2, on2.length, on2.length + orta2.length);
+        return;
+      }
+      var ic3 = kes(orta || 'metin'), a3 = ac, k3 = kp, on3 = once, so3 = sonra;
+      if (orta && orta.slice(0, ac.length) === ac && orta.slice(-kp.length) === kp && orta.indexOf(ac, 1) < 0) { a3 = ''; k3 = ''; } /* seçim tam sarılıydı: etiketi kaldır */
+      else {
+        if (on3.slice(-kp.length) === kp) { on3 = on3.slice(0, -kp.length); a3 = ''; }
+        if (so3.slice(0, ac.length) === ac) { so3 = so3.slice(ac.length); k3 = ''; }
+      }
+      uyg(on3 + a3 + ic3 + k3 + so3, on3.length + a3.length, on3.length + a3.length + ic3.length);
+      return;
+    }
     else if (tur === 'renk') { var rk = renkCoz(ayarDeger('renk', '#F3D98A')) || '#F3D98A'; sar('<color=' + rk + '>', '</color>', 'metin'); }
     else if (tur === 'boyut') { var by = ayarDeger('boyut', '1.25'); sar('<size=' + by + '>', '</size>', 'metin'); }
     else if (tur === 'titreme') sar('<shake intensity=6>', '</shake>', 'metin');

@@ -171,7 +171,7 @@
         });
       }));
     });
-    varliklar.forEach(a => { if (!kullanilan.has(a.id) && !kullanilan.has(a.name)) out.push({ seviye: 'uyari', metin: `Kullanılmayan varlık: ${a.name}` }); });
+    varliklar.forEach(a => { if (a.yerlesik || a.scope === 'genel') return; if (!kullanilan.has(a.id) && !kullanilan.has(a.name)) out.push({ seviye: 'uyari', metin: `Kullanılmayan varlık: ${a.name}` }); });
     /* boş seçenek metni + çevrilmemiş satır */
     const cev = (S2.translations && typeof S2.translations === 'object') ? S2.translations : {};
     let cevrilmemis = 0;

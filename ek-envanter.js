@@ -451,6 +451,7 @@
   /* ---------- editör panelleri ---------- */
   const IKON_LISTE = ['grid', 'lock', 'key', 'pin', 'flag', 'book', 'image', 'person', 'music', 'sound', 'var', 'star', 'check', 'choice', 'cond', 'jump', 'save', 'eye', 'layers', 'store', 'tool', 'dice'].filter(ikonVarMi);
   if (!IKON_LISTE.length) IKON_LISTE.push('grid');
+  const IKON_AD = { grid: 'Izgara', lock: 'Kilit', key: 'Anahtar', pin: 'Raptiye', flag: 'Bayrak', book: 'Kitap', image: 'Resim', person: 'Kişi', music: 'Müzik', sound: 'Ses', var: 'Değişken', star: 'Yıldız', check: 'Onay', choice: 'Seçim', cond: 'Koşul', jump: 'Atlama', save: 'Kayıt', eye: 'Göz', layers: 'Katmanlar', store: 'Dükkân', tool: 'Alet', dice: 'Zar', warn: 'Uyarı', heart: 'Kalp', home: 'Ev', map: 'Harita', clock: 'Saat', search: 'Arama', edit: 'Kalem', trash: 'Çöp kutusu', plus: 'Artı', close: 'Kapat', more: 'Daha fazla', play: 'Oynat', pause: 'Duraklat' };
 
   function esyalarPanelHtml() {
     const liste = esyalar();
@@ -465,12 +466,12 @@
         ${secili ? `<div class="insp" style="padding:10px 0 0">
           <label><span class="lab">Ad</span><input class="field" value="${esc2(secili.ad)}" data-tur="esya-ad" onchange="${set('ad')}"></label>
           <label><span class="lab">Açıklama</span><textarea class="field" rows="2" style="height:auto;resize:vertical" data-tur="esya-aciklama" onchange="${set('aciklama')}">${esc2(secili.aciklama || '')}</textarea></label>
-          <label><span class="lab">Simge</span>${selHtml((ikonVarMi(secili.ikon) ? [...IKON_LISTE] : [...IKON_LISTE, secili.ikon]).filter((v, i, a) => v && a.indexOf(v) === i).map(n => [n, n === 'grid' ? 'Izgara' : n]), secili.ikon || 'grid', `data-tur="esya-ikon" onchange="${set('ikon')}"`)}</label>
+          <label><span class="lab">Simge</span>${selHtml((ikonVarMi(secili.ikon) ? [...IKON_LISTE] : [...IKON_LISTE, secili.ikon]).filter((v, i, a) => v && a.indexOf(v) === i).map(n => [n, IKON_AD[n] || n]), secili.ikon || 'grid', `data-tur="esya-ikon" onchange="${set('ikon')}"`)}</label>
           <label><span class="lab">Resim (isteğe bağlı)</span>${selHtml([['', 'Yok (simge kullanılır)'], ...(S_E()?.assets || []).map(a => [a.id, a.name])], secili.resim || '', `data-tur="esya-resim" onchange="${set('resim')}"`)}</label>
           <div style="display:flex;justify-content:flex-end"><button class="b sec" data-a="envItemDel" data-id="${esc2(secili.id)}" data-tur="esya-sil" style="color:var(--err)">${ic2('trash', 12)}Eşyayı sil</button></div>
         </div>` : ''}
       </div>
-      <div class="p2-foot"><span class="cap">Çanta, bir liste değişkeninde durur (karar 36).</span></div>
+      <div class="p2-foot"><span class="cap">Çanta, bir liste değişkeninde durur.</span></div>
     </div>`;
   }
 
