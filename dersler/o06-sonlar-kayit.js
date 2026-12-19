@@ -130,7 +130,7 @@
         gorev: 'Oyunu aç',
         bitti: function () { return pg('oyna'); } },
       { id: 'secime-git', bolum: 'Kayıt', kim: 'ayaz', poz: 'goster', hedef: 'css:[data-dk-panel="oyna"] .transport [data-a="oySkip"]', tur: 'eylem',
-        metin: 'Alttaki Seçime atla düğmesine bas. Seçimin önünde duracağız.',
+        metin: 'Alttaki Seçime atla düğmesine bas. Okumadığın satırda durur; seçim görünene kadar bas.',
         gorev: 'Seçime gel',
         bitti: function () { return secimde() || !!yeniKayit(); } },
       { id: 'kaydet', bolum: 'Kayıt', kim: 'duman', poz: 'goster', tur: 'eylem',

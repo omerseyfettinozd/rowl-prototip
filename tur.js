@@ -2273,7 +2273,7 @@
         toplam = ilk.adimlar.filter(function (s) { return !(isTelefon() && s.telefondaAtla); }).length;
       }
     }
-    return { aktif: !!state.aktif, ders: state.ders || null, adim: state.aktif ? (km.no || 0) : 0, toplam: toplam };
+    return { aktif: !!state.aktif, alistirma: !!alistirmaAktif, ders: state.ders || null, adim: state.aktif ? (km.no || 0) : 0, toplam: toplam };
   }
   function denetim() {
     var s = null;
@@ -2804,6 +2804,7 @@
     yardim: yardim,
     yardimVar: yardimVar,
     yardimAc: yardimAc,
+    yardimDers: function (id) { var d = yardimDersiBul(id); return d ? d.id : null; },
     hizliHikaye: hizliHikaye,
     _isaret: isaret,
     _denetim: denetim,
