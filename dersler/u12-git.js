@@ -113,7 +113,7 @@
       { id: 'gor', bolum: 'Al', kim: 'ayaz', poz: 'goster', tur: 'bilgi',
         hazirla: satiriSec,
         hedef: function () { var b = satir(); return 'css:.tx[data-keep="t' + (b ? b.id : '') + '"]'; },
-        metin: 'Satırın sonuna takım arkadaşının notu geldi, listeye de Ortak Çalışma sahnesi eklendi. O sahnenin uyarısı, henüz hiçbir seçeneğin ona gitmediğini söyler.' }
+        metin: 'Satırın sonuna arkadaşının notu geldi, Sahneler listesine Ortak Çalışma eklendi. Yanındaki uyarı: ona giden seçenek henüz yok.' }
     ]
   };
 })());

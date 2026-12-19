@@ -116,7 +116,7 @@
       baslik: 'Kendin dene',
       metin: 'Kapıyı anahtarsız açılmaz yap.',
       gorevler: [
-        { metin: 'Kapıya Tıklanınca bileşenini ekle', bitti: function () { return !!tikla(nesne(taban.kapiId)); } },
+        { metin: 'Kapıya Tıklanınca bileşeni ekle', bitti: function () { return !!tikla(nesne(taban.kapiId)); } },
         { metin: 'Gerekli eşyayı anahtar yap', bitti: function () { var c = tikla(nesne(taban.kapiId)), e = yeniEsya(); return !!(c && e && c.gerek === e.id); } },
         { metin: 'Anahtar yoksa gösterilecek satırı yaz', bitti: function () { var c = tikla(nesne(taban.kapiId)); return !!(c && c.yokMetin && String(c.yokMetin).trim()); } }
       ],
@@ -157,8 +157,8 @@
         hedef: function () {
           try { return document.querySelector('.comp-pop-item[data-ct="tikla"]') ? 'css:.comp-pop-item[data-ct="tikla"]' : 'tikla-bilesen-ekle'; } catch (e) { return 'tikla-bilesen-ekle'; }
         },
-        metin: 'Bileşen, nesneye davranış katan parçadır. Tıklanınca bileşenini ekle; çekmece tıklanabilir olur.',
-        gorev: 'Tıklanınca bileşenini ekle',
+        metin: 'Bileşen, nesneye davranış katan parçadır. Tıklanınca bileşeni ekle düğmesine bas; çekmece tıklanabilir olur.',
+        gorev: 'Tıklanınca bileşeni ekle',
         ipucu: { kim: 'duman', metin: 'Listede kaydır ya da arama kutusuna Tıkla yaz.' },
         bitti: function () { return !!tikla(nesne(taban.cekmeceId)); } },
       { id: 'esya-ver', bolum: 'Tıklanabilir nesne', kim: 'ayaz', poz: 'goster', tur: 'eylem',

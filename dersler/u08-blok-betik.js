@@ -81,7 +81,7 @@
       { id: 'eger', bolum: 'Bloklar', kim: 'duman', poz: 'goster', tur: 'eylem',
         hazirla: betikPaneli,
         hedef: function () { return 'css:' + BP + ' [data-a="betikBlokEkle"][data-t="eger"][data-scid="' + scid() + '"]'; },
-        metin: function () { return 'Paletten Eğer\'e bas. Hazır koşul: ' + degAdi() + ' 1 ya da daha büyükse.'; },
+        metin: function () { return 'Paletten Eğer\'e bas. Hazır koşul: “' + degAdi() + '” 1 ya da daha büyükse.'; },
         gorev: 'Eğer bloğu ekle',
         bitti: function () { return !!eger(); } },
       { id: 'hedef', bolum: 'Bloklar', kim: 'ayaz', poz: 'goster', tur: 'eylem',
@@ -106,7 +106,7 @@
       { id: 'calistir', bolum: 'Çalıştır', kim: 'duman', poz: 'goster', tur: 'eylem', bekleme: 1200,
         hazirla: betikPaneli,
         hedef: 'css:' + BP + ' [data-tur="betik-calistir"]',
-        metin: function () { return 'Çalıştır\'a bas. ' + degAdi() + ' henüz 1 değil; bu yüzden bildirim görünür.'; },
+        metin: function () { return 'Çalıştır\'a bas. “' + degAdi() + '” henüz 1 değil; bu yüzden bildirim görünür.'; },
         gorev: 'Betiği çalıştır',
         bitti: function () { var b = bildir(), c = document.querySelector(BP + ' [data-tur="betik-cikti"]'); return !!(b && c && c.textContent.indexOf(b.metin) >= 0); } }
     ]

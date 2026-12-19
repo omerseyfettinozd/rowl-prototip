@@ -60,8 +60,10 @@
 .tur-dlg{background:var(--ovl);border-radius:12px;box-shadow:var(--shadow);width:min(480px,100%);padding:20px;animation:turIn .18s cubic-bezier(.16,1,.3,1)}
 .tur-dlg.tur-dlg-kucuk{width:min(360px,100%)}
 .tur-dlg-baslik{font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.01em;margin:0 0 8px;color:var(--t1);text-align:center}
+.tur-dlg-baslik:focus{outline:none}
 .tur-dlg-baslik-sol{font-size:15px;line-height:22px;text-align:left}
 .tur-dlg-metin{font-size:14px;line-height:20px;color:var(--t2);margin:0;text-align:center}
+.tur-dlg [data-tur-ek-pencere-mesaji]{margin-top:12px}
 .tur-dlg-metin-sol{text-align:left;font-size:13px;line-height:19px}
 .tur-iki-maskot{display:flex;gap:16px;justify-content:center;margin-bottom:14px}
 .tur-iki-maskot .tur-maskot{width:112px;height:112px}

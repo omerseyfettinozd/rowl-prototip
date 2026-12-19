@@ -4,6 +4,7 @@
 (window.ROWL_DERSLER = window.ROWL_DERSLER || []).push((function () {
   var Y = function () { return (window.TUR && window.TUR.yardim) || {}; };
   var git = function (v) { try { var y = Y(); (y.goGuvenli || y.git)(v); } catch (e) { } };
+  var kisa = function (x) { x = String(x || '').replace(/<[^>]*>/g, '').trim(); return x.length <= 28 ? x : x.slice(0, 28).replace(/\s+\S*$/, '').replace(/[.,;:!?]+$/, '') + '…'; };
   var renderle = function () { try { if (typeof render === 'function') render(); } catch (e) { } };
   var pg = function (id) { try { return !!(window.DOCK && DOCK.panelGorunur && DOCK.panelGorunur(id)); } catch (e) { return false; } };
   var ANIM = '[data-dk-panel="animasyon"]';
@@ -114,7 +115,7 @@
         { metin: 'Klibe Saydamlık izi ekle', bitti: function () { var k = klip(); return !!(k && k.tracks.some(function (t) { return t.t === 'saydam'; })); } },
         { metin: 'Döngüyü aç', bitti: function () { var k = klip(); return !!(k && k.loop === true); } }
       ],
-      ipuclari: ['Karakter penceresinde Animasyonlar sekmesinden klibi seç ve Zaman çizelgesinde aç\'a bas; İz ekle ve Döngü oradadır.']
+      ipuclari: ['Oyna açıksa önce Kapat\'a bas. Karakterler\'den karakterini aç, Animasyonlar sekmesinde klibi seç ve Zaman çizelgesinde aç düğmesine bas; İz ekle ve Döngü orada.']
     },
     adimlar: [
       { id: 'neden', bolum: 'Klip', kim: 'ayaz', poz: 'selam', hedef: null, tur: 'bilgi',
@@ -150,7 +151,7 @@
       { id: 'satira-bagla', bolum: 'Satır', kim: 'duman', poz: 'goster', tur: 'eylem',
         hazirla: satiriSec,
         hedef: 'css:[data-dk-panel="denetci"] select[onchange^="setLine(\'anim\'"]',
-        metin: function () { var r = satirBul(), t = r ? String(r.b.text || '').slice(0, 28) : ''; return (t ? '“' + t + '” satırını' : 'Karakterin satırını') + ' seçtim. Sağda Bu satırda oynasın listesinden Hareket\'i seç.'; },
+        metin: function () { var r = satirBul(), t = r ? kisa(r.b.text) : ''; return (t ? '“' + t + '” satırını' : 'Karakterin satırını') + ' seçtim. Sağda Bu satırda oynasın listesinden Hareket\'i seç.'; },
         gorev: 'Klibi satıra bağla', gosterim: { eylem: 'sec', metin: 'Hareket' },
         bitti: function () { var r = satirBul(), k = klip(); return !!(r && k && r.b.anim === k.id); } },
       { id: 'oyna', bolum: 'Oyunda gör', kim: 'ayaz', poz: 'goster', hedef: 'oyna', tur: 'eylem',
@@ -159,7 +160,7 @@
         gorev: 'Oyna\'ya bas',
         bitti: function () { return pg('oyna'); } },
       { id: 'gor', bolum: 'Oyunda gör', kim: 'duman', poz: 'goster', hedef: 'css:.game', tur: 'eylem', bekleme: 1500,
-        metin: function () { var r = satirBul(); var t = r ? String(r.b.text || '').slice(0, 28) : ''; return 'Ekrana tıklayarak ilerle' + (t ? ' ve “' + t + '” satırına gel' : '') + '. Karakter zıplar.'; },
+        metin: function () { var r = satirBul(); var t = r ? kisa(r.b.text) : ''; return 'Ekrana tıklayarak ilerle' + (t ? ' ve “' + t + '” satırına gel' : '') + '. Karakter zıplar.'; },
         gorev: 'Hareketi oyunda gör',
         bitti: function () {
           if (taban.goruldu) return true;

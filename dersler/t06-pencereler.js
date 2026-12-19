@@ -38,7 +38,7 @@
         bitti: menuAcik },
       { id: 'varlik-ac', bolum: 'Pencere', kim: 'ayaz', poz: 'goster', hedef: menuSatiri('varliklar'), tur: 'eylem',
         metin: 'Listeden Varlıklar\'ı seç. Bir pencerenin kısayolu varsa satırın sağında yazar.',
-        gorev: 'Varlıklar penceresini aç',
+        gorev: 'Varlıklar\'ı aç',
         bitti: function () { return pg('varliklar'); } },
       { id: 'varlik-bilgi', bolum: 'Pencere', kim: 'duman', poz: 'goster', hedef: 'css:[data-dk-panel="varliklar"]', tur: 'bilgi',
         metin: 'Varlıklar açıldı: oyunun resimleri ve sesleri burada. Yer yoksa yeni pencere sekme olarak eklenir.' },
@@ -54,7 +54,7 @@
           for (var i = 0; i < rows.length; i++) if (/Varlıklar paneli/.test(rows[i].textContent)) return 'css:.pal .mi[data-i="' + rows[i].getAttribute('data-i') + '"]';
           return 'css:.pal input';
         },
-        metin: 'Aradığını bulmanın en hızlı yolu Ctrl+K. Bas ve Varlıklar yaz, sonra Varlıklar paneli\'ni seç.',
+        metin: 'Aradığını bulmanın en hızlı yolu Ctrl+K. Bas ve Varlıklar yaz, sonra listeden Varlıklar paneli satırını seç.',
         gorev: 'Ctrl+K ile Varlıklar\'ı aç',
         ipucu: { kim: 'duman', metin: 'Ctrl+K sahneleri, karakterleri ve satırlarını da bulur.' },
         bitti: function () { return pg('varliklar'); } },

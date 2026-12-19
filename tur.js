@@ -220,22 +220,24 @@
       var start = sahneNesnesi(startId);
       if (!Array.isArray(start.blocks)) start.blocks = [];
       if (!start.blocks.length) start.title = 'Başlangıç';
-      var hedefSahneKur = function (id, baslik, x, y, metin) {
+      if (!start.bg && !start.bgUrl) start.bg = 'town';
+      var hedefSahneKur = function (id, baslik, x, y, metin, bg) {
         var sc = S.scenes[id] || null;
         if (!sc) Object.keys(S.scenes).forEach(function (k) { if (!sc && S.scenes[k] && S.scenes[k].title === baslik) { id = k; sc = S.scenes[k]; } });
         if (!sc) {
-          sc = { title: baslik, bg: null, x: x, y: y, blocks: [{ id: yeniKimlik('b'), t: 'narr', text: metin }] };
+          sc = { title: baslik, bg: bg || null, x: x, y: y, blocks: [{ id: yeniKimlik('b'), t: 'narr', text: metin }] };
           S.scenes[id] = sc;
         } else {
           if (!Array.isArray(sc.blocks)) sc.blocks = [];
+          if (bg && !sc.bg && !sc.bgUrl) sc.bg = bg;
           var varMi = sc.blocks.some(function (b) { return b && b.t === 'narr' && b.text && String(b.text).trim(); });
           if (!varMi) sc.blocks.push({ id: yeniKimlik('b'), t: 'narr', text: metin });
         }
         ozellikEkle(sc, 'id', id);
         return { id: id, nesne: sc };
       };
-      var h1 = hedefSahneKur('s-hizli-orman', 'Orman yolu', 420, 40, 'Ağaçların arasından ince bir yol geçiyor. Kuşlar uzaktan ötüyor.');
-      var h2 = hedefSahneKur('s-hizli-gol', 'Göl kıyısı', 420, 330, 'Gölün üstünde sabah sisi dağılıyor. Suda küçük halkalar beliriyor.');
+      var h1 = hedefSahneKur('s-hizli-orman', 'Orman yolu', 420, 40, 'Ağaçların arasından ince bir yol geçiyor. Kuşlar uzaktan ötüyor.', 'hills');
+      var h2 = hedefSahneKur('s-hizli-gol', 'Göl kıyısı', 420, 330, 'Gölün üstünde sabah sisi dağılıyor. Suda küçük halkalar beliriyor.', 'cliff_dry');
       if (!Array.isArray(S.chapters) || !S.chapters.length) S.chapters = [{ id: 'c1', name: '1. Bölüm', scenes: [] }];
       var bolum = S.chapters[0];
       if (!bolum || typeof bolum !== 'object') { bolum = { id: 'c1', name: '1. Bölüm', scenes: [] }; S.chapters[0] = bolum; }

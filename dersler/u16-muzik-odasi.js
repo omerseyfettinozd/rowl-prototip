@@ -151,7 +151,7 @@
         hazirla: function () { git('yaz'); try { if (window.DOCK && DOCK.closePanel && panelGorunur('ekicerik')) DOCK.closePanel('ekicerik'); } catch (e) { } },
         bitti: function () { return panelGorunur('oyna'); } },
       { id: 'baslik', bolum: 'Oyna', kim: 'duman', poz: 'goster', hedef: baslikHedefi, tur: 'eylem', bekleme: 900,
-        metin: 'Başlık düğmesine bas. Oyuncunun ek ekranlarını başlık ekranında bulursun.',
+        metin: 'Üstteki Başlık ekranı düğmesine bas. Oyuncunun ek ekranları orada durur.',
         gorev: 'Başlık ekranına git',
         bitti: function () { return ekran() === 'title'; } },
       { id: 'muzik-odasi', bolum: 'Oyna', kim: 'ayaz', poz: 'goster', tur: 'eylem', bekleme: 700,

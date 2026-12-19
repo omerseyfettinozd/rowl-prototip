@@ -71,7 +71,7 @@
       metin: 'Sahneye müzik koydun, bir satıra ses efekti ekleyip düzeyini ayarladın ve oyunda dinledin.',
       ipucu: 'Müzik bir sonraki sahnede de sürer; o sahnede başka müzik seçince değişir.'
     },
-    ogrenilenler: ['Sahne müziği: sahne boyunca çalar', 'Ses efekti: bir satırda bir kez çalar', 'Ses düzeyini kaydırıcıyla ayarlamak'],
+    ogrenilenler: ['Sahne müziği: sahne boyunca çalar', 'Ses efekti: bir satırda bir kez çalar', 'Ses seviyesini kaydırıcıyla ayarlamak'],
     alistirma: {
       baslik: 'Kendin dene',
       metin: 'Başka bir satıra dalga sesi ekle.',
@@ -122,7 +122,7 @@
       { id: 'ses-duzeyi', bolum: 'Efekt', kim: 'ayaz', poz: 'goster', hedef: function () { return 'css:[data-dk-panel="denetci"] input[type="range"][onchange^="fxSet(' + fxSira() + ',\'vol\'"]'; }, tur: 'eylem',
         hazirla: satirSecili,
         metin: 'Yağmur müziği bastırmasın. Seviye kaydırıcısını biraz sola çek.',
-        gorev: 'Ses düzeyini düşür',
+        gorev: 'Seviyeyi düşür',
         bitti: function () { var f = sesFx(); return !!(f && Number(f.vol) < 80); } },
       { id: 'oyna', bolum: 'Dinle', kim: 'duman', poz: 'goster', hedef: 'oyna', tur: 'eylem',
         metin: 'Oyna\'ya bas ve dinle: önce müzik, ilk satırda yağmur.',

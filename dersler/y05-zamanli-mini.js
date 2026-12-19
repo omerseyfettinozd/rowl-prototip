@@ -159,7 +159,7 @@
           try { var o = oy(); return !!(taban.qteBasildi || (qte0() && o && o.st && o.st.choice)); } catch (e) { return false; }
         } },
       { id: 'sure-bekle', bolum: 'Oyna', kim: 'duman', poz: 'dusun', hedef: 'css:.game', tur: 'eylem', bekleme: 800,
-        metin: 'Seçim çubuğu doluyor. Hiçbir şeye dokunma ve süre dolunca varsayılan yolu izle.',
+        metin: 'Seçim çubuğu eriyor. Hiçbir şeye dokunma; süre bitince varsayılan yol seçilir.',
         gorev: 'Sürenin dolmasını bekle',
         bitti: function () {
           try {

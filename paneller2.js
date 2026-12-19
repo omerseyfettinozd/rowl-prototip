@@ -488,6 +488,7 @@
     if (!list.length) {
       return emptyBox('search', 'Eşleşen değişken yok.', `<button class="b sec" data-a="p2VarReset">Aramayı temizle</button>`);
     }
+    const esyaAdi = x => { const e = (S.esyalar || []).find(y => y && y.id === x); return e ? (e.ad || String(x)) : null; };
     const rows = list.map(v => {
       const t = varTypeOf(v);
       const degerYazi = x => window.ROWL && typeof ROWL.degerMetni === 'function' ? ROWL.degerMetni(x) : (x === null || x === undefined ? '' : String(x));
@@ -507,11 +508,11 @@
       let detail = '';
       if (t === 'list') {
         const items = Array.isArray(v.v) ? v.v : [];
-        detail = items.map((x, i) => `<span style="display:inline-flex;gap:2px;align-items:center"><input class="p2-vin" style="width:104px" data-tur="degisken-liste-oge" value="${esc(x ?? '')}" onchange="P2.setVarListItem('${v.id}',${i},this.value)" aria-label="Liste öğesi ${i + 1}"><button class="ib" style="height:26px;width:26px" data-a="p2VarListDel" data-id="${v.id}" data-i="${i}" aria-label="Öğeyi sil">${ic('close', 12)}</button></span>`).join('') +
+        detail = items.map((x, i) => { const ad = esyaAdi(x); const alan = ad !== null ? `<span class="cap" style="display:inline-flex;align-items:center;height:26px;padding:0 8px">${esc(ad)}</span>` : `<input class="p2-vin" style="width:104px" data-tur="degisken-liste-oge" value="${esc(x ?? '')}" onchange="P2.setVarListItem('${v.id}',${i},this.value)" aria-label="Liste öğesi ${i + 1}">`; return `<span style="display:inline-flex;gap:2px;align-items:center">${alan}<button class="ib" style="height:26px;width:26px" data-a="p2VarListDel" data-id="${v.id}" data-i="${i}" aria-label="Öğeyi sil">${ic('close', 12)}</button></span>`; }).join('') +
           `<button class="b sec" style="height:26px;padding:0 9px" data-a="p2VarListAdd" data-id="${v.id}" data-tur="degisken-liste-ekle">${ic('plus', 12)}Öğe ekle</button>`;
       } else if (t === 'map') {
         const keys = (v.v && typeof v.v === 'object' && !Array.isArray(v.v)) ? Object.keys(v.v) : [];
-        detail = keys.map((k, i) => `<span style="display:inline-flex;gap:2px;align-items:center"><input class="p2-vin" style="width:82px" data-tur="degisken-sozluk-anahtar" value="${esc(k)}" onchange="P2.setVarMapKey('${v.id}',${i},this.value)" aria-label="Sözlük anahtarı"><span class="cap">:</span><input class="p2-vin" style="width:72px" data-tur="degisken-sozluk-deger" value="${esc(v.v[k] ?? '')}" onchange="P2.setVarMapVal('${v.id}',${i},this.value)" aria-label="Sözlük değeri"><button class="ib" style="height:26px;width:26px" data-a="p2VarMapDel" data-id="${v.id}" data-i="${i}" aria-label="Anahtarı sil">${ic('close', 12)}</button></span>`).join('') +
+        detail = keys.map((k, i) => { const kAd = esyaAdi(k), vAd = esyaAdi(v.v[k]); const kAlan = kAd !== null ? `<span class="cap" style="display:inline-flex;align-items:center;height:26px;padding:0 8px">${esc(kAd)}</span>` : `<input class="p2-vin" style="width:82px" data-tur="degisken-sozluk-anahtar" value="${esc(k)}" onchange="P2.setVarMapKey('${v.id}',${i},this.value)" aria-label="Sözlük anahtarı">`; const vAlan = vAd !== null ? `<span class="cap" style="display:inline-flex;align-items:center;height:26px;padding:0 8px">${esc(vAd)}</span>` : `<input class="p2-vin" style="width:72px" data-tur="degisken-sozluk-deger" value="${esc(v.v[k] ?? '')}" onchange="P2.setVarMapVal('${v.id}',${i},this.value)" aria-label="Sözlük değeri">`; return `<span style="display:inline-flex;gap:2px;align-items:center">${kAlan}<span class="cap">:</span>${vAlan}<button class="ib" style="height:26px;width:26px" data-a="p2VarMapDel" data-id="${v.id}" data-i="${i}" aria-label="Anahtarı sil">${ic('close', 12)}</button></span>`; }).join('') +
           `<button class="b sec" style="height:26px;padding:0 9px" data-a="p2VarMapAdd" data-id="${v.id}" data-tur="degisken-sozluk-ekle">${ic('plus', 12)}Anahtar ekle</button>`;
       } else if (t === 'num') {
         detail = `<label class="cap" style="display:inline-flex;gap:4px;align-items:center">En az <input class="p2-vin num" style="width:58px" type="number" data-tur="degisken-sinir-enaz" placeholder="—" value="${typeof v.min === 'number' ? esc(v.min) : ''}" onchange="P2.setVarLimit('${v.id}','min',this.value)" aria-label="En az değer"></label>` +

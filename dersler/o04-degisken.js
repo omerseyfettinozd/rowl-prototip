@@ -120,7 +120,7 @@
           }
         }
       ],
-      ipuclari: ['Oyna penceresinde Baştan oyna\'ya bas; Seçime atla seni hızlıca seçime götürür.']
+      ipuclari: ['Oyna penceresinde Baştan oyna\'ya bas; Seçime atla okumadığın satırda durur; seçim görünene kadar basmaya devam et.']
     },
     adimlar: [
       { id: 'neden', bolum: 'Değişken', kim: 'ayaz', poz: 'selam', hedef: null, tur: 'bilgi',
@@ -178,7 +178,7 @@
         hedef: function () { try { if (document.querySelector('.game .opt[data-a="oyPick"]:not([disabled])')) return 'css:.game .opt[data-a="oyPick"]:not([disabled])'; } catch (e) { } return 'css:.game'; },
         metin: function () { var r = secimBul(); var t = r && r.b.options[0] ? r.b.options[0].text : 'ilk seçeneği'; return 'Ekrana tıklayarak ilerle, seçimde “' + t + '” de. Sona kadar git.'; },
         gorev: 'İyi sona ulaş',
-        ipucu: { kim: 'duman', metin: 'Alttaki Seçime atla düğmesi seni hızlıca seçime götürür.' },
+        ipucu: { kim: 'duman', metin: 'Alttaki Seçime atla okumadığın satırda durur; seçim görünene kadar bas.' },
         bitti: function () { try { return !!(OY.st && OY.st.sid === taban.iyi); } catch (e) { return false; } } }
     ]
   };

@@ -938,7 +938,7 @@ body.dk-dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
 
 /* betik düzenleyici */
 .p2-code-wrap{flex:1;min-height:0;display:flex;background:var(--can);overflow:hidden;position:relative}
-.p2-gutter{width:40px;flex:none;padding:10px 8px 10px 0;text-align:right;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:20px;color:var(--t4);background:var(--win);user-select:none;overflow:hidden}
+.p2-gutter{width:40px;flex:none;margin:0;padding:10px 8px 10px 0;text-align:right;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:20px;color:var(--t4);background:var(--win);user-select:none;overflow:hidden}
 .p2-code-area{flex:1;min-width:0;position:relative;overflow:hidden}
 .p2-code-hl,.p2-code-ta{position:absolute;inset:0;margin:0;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:20px;tab-size:2;white-space:pre;overflow:auto;border:0;outline:0;resize:none}
 .p2-code-hl{pointer-events:none;color:var(--t1)}

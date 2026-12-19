@@ -62,7 +62,7 @@
         { metin: 'Alt başlığı değiştir', bitti: function () { var s = ekran('baslik'); var v = s && s.texts ? String(s.texts.sub || '') : ''; if (!('sub' in taban)) taban.sub = v; return !!v.trim() && v !== taban.sub; } },
         { metin: 'Oyunda seçimlere kadar git', bitti: function () { if (taban.izgaraGoruldu) return true; try { if (pg('oyna') && document.querySelector('.game .opts .opt')) taban.izgaraGoruldu = true; } catch (e) { } return !!taban.izgaraGoruldu; } }
       ],
-      ipuclari: ['Pencereler menüsünden Oyuncu arayüzü\'nü aç, Başlık ekranı\'nı seç, Alt başlık alanına yaz.', 'Oyunda Yeni oyun\'a bas; alttaki Seçime atla seni hızlıca seçime götürür.']
+      ipuclari: ['Pencereler menüsünden Oyuncu arayüzü\'nü aç, Başlık ekranı\'nı seç, Alt başlık alanına yaz.', 'Oyunda Yeni oyun\'a bas; alttaki Seçime atla okumadığın satırda durur; seçim görünene kadar bas.']
     },
     adimlar: [
       { id: 'neden', bolum: 'Arayüz', kim: 'ayaz', poz: 'selam', hedef: null, tur: 'bilgi',

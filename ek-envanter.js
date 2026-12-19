@@ -465,7 +465,7 @@
         ${secili ? `<div class="insp" style="padding:10px 0 0">
           <label><span class="lab">Ad</span><input class="field" value="${esc2(secili.ad)}" data-tur="esya-ad" onchange="${set('ad')}"></label>
           <label><span class="lab">Açıklama</span><textarea class="field" rows="2" style="height:auto;resize:vertical" data-tur="esya-aciklama" onchange="${set('aciklama')}">${esc2(secili.aciklama || '')}</textarea></label>
-          <label><span class="lab">Simge</span>${selHtml((ikonVarMi(secili.ikon) ? [...IKON_LISTE] : [...IKON_LISTE, secili.ikon]).filter((v, i, a) => v && a.indexOf(v) === i).map(n => [n, n]), secili.ikon || 'grid', `data-tur="esya-ikon" onchange="${set('ikon')}"`)}</label>
+          <label><span class="lab">Simge</span>${selHtml((ikonVarMi(secili.ikon) ? [...IKON_LISTE] : [...IKON_LISTE, secili.ikon]).filter((v, i, a) => v && a.indexOf(v) === i).map(n => [n, n === 'grid' ? 'Izgara' : n]), secili.ikon || 'grid', `data-tur="esya-ikon" onchange="${set('ikon')}"`)}</label>
           <label><span class="lab">Resim (isteğe bağlı)</span>${selHtml([['', 'Yok (simge kullanılır)'], ...(S_E()?.assets || []).map(a => [a.id, a.name])], secili.resim || '', `data-tur="esya-resim" onchange="${set('resim')}"`)}</label>
           <div style="display:flex;justify-content:flex-end"><button class="b sec" data-a="envItemDel" data-id="${esc2(secili.id)}" data-tur="esya-sil" style="color:var(--err)">${ic2('trash', 12)}Eşyayı sil</button></div>
         </div>` : ''}

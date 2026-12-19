@@ -96,7 +96,7 @@
           if (document.querySelector('.scrim .dlgw [data-x="1"]')) return 'css:.scrim .dlgw [data-x="1"]';
           var v = ilkSurum(); return 'css:' + VP + ' [data-a="b4VerYukle"][data-id="' + (v ? v.id : '') + '"]';
         },
-        metin: 'Listede ilk aldığın görüntünün Geri yükle düğmesine bas ve onayla.',
+        metin: 'En yeni iki görüntüden alttakini seç; o ilk aldığındır. Geri yükle düğmesine bas ve onayla.',
         gorev: 'İlk görüntüyü geri yükle',
         bitti: function () { var b = satir(); return !!(yeniSurumler().length >= 2 && b && String(b.text || '') === taban.metin); } },
       { id: 'gor', bolum: 'Geri dön', kim: 'duman', poz: 'goster', tur: 'bilgi',

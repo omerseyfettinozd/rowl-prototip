@@ -59,7 +59,7 @@
     },
     bitis: {
       metin: 'Sahneye bir yazı koydun, yerini ve boyunu ayarladın, sonra sahneyi oynattın.',
-      ipucu: 'Nesne listesinde alttaki nesne üstte çizilir; sırayı satırı sürükleyerek değiştirirsin.'
+      ipucu: 'Nesne listesinde alttaki nesne ekranda üste çizilir; sırayı, satırı sürükleyerek değiştirirsin.'
     },
     ogrenilenler: ['Sahne kipi: ekranın yerleşimi', 'Nesne eklemek ve yazısını değiştirmek', 'Sürükleyerek taşımak, Denetçi\'de boyutlamak', 'Sahneyi yerinde oynatmak'],
     alistirma: {
@@ -114,7 +114,7 @@
         gorev: 'Sahneyi oynat',
         bitti: function () { try { return !!U.stagePlay; } catch (e) { return false; } } },
       { id: 'yaza-don', bolum: 'Dene', kim: 'ayaz', poz: 'sevin', hedef: 'kip-yaz', tur: 'eylem',
-        metin: 'Yazın oyunda görünüyor. Üstteki Yaz sekmesiyle yazmaya dön.',
+        metin: 'Yazdığın metin oyunda görünüyor. Üstteki Yaz sekmesiyle yazmaya dön.',
         gorev: 'Yaz kipine dön',
         bitti: function () { try { return U.view === 'yaz'; } catch (e) { return false; } } }
     ]

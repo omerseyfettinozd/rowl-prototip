@@ -3,6 +3,7 @@
    Yalnız Yüz katmanı kullanılır: örnek resimler tam boy olduğundan gövde/kıyafet katmanı yüzü örterdi.
    Ek pencere: Karakter; satır adımında kapanır. */
 (window.ROWL_DERSLER = window.ROWL_DERSLER || []).push((function () {
+  var kisa = function (x) { x = String(x || '').replace(/<[^>]*>/g, '').trim(); return x.length <= 28 ? x : x.slice(0, 28).replace(/\s+\S*$/, '').replace(/[.,;:!?]+$/, '') + '…'; };
   var Y = function () { return (window.TUR && window.TUR.yardim) || {}; };
   var git = function (v) { try { var y = Y(); (y.goGuvenli || y.git)(v); } catch (e) { } };
   var renderle = function () { try { if (typeof render === 'function') render(); } catch (e) { } };
@@ -104,7 +105,7 @@
       gorevler: [
         { metin: 'Karakterin Harman süresini 0,5 sn yap', bitti: function () { var c = karakter(); return !!(c && Number(c.harman) > 0); } }
       ],
-      ipuclari: ['Karakter penceresinde İfadeler sekmesinin altında İfade harmanı bölümü var.']
+      ipuclari: ['Oyna açıksa önce Kapat\'a bas. Karakterler\'den karakterini aç; İfadeler sekmesinin altında İfade harmanı bölümü var.']
     },
     adimlar: [
       { id: 'neden', bolum: 'İfade', kim: 'ayaz', poz: 'selam', hedef: null, tur: 'bilgi',
@@ -134,7 +135,7 @@
           if (n && document.querySelector('#menu .ecard')) return 'css:#menu .ecard[data-x="' + n.id + '"]';
           return 'css:[data-dk-panel="denetci"] [data-a="exprPick"]';
         },
-        metin: function () { var r = satirBul(), t = r ? String(r.b.text || '').slice(0, 28) : ''; return (t ? '“' + t + '” satırını seçtim. ' : '') + 'Sağda Yüz ifadesi\'ne bas ve “' + ifadeAdi() + '” ifadesini seç.'; },
+        metin: function () { var r = satirBul(), t = r ? kisa(r.b.text) : ''; return (t ? '“' + t + '” satırını seçtim. ' : '') + 'Sağda Yüz ifadesi\'ne bas ve “' + ifadeAdi() + '” ifadesini seç.'; },
         gorev: 'Yeni ifadeyi satıra ver',
         bitti: function () { var r = satirBul(), n = yeniIfade(); return !!(r && n && r.b.face === n.id); } },
       { id: 'oyna', bolum: 'Oyunda gör', kim: 'ayaz', poz: 'goster', hedef: 'oyna', tur: 'eylem',
@@ -143,7 +144,7 @@
         gorev: 'Oyna\'ya bas',
         bitti: function () { return pg('oyna'); } },
       { id: 'gor', bolum: 'Oyunda gör', kim: 'duman', poz: 'goster', hedef: 'css:.game', tur: 'eylem', bekleme: 1500,
-        metin: function () { var r = satirBul(), t = r ? String(r.b.text || '').slice(0, 28) : ''; return 'Ekrana tıklayarak ilerle' + (t ? ' ve “' + t + '” satırına gel' : '') + '. Karakter yeni yüzüyle konuşur.'; },
+        metin: function () { var r = satirBul(), t = r ? kisa(r.b.text) : ''; return 'Ekrana tıklayarak ilerle' + (t ? ' ve “' + t + '” satırına gel' : '') + '. Karakter yeni yüzüyle konuşur.'; },
         gorev: 'Yeni yüzü oyunda gör',
         bitti: function () {
           if (taban.goruldu) return true;

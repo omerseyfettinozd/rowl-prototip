@@ -233,6 +233,13 @@
   } catch (e) { }
 
   /* ---- değer yazısı: liste/sözlük için kısa yazım ---- */
+  function esyaGorunenAdi(x) {
+    try {
+      var esyalar = (typeof S !== 'undefined' && S.esyalar) || [];
+      var e = esyalar.find(function (y) { return y && y.id === x; });
+      return e ? (e.ad || String(x)) : String(x);
+    } catch (err) { return String(x); }
+  }
   R.degerMetni = function (v, derinlik) {
     if (v === null || v === undefined) return '';
     if (typeof v === 'boolean') return v ? 'Evet' : 'Hayır';
@@ -245,8 +252,9 @@
       var ks = Object.keys(v);
       if (!ks.length) return '—';
       if ((derinlik || 0) > 2) return '…';
-      return ks.map(function (k) { return k + ': ' + R.degerMetni(v[k], (derinlik || 0) + 1); }).join(', ');
+      return ks.map(function (k) { return esyaGorunenAdi(k) + ': ' + R.degerMetni(v[k], (derinlik || 0) + 1); }).join(', ');
     }
+    if (typeof v === 'string') return esyaGorunenAdi(v);
     return String(v);
   };
 
