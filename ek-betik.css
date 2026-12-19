@@ -103,3 +103,19 @@
 @media (prefers-reduced-motion:reduce){
   .betik-blok,.betik-mod-satir{transition:none}
 }
+
+/* P2: telefon — Lua sembol şeridi ve kod alanı ekran genişliğine sığar, uzun satır yatay kaydırılır */
+.betik-sembol{display:none}
+@media (max-width:760px), (max-height:500px) and (orientation:landscape){
+  .betik-sembol{position:fixed;left:0;right:0;bottom:0;z-index:52;display:flex;align-items:center;gap:4px;padding:4px 6px;border-radius:0;overflow-x:auto;scrollbar-width:none}
+  .betik-sembol::-webkit-scrollbar{display:none}
+  html .betik-sembol .betik-sembol-btn{flex:none;min-width:44px;min-height:44px;height:44px;padding:0 10px;border-radius:8px;background:var(--rai);color:var(--t1);font:600 15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;display:inline-flex;align-items:center;justify-content:center}
+  .betik-sembol-btn:active{background:var(--acc-soft);color:var(--acc-t)}
+  html.betik-sembol-acik .p2-wrap{padding-bottom:var(--bs-h,44px)}
+  .betik-kod-wrap,.betik-kod-wrap .p2-code-area{max-width:100%;min-width:0}
+  .p2-wrap,.betik-ust,.betik-ust2,.betik-kaydir{max-width:100%;min-width:0;box-sizing:border-box}
+  .betik-cikti,.betik-lua-one,.betik-sema-json,.betik-mod-agac{max-width:100%;box-sizing:border-box}
+}
+@media (max-height:500px) and (orientation:landscape){
+  html .betik-sembol .betik-sembol-btn{min-height:36px;height:36px}
+}

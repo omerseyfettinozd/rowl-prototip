@@ -2,6 +2,14 @@
    tıklayınca eşyayı çantaya ver, oyunda dene. Hikâyem'e kendi küçük sahnesini ("Eski oda") ve gerekirse bir Çanta listesi ekler.
    Ek pencere: Eşyalar (Sahne adımında kapanır), sonra Oyna. */
 (window.ROWL_DERSLER = window.ROWL_DERSLER || []).push((function () {
+  var Tq = function (s) { try { var e = document.querySelector(s); return !!(e && e.getClientRects().length); } catch (x) { return false; } };
+  var Ttel = function () { try { return !!(window.TUR && TUR.yardim && TUR.yardim.isTelefon && TUR.yardim.isTelefon()); } catch (x) { return false; } };
+  var Tpen = function (pid, tumu) { return function () { if (pid && Tq('#menu [data-dk-toggle="' + pid + '"]')) return 'css:#menu [data-dk-toggle="' + pid + '"]'; if (tumu && Tq('#menu [data-dk-tumu]')) return 'css:#menu [data-dk-tumu]'; if (Tq('.mi[data-tur="pencereler"]')) return 'pencereler'; return 'diger-menu-ac'; }; };
+  var Tdig = function (dt) { return function () { return Tq('.mi[data-tur="' + dt + '"]') ? 'css:.mi[data-tur="' + dt + '"]' : 'diger-menu-ac'; }; };
+  var Tgm = function (sel) { return function () { return Tq(sel) ? 'css:' + sel : 'css:.game [data-a="oyQmenu"]'; }; };
+  var Tpan = function (pid, etiket) { return function () { if (Tq('[data-a="dkMobileTab"][data-p="' + pid + '"]')) return 'css:[data-a="dkMobileTab"][data-p="' + pid + '"]'; if (etiket) { var m = document.querySelectorAll('.mi[role="menuitem"]'); for (var i = 0; i < m.length; i++) if (m[i].textContent.trim() === etiket && m[i].getClientRects().length) return 'css:.mi[role="menuitem"][data-i="' + m[i].getAttribute('data-i') + '"]'; if (Tq('[data-a="dkMobileTab"]')) return 'css:[data-a="dkMobileAddTab"]'; } return 'css:[data-a="dkMobilePanelSecici"]'; }; };
+  var Tson = function (h, pid, et) { return function () { var hh = typeof h === 'function' ? h() : h, x = null; try { if (hh) x = TUR.yardim.hedefBul(hh); } catch (e) { } return x ? hh : Tpan(pid, et)(); }; };
+  var Tson2 = function (dersId, adimId, pid, et) { return function () { var d = (window.ROWL_DERSLER || []).filter(function (x) { return x.id === dersId; })[0]; var st = d ? d.adimlar.filter(function (a) { return a.id === adimId; })[0] : null; return Tson(st ? st.hedef : null, pid, et)(); }; };
   var Y = function () { return (window.TUR && window.TUR.yardim) || {}; };
   var git = function (v) { try { var y = Y(); (y.goGuvenli || y.git)(v); } catch (e) { } };
   var renderle = function () { try { if (typeof render === 'function') render(); } catch (e) { } };
@@ -128,7 +136,7 @@
     adimlar: [
       { id: 'neden', bolum: 'Eşya', kim: 'ayaz', poz: 'selam', hedef: null, tur: 'bilgi',
         metin: 'Noktala-tıkla oyunlarında oyuncu sahnedeki şeylere tıklar ve bulduğu eşyayı çantasına koyar. Önce eşyanın kendisini tanımlayacağız.' },
-      { id: 'esyalar', bolum: 'Eşya', kim: 'ayaz', poz: 'goster', tur: 'eylem',
+      { id: 'esyalar', telefonMetin: '⋯ menüsünden Pencereler\'i aç, Tüm pencereler\'e bas ve Eşyalar\'ı seç. Oyundaki eşyalar burada tanımlanır.', telefonHedef: Tpen('esyalar', true), bolum: 'Eşya', kim: 'ayaz', poz: 'goster', tur: 'eylem',
         hedef: function () { return menuAcik() ? 'css:[data-dk-toggle="esyalar"]' : 'pencereler'; },
         hazirla: function () { git('yaz'); },
         metin: 'Pencereler\'e bas ve Eşyalar\'ı seç. Oyundaki eşyalar burada tanımlanır.',
@@ -140,7 +148,7 @@
         gorev: 'Paslı anahtar adında bir eşya ekle', gosterim: { eylem: 'yaz', metin: 'Paslı anahtar' },
         ipucu: { kim: 'duman', metin: 'Yeni eşya listenin sonuna eklenir ve adı seçili gelir.' },
         bitti: function () { return esyaAdli(); } },
-      { id: 'cekmece', bolum: 'Tıklanabilir nesne', kim: 'ayaz', poz: 'goster', tur: 'eylem',
+      { id: 'cekmece', telefonMetin: function () { try { if (U.view !== 'sahne') return 'Alttaki Sahne sekmesine bas. Eşyayı bir nesneye bağlayacağız.'; } catch (e) { } return 'Sahnede Çekmece\'ye dokun. Oyuncu da ona dokunacak.'; }, telefonHedef: function () { try { if (U.view !== 'sahne') return 'kip-sahne'; } catch (e) { } return taban.cekmeceId ? 'css:#stage .ob[data-o="' + taban.cekmeceId + '"]' : 'sahne-tuval'; }, bolum: 'Tıklanabilir nesne', kim: 'ayaz', poz: 'goster', tur: 'eylem',
         hazirla: function () { kapat('esyalar'); },
         hedef: function () {
           try { if (U.view !== 'sahne') return 'kip-sahne'; } catch (e) { }

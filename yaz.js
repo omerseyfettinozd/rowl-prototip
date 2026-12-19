@@ -434,6 +434,46 @@ window.addEventListener('keydown', e => {
   }
 }, true);
 
+/* F1-6: Android ekran klavyesinde (kompozisyon açıkken keydown = Unidentified/229, isComposing) Enter ve boş satırda Backspace
+   keydown'a hiç düşmeyebilir; beforeinput yedeği. keydown işleyicisi olayı zaten karşıladıysa (preventDefault) beforeinput gelmez → çift tetikleme yok. */
+let _yazShiftEnter = 0;
+window.addEventListener('keydown', e => { if (e.key === 'Enter' && e.shiftKey) _yazShiftEnter = Date.now(); }, true);
+window.addEventListener('beforeinput', e => {
+  const it = e.inputType; if (!it) return;
+  const tx = e.target.closest && e.target.closest('.doc .blk .tx[data-keep]'); if (!tx) return;
+  const para = it === 'insertParagraph' || it === 'insertLineBreak';
+  const geri = it === 'deleteContentBackward';
+  if (!para && !geri) return;
+  if (para && Date.now() - _yazShiftEnter < 400) return; /* Shift+Enter: tarayıcı varsayılanı */
+  const keep = tx.dataset.keep || '';
+  const blkEl = tx.closest('.blk[data-b]'); if (!blkEl) return;
+  const id = blkEl.dataset.b; const [b] = blockById(id); if (!b) return;
+  const off = yazSecimOffsetleri(tx) || [0, 0]; const txt = tx.textContent;
+  if (keep.charAt(0) === 't' && (b.t === 'line' || b.t === 'narr')) {
+    if (para) {
+      e.preventDefault();
+      if (off[0] >= txt.length && off[1] >= txt.length) blkEkle(id, 'alt', '');
+      else blkEkle(id, 'alt', txt.slice(off[1]), { once: txt.slice(0, off[0]) });
+    } else if (txt === '') {
+      const [, sid] = blockById(id);
+      if (S.scenes[sid].blocks.length > 1) { e.preventDefault(); blkSil(id, true); }
+    }
+    return;
+  }
+  if (keep.charAt(0) === 'o' && b.t === 'choice') {
+    const i = +keep.slice(keep.lastIndexOf('_') + 1);
+    if (para) {
+      e.preventDefault();
+      if (i + 1 < b.options.length) blkOpt(id, i + 1, 0);
+      else { mut('Seçenek', () => b.options.push({ text: '', to: null })); blkOpt(id, i + 1, 0); }
+    } else if (txt === '' && b.options.length > 1) { e.preventDefault(); optSil(id, i, true); }
+  }
+}, true);
+/* "Yazmaya başla" girişinde "/" (IME'de keydown key=Unidentified olabilir) */
+function nlBeforeInput(e, inp) {
+  if (e.inputType === 'insertText' && e.data === '/' && !inp.value) { e.preventDefault(); menu(inp, blockAddItems(), { hot: 0, onEsc: () => inp.focus() }); }
+}
+
 A.goScene = el => { U.scene = el.dataset.s; const l = lastLine(U.scene); U.sel = l ? { k: 'block', id: l.id } : { k: 'scene', id: U.scene }; render(); };
 
 const SLASH = [['line', 'Konuşma', 'talk', 'Enter'], ['narr', 'Anlatım', 'book'], ['choice', 'Seçim', 'choice'], ['jump', 'Sahneye git', 'jump'], ['cond', 'Koşul', 'cond'], '-', ['bg', 'Arka plan', 'image'], ['music', 'Müzik', 'music']];
@@ -893,7 +933,7 @@ SAYFA.yaz = {
       <h1 contenteditable="true" spellcheck="false" data-keep="title" data-tur="sahne-adi" oninput="titleEdit(this)" onkeydown="titleKey(event,this)" onblur="titleBitir(this)">${esc(s.title)}</h1>
       <div class="chips">${s.bg || s.bgUrl ? `<button class="chip" data-a="selScene" data-f="bg" data-tur="arka-plan">${ic('image', 13)}${esc({ cliff: 'Fener, gece', town: 'Kasaba, akşam', hills: 'Vadi, sis' }[s.bg] || 'Özel arka plan')}</button>` : `<button class="chip add" data-a="selScene" data-f="bg" data-tur="arka-plan">${ic('image', 13)}Arka plan seç</button>`}<button class="chip" data-a="selScene" data-f="music" data-tur="sahne-muzik-rozet">${ic('music', 13)}${esc(s.music || 'Önceki müzik')}</button><button class="chip add" data-a="selScene" data-f="atm" data-tur="atmosfer-rozet">${ic('plus', 12)}Atmosfer</button></div>
       ${(s.blocks || []).map(blockHtml).join('')}
-      <div class="newline" data-tur="yeni-blok">${ic('plus', 14, 'var(--t4)')}<input id="nl" placeholder="Yazmaya başla ya da / ile ekle" onkeydown="nlKey(event,this)" aria-label="Yeni satır"></div>
+      <div class="newline" data-tur="yeni-blok">${ic('plus', 14, 'var(--t4)')}<input id="nl" placeholder="Yazmaya başla ya da / ile ekle" onkeydown="nlKey(event,this)" onbeforeinput="nlBeforeInput(event,this)" aria-label="Yeni satır"></div>
     </div></div><button class="fab" data-a="fabYaz" aria-label="Ekle">${ic('plus', 24, 'currentColor', 2)}</button>`;
   },
   sonra(kok) { if (!kok || kok._bagli) return; kok._bagli = true; },

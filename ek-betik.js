@@ -1625,4 +1625,60 @@
   W.RowlBetikPanelHtml = panelHtml;
   W.RowlBetikKodDegisti = kodDegisti;
   try { tarayiciBagla(); } catch (e) { }
+
+  /* P2 (M2-9): telefonda Lua kutusu odaktayken klavyenin üstünde sembol şeridi (Tab ( ) { } [ ] " = . gibi) */
+  function sembolSeridiKur() {
+    if (typeof document === 'undefined' || !document.body) return;
+    var TUSLAR = [['Tab', '  '], ['(', '('], [')', ')'], ['{', '{'], ['}', '}'], ['[', '['], [']', ']'], ['"', '"'], ["'", "'"], ['=', '='], ['.', '.'], [',', ','], [':', ':'], ['#', '#'], ['==', '=='], ['~=', '~='], ['end', 'end'], ['then', 'then'], ['do', 'do'], ['function', 'function']];
+    var serit = null;
+    var telefon = function () { return window.matchMedia && matchMedia('(max-width:760px), (max-height:500px) and (orientation:landscape)').matches; };
+    function yerles() {
+      if (!serit) return;
+      var vv = window.visualViewport;
+      var kb = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
+      serit.style.bottom = kb + 'px';
+      document.documentElement.style.setProperty('--bs-h', (serit.offsetHeight || 44) + 'px');
+    }
+    function ekle(ta, t) {
+      ta.focus();
+      var tamam = false;
+      try { tamam = document.execCommand('insertText', false, t); } catch (e) { }
+      if (!tamam) {
+        var bas = ta.selectionStart || 0, son = ta.selectionEnd || bas;
+        ta.value = ta.value.slice(0, bas) + t + ta.value.slice(son);
+        try { ta.setSelectionRange(bas + t.length, bas + t.length); } catch (e) { }
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+    function kapat() {
+      if (serit) { serit.remove(); serit = null; }
+      if (document.documentElement.classList.contains('betik-sembol-acik')) document.documentElement.classList.remove('betik-sembol-acik');
+    }
+    function esitle() {
+      var ae = document.activeElement;
+      var uygun = ae && ae.id === 'p2-lua-ta' && telefon() && document.documentElement.classList.contains('klavye-acik');
+      if (!uygun) { kapat(); return; }
+      if (!serit) {
+        serit = document.createElement('div');
+        serit.className = 'fl betik-sembol';
+        serit.setAttribute('role', 'toolbar');
+        serit.setAttribute('aria-label', 'Lua sembolleri');
+        serit.innerHTML = TUSLAR.map(function (k, i) { return '<button type="button" class="betik-sembol-btn" data-bs="' + i + '" aria-label="' + (k[0] === 'Tab' ? 'Girinti (Tab)' : k[0]) + '">' + k[0] + '</button>'; }).join('');
+        serit.addEventListener('pointerdown', function (e) { if (e.target.closest('[data-bs]')) e.preventDefault(); });
+        serit.addEventListener('click', function (e) {
+          var b = e.target.closest('[data-bs]');
+          var ta = document.getElementById('p2-lua-ta');
+          if (b && ta) ekle(ta, TUSLAR[+b.dataset.bs][1]);
+        });
+        document.body.appendChild(serit);
+        if (!document.documentElement.classList.contains('betik-sembol-acik')) document.documentElement.classList.add('betik-sembol-acik');
+      }
+      yerles();
+    }
+    document.addEventListener('focusin', function () { setTimeout(esitle, 80); });
+    document.addEventListener('focusout', function () { setTimeout(esitle, 120); });
+    if (window.visualViewport) { window.visualViewport.addEventListener('resize', function () { setTimeout(esitle, 80); }); window.visualViewport.addEventListener('scroll', yerles); }
+    try { new MutationObserver(function () { esitle(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); } catch (e) { }
+  }
+  try { sembolSeridiKur(); } catch (e) { }
 })();

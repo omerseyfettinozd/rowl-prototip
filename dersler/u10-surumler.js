@@ -1,6 +1,14 @@
 /* V4 Ustalık 10 (DERS-PLANI-V4.md U10, eski d24): sürümlerle güvende çalış. Anlık görüntü al, bir satırı değiştir,
    değişik hâlin de görüntüsünü al, ilk görüntüyü geri yükle. Fark göstermek alıştırmada. Ek pencere: Sürümler. */
 (window.ROWL_DERSLER = window.ROWL_DERSLER || []).push((function () {
+  var Tq = function (s) { try { var e = document.querySelector(s); return !!(e && e.getClientRects().length); } catch (x) { return false; } };
+  var Ttel = function () { try { return !!(window.TUR && TUR.yardim && TUR.yardim.isTelefon && TUR.yardim.isTelefon()); } catch (x) { return false; } };
+  var Tpen = function (pid, tumu) { return function () { if (pid && Tq('#menu [data-dk-toggle="' + pid + '"]')) return 'css:#menu [data-dk-toggle="' + pid + '"]'; if (tumu && Tq('#menu [data-dk-tumu]')) return 'css:#menu [data-dk-tumu]'; if (Tq('.mi[data-tur="pencereler"]')) return 'pencereler'; return 'diger-menu-ac'; }; };
+  var Tdig = function (dt) { return function () { return Tq('.mi[data-tur="' + dt + '"]') ? 'css:.mi[data-tur="' + dt + '"]' : 'diger-menu-ac'; }; };
+  var Tgm = function (sel) { return function () { return Tq(sel) ? 'css:' + sel : 'css:.game [data-a="oyQmenu"]'; }; };
+  var Tpan = function (pid, etiket) { return function () { if (Tq('[data-a="dkMobileTab"][data-p="' + pid + '"]')) return 'css:[data-a="dkMobileTab"][data-p="' + pid + '"]'; if (etiket) { var m = document.querySelectorAll('.mi[role="menuitem"]'); for (var i = 0; i < m.length; i++) if (m[i].textContent.trim() === etiket && m[i].getClientRects().length) return 'css:.mi[role="menuitem"][data-i="' + m[i].getAttribute('data-i') + '"]'; if (Tq('[data-a="dkMobileTab"]')) return 'css:[data-a="dkMobileAddTab"]'; } return 'css:[data-a="dkMobilePanelSecici"]'; }; };
+  var Tson = function (h, pid, et) { return function () { var hh = typeof h === 'function' ? h() : h, x = null; try { if (hh) x = TUR.yardim.hedefBul(hh); } catch (e) { } return x ? hh : Tpan(pid, et)(); }; };
+  var Tson2 = function (dersId, adimId, pid, et) { return function () { var d = (window.ROWL_DERSLER || []).filter(function (x) { return x.id === dersId; })[0]; var st = d ? d.adimlar.filter(function (a) { return a.id === adimId; })[0] : null; return Tson(st ? st.hedef : null, pid, et)(); }; };
   var Y = function () { return (window.TUR && window.TUR.yardim) || {}; };
   var git = function (v) { try { var y = Y(); (y.goGuvenli || y.git)(v); } catch (e) { } };
   var renderle = function () { try { if (typeof render === 'function') render(); } catch (e) { } };
@@ -78,7 +86,7 @@
         metin: 'Sürümler penceresini açtım. Anlık görüntü al\'a bas.',
         gorev: 'Anlık görüntü al',
         bitti: function () { return !!ilkSurum(); } },
-      { id: 'degistir', bolum: 'Değişiklik', kim: 'ayaz', poz: 'goster', tur: 'eylem',
+      { id: 'degistir', telefonHedef: Tson2('u10-surumler','degistir','yaz'), bolum: 'Değişiklik', kim: 'ayaz', poz: 'goster', tur: 'eylem',
         hazirla: satiriSec,
         hedef: function () { var b = satir(); return 'css:.tx[data-keep="t' + (b ? b.id : '') + '"]'; },
         metin: 'Şimdi bu satırı değiştir; örneğin sonuna birkaç sözcük ekle.',
@@ -99,7 +107,7 @@
         metin: 'En yeni iki görüntüden alttakini seç; o ilk aldığındır. Geri yükle düğmesine bas ve onayla.',
         gorev: 'İlk görüntüyü geri yükle',
         bitti: function () { var b = satir(); return !!(yeniSurumler().length >= 2 && b && String(b.text || '') === taban.metin); } },
-      { id: 'gor', bolum: 'Geri dön', kim: 'duman', poz: 'goster', tur: 'bilgi',
+      { id: 'gor', telefonHedef: Tson2('u10-surumler','gor','yaz'), bolum: 'Geri dön', kim: 'duman', poz: 'goster', tur: 'bilgi',
         hazirla: satiriSec,
         hedef: function () { var b = satir(); return 'css:.tx[data-keep="t' + (b ? b.id : '') + '"]'; },
         metin: 'Satır eski hâline döndü. Değiştirdiğin hâl de listede duruyor; istersen ona da dönebilirsin.' }

@@ -1,6 +1,14 @@
 /* V4 Tür 1 (DERS-PLANI-V4.md Y1, eski d01b): hazır şablonla yeni proje aç, oynat, örnekleri tanı, Hikâyem'e dön.
    Ek pencere: Oyna. Hikâyem'e dokunulmaz: şablon ayrı proje olarak açılır, ders sonunda Hikâyem yeniden açılır. */
 (window.ROWL_DERSLER = window.ROWL_DERSLER || []).push((function () {
+  var Tq = function (s) { try { var e = document.querySelector(s); return !!(e && e.getClientRects().length); } catch (x) { return false; } };
+  var Ttel = function () { try { return !!(window.TUR && TUR.yardim && TUR.yardim.isTelefon && TUR.yardim.isTelefon()); } catch (x) { return false; } };
+  var Tpen = function (pid, tumu) { return function () { if (pid && Tq('#menu [data-dk-toggle="' + pid + '"]')) return 'css:#menu [data-dk-toggle="' + pid + '"]'; if (tumu && Tq('#menu [data-dk-tumu]')) return 'css:#menu [data-dk-tumu]'; if (Tq('.mi[data-tur="pencereler"]')) return 'pencereler'; return 'diger-menu-ac'; }; };
+  var Tdig = function (dt) { return function () { return Tq('.mi[data-tur="' + dt + '"]') ? 'css:.mi[data-tur="' + dt + '"]' : 'diger-menu-ac'; }; };
+  var Tgm = function (sel) { return function () { return Tq(sel) ? 'css:' + sel : 'css:.game [data-a="oyQmenu"]'; }; };
+  var Tpan = function (pid, etiket) { return function () { if (Tq('[data-a="dkMobileTab"][data-p="' + pid + '"]')) return 'css:[data-a="dkMobileTab"][data-p="' + pid + '"]'; if (etiket) { var m = document.querySelectorAll('.mi[role="menuitem"]'); for (var i = 0; i < m.length; i++) if (m[i].textContent.trim() === etiket && m[i].getClientRects().length) return 'css:.mi[role="menuitem"][data-i="' + m[i].getAttribute('data-i') + '"]'; if (Tq('[data-a="dkMobileTab"]')) return 'css:[data-a="dkMobileAddTab"]'; } return 'css:[data-a="dkMobilePanelSecici"]'; }; };
+  var Tson = function (h, pid, et) { return function () { var hh = typeof h === 'function' ? h() : h, x = null; try { if (hh) x = TUR.yardim.hedefBul(hh); } catch (e) { } return x ? hh : Tpan(pid, et)(); }; };
+  var Tson2 = function (dersId, adimId, pid, et) { return function () { var d = (window.ROWL_DERSLER || []).filter(function (x) { return x.id === dersId; })[0]; var st = d ? d.adimlar.filter(function (a) { return a.id === adimId; })[0] : null; return Tson(st ? st.hedef : null, pid, et)(); }; };
   var Y = function () { return (window.TUR && window.TUR.yardim) || {}; };
   var git = function (v) { try { var y = Y(); (y.goGuvenli || y.git)(v); } catch (e) { } };
   var pg = function (id) { try { return !!(window.DOCK && DOCK.panelGorunur && DOCK.panelGorunur(id)); } catch (e) { return false; } };
@@ -76,7 +84,7 @@
         metin: 'Proje oluştur\'a bas. Şablon, Hikâyem\'den ayrı yeni bir proje olarak açılır.',
         gorev: 'Proje oluştur',
         bitti: function () { return !sablonKutusu() && !projeler() && !hikayemMi(); } },
-      { id: 'oyna', bolum: 'Oyna', kim: 'ayaz', poz: 'goster', tur: 'eylem', bekleme: 900,
+      { id: 'oyna', telefonMetin: 'Oyna\'ya bas, sonra ekrana dokunup bir satır ilerle. Şablon baştan çalışıyor.', bolum: 'Oyna', kim: 'ayaz', poz: 'goster', tur: 'eylem', bekleme: 900,
         hedef: function () { return pg('oyna') ? 'css:.game' : 'oyna'; },
         hazirla: function () { git('yaz'); },
         metin: 'Oyna\'ya bas, sonra ekrana tıklayıp bir satır ilerle. Şablon baştan çalışıyor.',
@@ -90,7 +98,7 @@
         metin: 'Projeler sayfasına geri dön. Proje adına bas ve Projeler\'i seç.',
         gorev: 'Projeler sayfasına dön',
         bitti: function () { return projeler(); } },
-      { id: 'ornekler', bolum: 'Örnekler', kim: 'ayaz', poz: 'goster', hedef: 'css:[data-tur="ornekler-girisi"]', tur: 'eylem',
+      { id: 'ornekler', telefonMetin: 'Örnekler\'e bas. Fener Kulesi gibi tam örnekleri buradan tek dokunuşla açabilirsin.', bolum: 'Örnekler', kim: 'ayaz', poz: 'goster', hedef: 'css:[data-tur="ornekler-girisi"]', tur: 'eylem',
         hazirla: function () { taban.ornekBakildi = false; },
         metin: 'Soldaki Örnekler\'e bas. Fener Kulesi gibi tam örnekleri buradan tek tıkla açabilirsin.',
         gorev: 'Örnekler bölümüne bak',

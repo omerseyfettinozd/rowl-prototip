@@ -1,5 +1,9 @@
 /* V4 Temel 5 (DERS-PLANI-V4.md T5): baştan oyna, geri al, kaydet. Ek pencere: Oyna. */
 (window.ROWL_DERSLER = window.ROWL_DERSLER || []).push((function () {
+  var Tq = function (s) { try { var e = document.querySelector(s); return !!(e && e.getClientRects().length); } catch (x) { return false; } };
+  var Ttel = function () { try { return !!(window.TUR && TUR.yardim && TUR.yardim.isTelefon && TUR.yardim.isTelefon()); } catch (x) { return false; } };
+  var Tpen = function (pid, tumu) { return function () { if (pid && Tq('#menu [data-dk-toggle="' + pid + '"]')) return 'css:#menu [data-dk-toggle="' + pid + '"]'; if (tumu && Tq('#menu [data-dk-tumu]')) return 'css:#menu [data-dk-tumu]'; if (Tq('.mi[data-tur="pencereler"]')) return 'pencereler'; return 'diger-menu-ac'; }; };
+  var Tdig = function (dt) { return function () { return Tq('.mi[data-tur="' + dt + '"]') ? 'css:.mi[data-tur="' + dt + '"]' : 'diger-menu-ac'; }; };
   var Y = function () { return (window.TUR && window.TUR.yardim) || {}; };
   var git = function (v) { try { var y = Y(); (y.goGuvenli || y.git)(v); } catch (e) { } };
   var pg = function (id) { try { return !!(window.DOCK && DOCK.panelGorunur && DOCK.panelGorunur(id)); } catch (e) { return false; } };
@@ -32,18 +36,18 @@
     adimlar: [
       { id: 'neden', bolum: 'Oyna', kim: 'ayaz', poz: 'selam', hedef: null, tur: 'bilgi',
         metin: 'Yazdığını oyuncu gibi denemek, eksikleri erken görmenin en kolay yolu.' },
-      { id: 'oyna', bolum: 'Oyna', kim: 'ayaz', poz: 'goster', hedef: 'oyna', tur: 'eylem',
+      { id: 'oyna', telefonMetin: 'Sağ üstteki Oyna düğmesine bas. Oyun tam ekran açılır ve baştan başlar.', bolum: 'Oyna', kim: 'ayaz', poz: 'goster', hedef: 'oyna', tur: 'eylem',
         hazirla: function () { try { Y().secimSifirla && Y().secimSifirla(); } catch (e) { } },
         metin: 'Sağ üstteki Oyna düğmesine bas. Oyunun ayrı bir pencerede baştan başlar.',
         gorev: 'Oyna\'ya bas',
         bitti: oynaAcik },
-      { id: 'ilerle', bolum: 'Oyna', kim: 'duman', poz: 'goster', tur: 'eylem', bekleme: 2500,
+      { id: 'ilerle', telefonMetin: 'Oyun ekranına dokunarak satırları ilerlet. Seçime gelince birini seç.', bolum: 'Oyna', kim: 'duman', poz: 'goster', tur: 'eylem', bekleme: 2500,
         hedef: function () { try { if (document.querySelector('.game .opt[data-a="oyPick"]:not([disabled])')) return 'css:.game .opt[data-a="oyPick"]:not([disabled])'; } catch (e) { } return 'css:.game'; },
         metin: 'Oyun ekranına tıklayarak satırları ilerlet. Seçime gelince birini seç.',
         gorev: 'Seçime kadar ilerle ve bir seçenek seç',
-        ipucu: { kim: 'duman', metin: 'Enter ya da boşluk da ilerletir; 1 ve 2 tuşları seçenek seçer.' },
+        ipucu: function () { return { kim: 'duman', metin: Ttel() ? 'Seçenekler ekranda düğme olarak görünür; birine dokun.' : 'Enter ya da boşluk da ilerletir; 1 ve 2 tuşları seçenek seçer.' }; },
         bitti: function () { return !!(Y().secimYapildiMi && Y().secimYapildiMi()); } },
-      { id: 'degistir', bolum: 'Geri al', kim: 'ayaz', poz: 'goster', hedef: 'sahne-adi', tur: 'eylem',
+      { id: 'degistir', telefonMetin: 'Şimdi bir değişiklik yapıp geri alalım. İlk sahnenin başlığına dokun, sonuna birkaç harf ekle ve Enter\'a bas.', bolum: 'Geri al', kim: 'ayaz', poz: 'goster', hedef: 'sahne-adi', tur: 'eylem',
         hazirla: function () {
           git('yaz');
           try { U.scene = S.start; U.sel = { k: 'scene', id: S.start }; if (typeof render === 'function') render(); } catch (e) { }
@@ -52,12 +56,12 @@
         metin: 'Şimdi bir değişiklik yapıp geri alalım. İlk sahnenin başlığına tıkla, sonuna birkaç harf ekle ve Enter\'a bas.',
         gorev: 'Başlığı değiştir',
         bitti: function () { return typeof taban.baslik === 'string' && baslik() !== taban.baslik; } },
-      { id: 'geri-al', bolum: 'Geri al', kim: 'duman', poz: 'goster', hedef: 'css:.top [data-a="undo"]', tur: 'eylem',
+      { id: 'geri-al', telefonMetin: 'Fikrini mi değiştirdin? Üstteki geri al okuna (sol ok) bas.', bolum: 'Geri al', kim: 'duman', poz: 'goster', hedef: 'css:.top [data-a="undo"]', tur: 'eylem',
         metin: 'Fikrini mi değiştirdin? Ctrl+Z\'ye bas ya da üstteki geri okuna tıkla.',
         gorev: 'Değişikliği geri al',
-        ipucu: { kim: 'duman', metin: 'Ctrl+Shift+Z geri aldığını yeniden yapar.' },
+        ipucu: function () { return { kim: 'duman', metin: Ttel() ? 'Yanındaki ok geri aldığını yeniden yapar.' : 'Ctrl+Shift+Z geri aldığını yeniden yapar.' }; },
         bitti: function () { return typeof taban.baslik === 'string' && baslik() === taban.baslik; } },
-      { id: 'kaydet', bolum: 'Kaydet', kim: 'ayaz', poz: 'goster', hedef: 'css:#saved', tur: 'eylem',
+      { id: 'kaydet', telefonMetin: 'Projeni kaydetmek için proje adının yanındaki ▾ menüsünü aç ve Kaydet\'e bas.', telefonGorev: 'Projeyi kaydet', telefonHedef: function () { var m = document.querySelectorAll('.mi[role="menuitem"]'); for (var i = 0; i < m.length; i++) if (/^Kaydet/.test(m[i].textContent.trim()) && m[i].getClientRects().length) return 'css:.mi[role="menuitem"][data-i="' + m[i].getAttribute('data-i') + '"]'; return 'css:.top [data-a="projMenu"]'; }, bolum: 'Kaydet', kim: 'ayaz', poz: 'goster', hedef: 'css:#saved', tur: 'eylem',
         hazirla: function () { try { if (!U.unsaved) { U.unsaved = true; U.unsavedCount = (U.unsavedCount || 0) + 1; } } catch (e) { } },
         metin: 'Projeni kaydetmek için Ctrl+S\'ye bas. Altta Kaydedildi bildirimi çıkar.',
         gorev: 'Ctrl+S ile kaydet',

@@ -1,5 +1,12 @@
 /* V4 Orta 3 (DERS-PLANI-V4.md O3): sahne müziği, satıra ses efekti, ses düzeyi, Oyna'da dinle. Ek pencere: Oyna. */
 (window.ROWL_DERSLER = window.ROWL_DERSLER || []).push((function () {
+  var Tq = function (s) { try { var e = document.querySelector(s); return !!(e && e.getClientRects().length); } catch (x) { return false; } };
+  var Ttel = function () { try { return !!(window.TUR && TUR.yardim && TUR.yardim.isTelefon && TUR.yardim.isTelefon()); } catch (x) { return false; } };
+  var Tpen = function (pid, tumu) { return function () { if (pid && Tq('#menu [data-dk-toggle="' + pid + '"]')) return 'css:#menu [data-dk-toggle="' + pid + '"]'; if (tumu && Tq('#menu [data-dk-tumu]')) return 'css:#menu [data-dk-tumu]'; if (Tq('.mi[data-tur="pencereler"]')) return 'pencereler'; return 'diger-menu-ac'; }; };
+  var Tdig = function (dt) { return function () { return Tq('.mi[data-tur="' + dt + '"]') ? 'css:.mi[data-tur="' + dt + '"]' : 'diger-menu-ac'; }; };
+  var Tgm = function (sel) { return function () { return Tq(sel) ? 'css:' + sel : 'css:.game [data-a="oyQmenu"]'; }; };
+  var Tpan = function (pid, etiket) { return function () { if (Tq('[data-a="dkMobileTab"][data-p="' + pid + '"]')) return 'css:[data-a="dkMobileTab"][data-p="' + pid + '"]'; if (etiket) { var m = document.querySelectorAll('.mi[role="menuitem"]'); for (var i = 0; i < m.length; i++) if (m[i].textContent.trim() === etiket && m[i].getClientRects().length) return 'css:.mi[role="menuitem"][data-i="' + m[i].getAttribute('data-i') + '"]'; if (Tq('[data-a="dkMobileTab"]')) return 'css:[data-a="dkMobileAddTab"]'; } return 'css:[data-a="dkMobilePanelSecici"]'; }; };
+  var Tson = function (h, pid, et) { return function () { var hh = typeof h === 'function' ? h() : h, x = null; try { if (hh) x = TUR.yardim.hedefBul(hh); } catch (e) { } return x ? hh : Tpan(pid, et)(); }; };
   var Y = function () { return (window.TUR && window.TUR.yardim) || {}; };
   var git = function (v) { try { var y = Y(); (y.goGuvenli || y.git)(v); } catch (e) { } };
   var renderle = function () { try { if (typeof render === 'function') render(); } catch (e) { } };
@@ -92,34 +99,34 @@
     adimlar: [
       { id: 'neden', bolum: 'Müzik', kim: 'ayaz', poz: 'selam', hedef: null, tur: 'bilgi',
         metin: 'Müzik sahnenin havasını verir. Ses efekti ise tek bir anı vurgular.' },
-      { id: 'muzik-cip', bolum: 'Müzik', kim: 'ayaz', poz: 'goster', tur: 'eylem',
+      { id: 'muzik-cip', telefonMetin: 'Sahne adının altındaki müzik düğmesine dokun. Sahnenin ayarları Denetçi\'de açılır.', bolum: 'Müzik', kim: 'ayaz', poz: 'goster', tur: 'eylem',
         hazirla: yazdaSahne,
         hedef: 'css:[data-dk-panel="yaz"] .chips > [data-a="selScene"]:nth-child(2)',
         metin: 'Sahne adının altındaki müzik düğmesine bas. Sahnenin ayarları sağda açılır.',
         gorev: 'Müzik düğmesine bas',
         bitti: function () { try { return !!(U.sel && U.sel.k === 'scene'); } catch (e) { return false; } } },
-      { id: 'muzik-sec', bolum: 'Müzik', kim: 'duman', poz: 'goster', hedef: 'sahne-muzik', tur: 'eylem',
+      { id: 'muzik-sec', telefonMetin: 'Denetçi\'yi aç (panel başlığı) ve müzik listesinden deniz-gece.ogg\'u seç. Bu sahne açılınca o çalar.', telefonHedef: Tson('sahne-muzik','denetci'), bolum: 'Müzik', kim: 'duman', poz: 'goster', hedef: 'sahne-muzik', tur: 'eylem',
         hazirla: sahneSecili,
         metin: 'Müzik listesinden deniz-gece.ogg\'u seç. Bu sahne açılınca o çalar.',
         gorev: 'Sahne müziğini seç', gosterim: { eylem: 'sec', metin: 'deniz-gece.ogg' },
         bitti: function () { var s = sahne(), m = muzik(); return !!(s && s.music && (!m || s.music === m.name || s.music === m.id)); } },
-      { id: 'satir-sec', bolum: 'Efekt', kim: 'ayaz', poz: 'goster', tur: 'eylem',
+      { id: 'satir-sec', telefonMetin: function () { var b = satir(); return 'Şimdi bir satıra yağmur sesi koyalım. ' + (b ? '“' + String(b.text || '').slice(0, 30) + '”' : 'İlk') + ' satırına dokun.'; }, telefonHedef: Tson(function () { var b = satir(); return b ? 'css:[data-dk-panel="yaz"] .blk[data-b="' + b.id + '"]' : null; },'yaz'), bolum: 'Efekt', kim: 'ayaz', poz: 'goster', tur: 'eylem',
         hazirla: yazdaSahne,
         hedef: function () { var b = satir(); return b ? 'css:[data-dk-panel="yaz"] .blk[data-b="' + b.id + '"]' : null; },
         metin: function () { var b = satir(); return 'Şimdi bir satıra yağmur sesi koyalım. ' + (b ? '“' + String(b.text || '').slice(0, 30) + '”' : 'İlk') + ' satırına tıkla.'; },
         gorev: 'Satırı seç',
         bitti: function () { var b = satir(); try { return !!(b && U.sel && U.sel.k === 'block' && U.sel.id === b.id); } catch (e) { return false; } } },
-      { id: 'efekt-ekle', bolum: 'Efekt', kim: 'ayaz', poz: 'goster', hedef: 'a:fxAdd', tur: 'eylem',
+      { id: 'efekt-ekle', telefonMetin: 'Denetçi\'yi aç, Satır içi efekt\'e bas ve Ses çal\'ı seç.', telefonHedef: Tson('a:fxAdd','denetci'), bolum: 'Efekt', kim: 'ayaz', poz: 'goster', hedef: 'a:fxAdd', tur: 'eylem',
         hazirla: satirSecili,
         metin: 'Sağda Satır içi efekt\'e bas ve Ses çal\'ı seç.',
         gorev: 'Satıra Ses çal efekti ekle', gosterim: { eylem: 'sec', metin: 'Ses çal' },
         bitti: function () { var b = satir(); return !!(b && Array.isArray(b.effects) && b.effects.length > taban.fx && sesFx()); } },
-      { id: 'efekt-dosya', bolum: 'Efekt', kim: 'duman', poz: 'goster', hedef: function () { return 'css:[data-dk-panel="denetci"] select[onchange^="fxSet(' + fxSira() + ',\'asset\'"]'; }, tur: 'eylem',
+      { id: 'efekt-dosya', telefonHedef: Tson(function () { return 'css:[data-dk-panel="denetci"] select[onchange^="fxSet(' + fxSira() + ',\'asset\'"]'; },'denetci'), bolum: 'Efekt', kim: 'duman', poz: 'goster', hedef: function () { return 'css:[data-dk-panel="denetci"] select[onchange^="fxSet(' + fxSira() + ',\'asset\'"]'; }, tur: 'eylem',
         hazirla: satirSecili,
         metin: 'Ses listesinden yagmur-cam.ogg\'u seç. Satır ekrana gelince çalar.',
         gorev: 'Efektin sesini seç', gosterim: { eylem: 'sec', metin: 'yagmur-cam.ogg' },
         bitti: function () { var f = sesFx(); return !!(f && f.asset); } },
-      { id: 'ses-duzeyi', bolum: 'Efekt', kim: 'ayaz', poz: 'goster', hedef: function () { return 'css:[data-dk-panel="denetci"] input[type="range"][onchange^="fxSet(' + fxSira() + ',\'vol\'"]'; }, tur: 'eylem',
+      { id: 'ses-duzeyi', telefonHedef: Tson(function () { return 'css:[data-dk-panel="denetci"] input[type="range"][onchange^="fxSet(' + fxSira() + ',\'vol\'"]'; },'denetci'), bolum: 'Efekt', kim: 'ayaz', poz: 'goster', hedef: function () { return 'css:[data-dk-panel="denetci"] input[type="range"][onchange^="fxSet(' + fxSira() + ',\'vol\'"]'; }, tur: 'eylem',
         hazirla: satirSecili,
         metin: 'Yağmur müziği bastırmasın. Seviye kaydırıcısını biraz sola çek.',
         gorev: 'Seviyeyi düşür',
@@ -128,7 +135,7 @@
         metin: 'Oyna\'ya bas ve dinle: önce müzik, ilk satırda yağmur.',
         gorev: 'Oyunu oyna',
         bitti: function () { return pg('oyna'); } },
-      { id: 'dinle', bolum: 'Dinle', kim: 'ayaz', poz: 'sevin', hedef: 'css:.game', tur: 'eylem', bekleme: 1500,
+      { id: 'dinle', telefonMetin: 'Yağmuru ilk satırda duydun. Ekrana dokunup ilerle; müzik sürer.', bolum: 'Dinle', kim: 'ayaz', poz: 'sevin', hedef: 'css:.game', tur: 'eylem', bekleme: 1500,
         metin: 'Yağmuru ilk satırda duydun. Ekrana tıklayıp ilerle; müzik sürer.',
         gorev: 'İki satır ilerle',
         bitti: function () { try { return !!(typeof OY !== 'undefined' && OY.st && (OY.st.bi >= 2 || OY.st.sid !== ilk() || OY.st.ended)); } catch (e) { return false; } } }

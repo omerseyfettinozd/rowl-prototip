@@ -523,7 +523,7 @@ SAYFA.akis = {
   denetci() { return akisInsp(); },
 };
 V.akis = app => { app.innerHTML = shell('akis'); SAYFA.akis.sonra(app); };
-function applyView() { const w = $('#world'); if (w) w.style.transform = `translate(${U.pan.x}px,${U.pan.y}px) scale(${U.zoom})`; const z = $('.zoom .num'); if (z) z.textContent = Math.round(U.zoom * 100) + '%'; minimapVpGuncelle(); }
+function applyView() { const w = $('#world'); if (w) w.style.transform = `translate(${U.pan.x}px,${U.pan.y}px) scale(${U.zoom})`; if (w) w.style.setProperty('--akz', String(U.zoom)); const z = $('.zoom .num'); if (z) z.textContent = Math.round(U.zoom * 100) + '%'; minimapVpGuncelle(); }
 function bindCanvas(kok) {
   const cv = (kok && kok.querySelector ? kok.querySelector('#cv') : null) || $('#cv'); if (!cv || cv._bagli) return; cv._bagli = true;
   if (kok) kok._bagli = true;
@@ -688,6 +688,7 @@ function bindCanvas(kok) {
   const end = e => {
     const d = drag; drag = null; cv.classList.remove('drag');
     if (!d) return;
+    if (e && e.type === 'pointerup' && !d.moved && (d.kind === 'node' || d.kind === 'pan')) { U.akisSecNode = d.kind === 'node' ? d.sid : null; try { window.DOCK?.refreshActionBar?.(); } catch (err) { } }
     if (d.kind === 'wire') {
       if (d.temp) d.temp.remove();
       $$('.node.b1-wire-hedef').forEach(x => x.classList.remove('b1-wire-hedef'));
@@ -757,6 +758,31 @@ function bindCanvas(kok) {
     if (!panelGorunur('akis')) return;
     A.akisAltGrafDon?.();
   });
+  /* F2: iki parmakla yakınlaştırma (telefon) */
+  const dokunuslar = new Map(); let pinch = null;
+  const pinchOlcu = () => { const [a, b] = [...dokunuslar.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; };
+  cv.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch') return;
+    dokunuslar.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (dokunuslar.size === 2) {
+      lpIptal();
+      if (drag) { if (drag.temp) drag.temp.remove(); if (drag.rectEl) drag.rectEl.remove(); $$('.node.b1-wire-hedef').forEach(x => x.classList.remove('b1-wire-hedef')); drag = null; cv.classList.remove('drag'); }
+      const o = pinchOlcu(), r = cv.getBoundingClientRect();
+      pinch = { d0: o.d, z0: U.zoom, wx: (o.cx - r.left - U.pan.x) / U.zoom, wy: (o.cy - r.top - U.pan.y) / U.zoom };
+    }
+    if (dokunuslar.size >= 2) { e.stopImmediatePropagation(); e.preventDefault(); }
+  }, true);
+  cv.addEventListener('pointermove', e => {
+    if (!dokunuslar.has(e.pointerId)) return;
+    dokunuslar.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (!pinch || dokunuslar.size < 2) return;
+    e.stopImmediatePropagation();
+    const o = pinchOlcu(), r = cv.getBoundingClientRect();
+    const z = Math.min(1.6, Math.max(.1, pinch.z0 * o.d / pinch.d0));
+    U.zoom = z; U.pan.x = o.cx - r.left - pinch.wx * z; U.pan.y = o.cy - r.top - pinch.wy * z; applyView();
+  }, true);
+  const pinchBit = e => { if (!dokunuslar.delete(e.pointerId)) return; if (dokunuslar.size < 2) pinch = null; };
+  cv.addEventListener('pointerup', pinchBit, true); cv.addEventListener('pointercancel', pinchBit, true);
   cv.addEventListener('dblclick', e => {
     /* Sürükleme için işaretçi tuvale kilitlendiğinden gerçek farede dblclick hedefi tuval olur: asıl öğeyi koordinattan bul */
     const tgt = (e.target === cv ? document.elementFromPoint(e.clientX, e.clientY) : null) || e.target;
@@ -785,6 +811,10 @@ function bindCanvas(kok) {
 }
 function refreshAkisRight() { if (window.DOCK) { DOCK.refresh(['onizleme', 'denetci', 'gecmis']); $$('#tree .row').forEach(x => x.classList.toggle('on', x.dataset.s === U.scene)); return; } const r = $('.right'); if (!r) return; const t = document.createElement('div'); t.innerHTML = `<div class="right">${previewCard()}<section class="isl" style="flex:1;min-height:0;display:flex;flex-direction:column">${akisInsp()}</section></div>`; r.replaceWith(t.firstChild); $$('#tree .row').forEach(x => x.classList.toggle('on', x.dataset.s === U.scene)); }
 A.pickNode = el => { U.scene = el.dataset.s; U.sel = { k: 'scene', id: U.scene }; log('Sahne seçildi: ' + (S.scenes[U.scene]?.title || U.scene), 'info'); render(); };
+A.akisNdAc = () => { const sid = U.akisSecNode; if (!sid || !S.scenes[sid]) return; U.scene = sid; A.openYaz(); };
+A.akisNdAdla = () => { const sid = U.akisSecNode; if (sid && S.scenes[sid]) sahneAdiDegistir(sid); };
+A.akisNdBasla = () => { const sid = U.akisSecNode; if (sid && S.scenes[sid] && sid !== S.start) mut('Başlangıç', () => { S.start = sid; }); };
+A.akisNdSil = async () => { const sid = U.akisSecNode; if (!sid || !S.scenes[sid] || sid === S.start) return; U.scene = sid; U.sel = { k: 'scene', id: sid }; await A.delScene(); U.akisSecNode = null; render(); };
 A.openYaz = () => { const l = lastLine(U.scene); U.sel = l ? { k: 'block', id: l.id } : { k: 'scene', id: U.scene }; sayfaAc('yaz'); };
 A.zoomBy = el => { const cv = $('#cv'); if (!cv) return; const r = cv.getBoundingClientRect(); const mx = r.width / 2, my = r.height / 2; const z0 = U.zoom; const z = Math.min(1.6, Math.max(.1, z0 * (+el.dataset.d > 0 ? 1.2 : 1 / 1.2))); U.pan.x = mx - (mx - U.pan.x) * z / z0; U.pan.y = my - (my - U.pan.y) * z / z0; U.zoom = z; applyView(); };
 A.homeView = () => { const cv = $('#cv'); if (!cv) return; const r = cv.getBoundingClientRect(); const ids = Object.keys(S.scenes); const x0 = Math.min(...ids.map(i => S.scenes[i].x)), y0 = Math.min(...ids.map(i => S.scenes[i].y)), y1 = Math.max(...ids.map(i => S.scenes[i].y + nodeH(i))); U.zoom = .8; U.pan.x = 40 - x0 * U.zoom; U.pan.y = Math.max(40, (r.height - (y1 - y0) * U.zoom) / 2) - y0 * U.zoom; applyView(); };

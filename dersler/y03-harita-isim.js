@@ -2,6 +2,14 @@
    sahnelerini ("Kayıt defteri", "Liman") ve gerekirse bir "Oyuncunun adı" değişkeni ekler.
    Ek pencere: Haritalar (Oyna adımında kapanır), sonra Oyna. */
 (window.ROWL_DERSLER = window.ROWL_DERSLER || []).push((function () {
+  var Tq = function (s) { try { var e = document.querySelector(s); return !!(e && e.getClientRects().length); } catch (x) { return false; } };
+  var Ttel = function () { try { return !!(window.TUR && TUR.yardim && TUR.yardim.isTelefon && TUR.yardim.isTelefon()); } catch (x) { return false; } };
+  var Tpen = function (pid, tumu) { return function () { if (pid && Tq('#menu [data-dk-toggle="' + pid + '"]')) return 'css:#menu [data-dk-toggle="' + pid + '"]'; if (tumu && Tq('#menu [data-dk-tumu]')) return 'css:#menu [data-dk-tumu]'; if (Tq('.mi[data-tur="pencereler"]')) return 'pencereler'; return 'diger-menu-ac'; }; };
+  var Tdig = function (dt) { return function () { return Tq('.mi[data-tur="' + dt + '"]') ? 'css:.mi[data-tur="' + dt + '"]' : 'diger-menu-ac'; }; };
+  var Tgm = function (sel) { return function () { return Tq(sel) ? 'css:' + sel : 'css:.game [data-a="oyQmenu"]'; }; };
+  var Tpan = function (pid, etiket) { return function () { if (Tq('[data-a="dkMobileTab"][data-p="' + pid + '"]')) return 'css:[data-a="dkMobileTab"][data-p="' + pid + '"]'; if (etiket) { var m = document.querySelectorAll('.mi[role="menuitem"]'); for (var i = 0; i < m.length; i++) if (m[i].textContent.trim() === etiket && m[i].getClientRects().length) return 'css:.mi[role="menuitem"][data-i="' + m[i].getAttribute('data-i') + '"]'; if (Tq('[data-a="dkMobileTab"]')) return 'css:[data-a="dkMobileAddTab"]'; } return 'css:[data-a="dkMobilePanelSecici"]'; }; };
+  var Tson = function (h, pid, et) { return function () { var hh = typeof h === 'function' ? h() : h, x = null; try { if (hh) x = TUR.yardim.hedefBul(hh); } catch (e) { } return x ? hh : Tpan(pid, et)(); }; };
+  var Tson2 = function (dersId, adimId, pid, et) { return function () { var d = (window.ROWL_DERSLER || []).filter(function (x) { return x.id === dersId; })[0]; var st = d ? d.adimlar.filter(function (a) { return a.id === adimId; })[0] : null; return Tson(st ? st.hedef : null, pid, et)(); }; };
   var Y = function () { return (window.TUR && window.TUR.yardim) || {}; };
   var git = function (v) { try { var y = Y(); (y.goGuvenli || y.git)(v); } catch (e) { } };
   var renderle = function () { try { if (typeof render === 'function') render(); } catch (e) { } };
@@ -116,13 +124,13 @@
     adimlar: [
       { id: 'neden', bolum: 'Ad sor', kim: 'ayaz', poz: 'selam', hedef: null, tur: 'bilgi',
         metin: 'Bazı oyunlar oyuncunun adını sorar, bazıları haritadan yer seçtirir. İkisini de Kayıt defteri sahnesinde kuracağız.' },
-      { id: 'metin-ekle', bolum: 'Ad sor', kim: 'duman', poz: 'goster', hedef: 'yeni-blok', tur: 'eylem', yer: 'sag',
+      { id: 'metin-ekle', telefonMetin: 'Yazma satırına dokun, / yaz ve listeden Metin girişi\'ni seç. Oyuncu bu blokta bir şey yazacak.', bolum: 'Ad sor', kim: 'duman', poz: 'goster', hedef: 'yeni-blok', tur: 'eylem', yer: 'sag',
         hazirla: function () { blokSec(null); },
         metin: 'Yazma satırına / yaz ve listeden Metin girişi\'ni seç. Oyuncu bu blokta bir şey yazacak.',
         gorev: 'Metin girişi bloğunu ekle', gosterim: { eylem: 'yaz', metin: '/' },
         ipucu: { kim: 'duman', metin: 'Metin girişi, listede Oyun türleri grubunda.' },
         bitti: function () { return !!metinBlogu(); } },
-      { id: 'metin-ayar', bolum: 'Ad sor', kim: 'ayaz', poz: 'goster', tur: 'eylem', yer: 'sag',
+      { id: 'metin-ayar', telefonHedef: Tson2('y03-harita-isim','metin-ayar','denetci'), telefonMetin: function () { var b = metinBlogu(); return b && b.soru && String(b.soru).trim() ? 'Denetçi\'de Yazılacak değişkeni Oyuncunun adı yap. Oyuncu yazınca ad buraya konur.' : 'Denetçi\'de Soru alanına adını sorduran bir cümle yaz ve Enter\'a bas. Değişken, değer saklayan bir kutudur.'; }, bolum: 'Ad sor', kim: 'ayaz', poz: 'goster', tur: 'eylem', yer: 'sag',
         hazirla: function () { blokSec(metinBlogu()); },
         hedef: function () { var b = metinBlogu(); return b && b.soru && String(b.soru).trim() ? 'metin-degisken' : 'metin-soru'; },
         metin: function () {
@@ -132,7 +140,7 @@
         gorev: 'Soruyu yaz, değişkeni Oyuncunun adı yap',
         gosterim: function () { var b = metinBlogu(); return b && b.soru && String(b.soru).trim() ? { eylem: 'sec', metin: adAl(taban.degId) } : { eylem: 'yaz', metin: 'Adın ne?' }; },
         bitti: function () { var b = metinBlogu(); return !!(b && b.soru && String(b.soru).trim() && b.degisken === taban.degId); } },
-      { id: 'haritalar', bolum: 'Harita', kim: 'ayaz', poz: 'goster', tur: 'eylem',
+      { id: 'haritalar', telefonMetin: '⋯ menüsünden Pencereler\'i aç, Tüm pencereler\'e bas ve Haritalar\'ı seç. Harita, resmin üstünde gidilecek yerler gösterir.', telefonHedef: Tpen('haritalar', true), bolum: 'Harita', kim: 'ayaz', poz: 'goster', tur: 'eylem',
         hedef: function () { return menuAcik() ? 'css:[data-dk-toggle="haritalar"]' : 'pencereler'; },
         hazirla: function () { blokSec(null); },
         metin: 'Pencereler\'e bas ve Haritalar\'ı seç. Harita, resmin üstünde gidilecek yerler gösterir.',
@@ -144,7 +152,7 @@
         gorev: 'Harita ekle ve bir resim seç',
         gosterim: function () { return yeniHarita() ? { eylem: 'sec', metin: 'Resim' } : { eylem: 'tikla' }; },
         bitti: function () { var h = yeniHarita(); return !!(h && h.resim); } },
-      { id: 'pim', bolum: 'Harita', kim: 'ayaz', poz: 'goster', tur: 'eylem', yer: 'sag',
+      { id: 'pim', telefonMetin: function () { var p = pim(); if (!p) return 'Harita alanına dokun. Dokunduğun yere bir pim, yani yer işareti konur.'; if (!p.ad || String(p.ad).trim() === 'Yeni yer') return 'Pimin adını Liman yap ve Enter\'a bas.'; return 'Gidilecek sahne olarak Liman\'ı seç. Oyuncu pime dokununca oraya gider.'; }, bolum: 'Harita', kim: 'ayaz', poz: 'goster', tur: 'eylem', yer: 'sag',
         hedef: function () {
           var p = pim();
           if (!p) return 'harita-alan';
@@ -160,7 +168,7 @@
         gorev: 'Pim koy, adını yaz ve sahnesini seç',
         gosterim: function () { var p = pim(); return p && p.ad && String(p.ad).trim() !== 'Yeni yer' ? { eylem: 'sec', metin: 'Liman' } : (p ? { eylem: 'yaz', metin: 'Liman' } : { eylem: 'tikla' }); },
         bitti: function () { var p = pim(); return !!(p && p.ad && String(p.ad).trim() && String(p.ad).trim() !== 'Yeni yer' && p.sahne && S.scenes[p.sahne] && p.sahne !== taban.sahneId); } },
-      { id: 'harita-blok', bolum: 'Oyuna koy', kim: 'duman', poz: 'goster', tur: 'eylem', yer: 'sag',
+      { id: 'harita-blok', telefonHedef: Tson2('y03-harita-isim','harita-blok','yaz'), telefonMetin: function () { return haritaBlogu() ? 'Blokta az önce kurduğun haritayı seç.' : 'Yazma satırına dokun, / yaz ve Haritayı aç\'ı seç. Oyun bu blokta haritayı gösterir.'; }, bolum: 'Oyuna koy', kim: 'duman', poz: 'goster', tur: 'eylem', yer: 'sag',
         hazirla: function () { blokSec(haritaBlogu() || null); },
         hedef: function () { return haritaBlogu() ? 'harita-blok-harita' : 'yeni-blok'; },
         metin: function () { return haritaBlogu() ? 'Blokta az önce kurduğun haritayı seç.' : 'Yazma satırına / yaz ve Haritayı aç\'ı seç. Oyun bu blokta haritayı gösterir.'; },
@@ -176,7 +184,7 @@
         metin: 'Oyna\'ya bas, satırı geç, adını yazıp Tamam\'a bas. Adın değişkene yazılır.',
         gorev: 'Oyna\'ya bas ve adını yaz',
         bitti: function () { try { var o = oy(); return !!(o && o.st && o.st.vars && String(o.st.vars[taban.degId] || '').trim()); } catch (e) { return false; } } },
-      { id: 'yer', bolum: 'Oyna', kim: 'duman', poz: 'goster', tur: 'eylem', bekleme: 1500,
+      { id: 'yer', telefonMetin: 'Oyun haritayı açtı. Pimine dokun; sahnesine geçersin.', bolum: 'Oyna', kim: 'duman', poz: 'goster', tur: 'eylem', bekleme: 1500,
         hedef: function () {
           try { if (document.querySelector('[data-tur="harita-yer-sec"]')) return 'harita-yer-sec'; } catch (e) { }
           return document.querySelector('[data-tur="harita-ac-dugme"]') ? 'harita-ac-dugme' : 'css:.game';

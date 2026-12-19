@@ -841,7 +841,7 @@
       const etiketli = /<[^>]+>|\{[^}]+\}/.test(r.tr || '');
       const kaynak = st.trSahte ? `${r.tr || '—'} ${'⋯'.repeat(6)} [uzatılmış]` : (r.tr || '—');
       return `<div class="p2-tr-row ${r.missing ? 'miss' : ''} ${st.trSel.has(r.key) ? 'sel' : ''}" data-p2-tr-key="${esc(r.key)}" data-p2-tr-sid="${r.sid}" data-p2-tr-bid="${r.bid || ''}">
-      <input type="checkbox" ${st.trSel.has(r.key) ? 'checked' : ''} onchange="P2.toggleTrSel('${esc(r.key)}',this.checked)" aria-label="Satırı seç">
+      <label class="p2-tr-chk"><input type="checkbox" ${st.trSel.has(r.key) ? 'checked' : ''} onchange="P2.toggleTrSel('${esc(r.key)}',this.checked)" aria-label="Satırı seç"></label>
       <span class="p2-tr-key" title="${esc(r.key)}">${esc(r.key)}</span>
       <span class="p2-tr-src ${st.trSahte ? 'p2-tr-sahte' : ''}" title="${esc(r.tr)}">${esc(kaynak)}${etiketli ? `<span class="bh-etiket-uyari" title="Zengin metin etiketi var; çevrilirken etiketi aynen koru" data-tur="ceviri-etiket-uyarisi">${ic('warn', 11)}etiket</span>` : ''}</span>
       <input class="p2-vin" value="${esc(r.en)}" placeholder="${r.status === 'cevirme' ? 'Çevrilmeyecek' : dilAd + ' çeviri'}" oninput="P2.onTrInput('${esc(r.key)}',this)" aria-label="${esc(dilAd)} çeviri">

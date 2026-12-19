@@ -19,6 +19,8 @@ const OY = {
   mismatchMode: 'dondur',
   qmenuOpen: false,
   phoneFit: true,
+  tam: false,
+  telTamMi() { return !!(window.matchMedia && matchMedia('(max-width:760px), (max-height:500px) and (orientation:landscape)').matches); },
   _noAnim: false,
   chg: new Set(), autoT: null,
   screenStack: [],
@@ -643,7 +645,7 @@ function oynaGovde(panel) {
   return {
     dev, devBtn, playHtml,
     sag: `<div class="right${panel ? ' pg-sag' : ''}"><section class="isl" id="oyside" style="flex:1;min-height:0;display:flex;flex-direction:column"></section></div>`,
-    bar: `<div class="pg-oyna-bar">${devBtn}<button class="ib" data-a="oyRotate" data-tip="Döndür (${OY.devRot === 'yatay' ? 'Dikey' : 'Yatay'})" aria-label="Döndür">${ic('rotate', 15)}</button><span class="pg-sec" style="display:inline-flex;gap:6px"><button class="b sec" data-a="oyTitle" data-tur="oyna-baslik-ekrani">${ic('flag', 13)}<span class="hide-sm">Başlık ekranı</span></button><button class="b sec" data-a="oyRestart">${ic('rewind', 13)}<span class="hide-sm">Baştan oyna</span></button></span><span style="flex:1"></span><button class="b sec" data-a="oyPanelKapat">${ic('close', 13)}<span>Kapat</span></button></div>`,
+    bar: `<div class="pg-oyna-bar"><button class="b sec oy-tel-tam" data-a="oyTam" data-tur="oyna-tam-ekran">${ic('fit', 13)}<span>Tam ekran</span></button>${devBtn}<button class="ib" data-a="oyRotate" data-tip="Döndür (${OY.devRot === 'yatay' ? 'Dikey' : 'Yatay'})" aria-label="Döndür">${ic('rotate', 15)}</button><span class="pg-sec" style="display:inline-flex;gap:6px"><button class="b sec" data-a="oyTitle" data-tur="oyna-baslik-ekrani">${ic('flag', 13)}<span class="hide-sm">Başlık ekranı</span></button><button class="b sec" data-a="oyRestart">${ic('rewind', 13)}<span class="hide-sm">Baştan oyna</span></button></span><span style="flex:1"></span><button class="b sec" data-a="oyPanelKapat">${ic('close', 13)}<span>Kapat</span></button></div>`,
   };
 }
 SAYFA.oyna = {
@@ -651,7 +653,9 @@ SAYFA.oyna = {
   ikon: 'play',
   ciz() {
     const g = oynaGovde(true);
-    return `<div class="pg pg-oyna"><div class="pg-oyna-ana">${g.bar}${g.playHtml}</div>${g.sag}</div>`;
+    const tam = OY.tam && OY.telTamMi();
+    const tamCtl = tam ? `<div class="oy-tam-ctl"><button class="b sec" data-a="oyTam" aria-label="Tam ekrandan çık">${ic('close', 13)}<span>Küçült</span></button></div>` : '';
+    return `<div class="pg pg-oyna${tam ? ' oy-tam' : ''}">${tamCtl}<div class="pg-oyna-ana">${g.bar}${g.playHtml}</div>${g.sag}</div>`;
   },
   sonra(kok) {
     const root = kok && kok.querySelector ? kok : document;
@@ -747,6 +751,7 @@ A.oyDevMenu = el => menu(el, OY_DEVICES.map(d => ({
   run: () => A.oyDevice(d.id),
 })), { w: 210 });
 A.oyDevice = val => { OY.device = val; OY.devRot = val === 'phone' ? 'dikey' : 'yatay'; OY.stop(); OY._noAnim = true; render(); };
+A.oyTam = () => { OY.tam = !OY.tam; OY._noAnim = true; render(); };
 A.oyRotate = () => {
   if (matchMedia('(max-width:760px)').matches && OY.phoneFit !== false) {
     OY.phoneFit = false;

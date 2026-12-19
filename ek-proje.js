@@ -732,6 +732,8 @@
       </div>
       <button class="b sec" style="height:26px;padding:0 8px;font-size:12px" data-a="b4VerIsaretle" data-id="${esc(v.id)}" data-tur="surum-isaretle" aria-pressed="${secili}">${secili ? 'Seçimi kaldır' : 'Fark için işaretle'}</button>
       <button class="b sec" style="height:26px;padding:0 8px;font-size:12px" data-a="b4VerYukle" data-id="${esc(v.id)}" data-tur="surum-yukle" ${verili ? '' : 'disabled title="Bu eski kaydın verisi yok; geri yüklenemez"'}>Geri yükle</button>
+      <button class="b sec" style="height:26px;padding:0 8px;font-size:12px" data-a="b4VerAdla" data-id="${esc(v.id)}" data-tur="surum-adla">Adlandır</button>
+      <button class="b sec" style="height:26px;padding:0 8px;font-size:12px;color:var(--err,#E5484D)" data-a="b4VerSil" data-id="${esc(v.id)}" data-tur="surum-sil">Sil</button>
     </div>`;
   }
   function surumPanelCiz() {
@@ -1019,10 +1021,42 @@
     toast('Kurtarılmış sürüm yok sayıldı');
   };
   A.b4Sablon = el => sablonKutusu(el.dataset.tpl || 'nokta');
-  A.b4VerAl = () => {
-    const v = surumAl('Elle anlık görüntü', false);
+  function surumAlAd(ad) {
+    const v = surumAl(ad, false);
     if (v) { toast('Anlık görüntü alındı'); try { if (window.DOCK && DOCK.refresh) DOCK.refresh(['surumler']); } catch (e) { } }
     else toast('Bu hâli zaten son sürümle aynı');
+  }
+  const telefonMu = () => !!(window.matchMedia && matchMedia('(max-width:760px), (max-height:500px) and (orientation:landscape)').matches);
+  /* telefonda ad sor (masaüstünde eski anlık alma davranışı) */
+  A.b4VerAl = () => {
+    if (!telefonMu()) { surumAlAd('Elle anlık görüntü'); return; }
+    const { w, close } = dlg('Anlık görüntü al',
+      `<label style="display:block"><span class="lab">Sürüm adı</span><input class="field" data-b4-sa-ad value="Elle anlık görüntü" maxlength="60" aria-label="Sürüm adı"></label>`,
+      `<span style="flex:1"></span><button class="b sec" data-x="0">Vazgeç</button><button class="b pri" data-b4-sa-ok>Kaydet</button>`);
+    const kaydet = () => { const ad = (w.querySelector('[data-b4-sa-ad]').value || '').trim() || 'Elle anlık görüntü'; close(); surumAlAd(ad); };
+    w.querySelector('[data-b4-sa-ok]').onclick = kaydet;
+    w.querySelector('[data-b4-sa-ad]').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); kaydet(); } };
+    setTimeout(() => { const i = w.querySelector('[data-b4-sa-ad]'); if (i) { i.focus(); i.select(); } }, 30);
+  };
+  A.b4VerAdla = el => {
+    const v = surumBul(el.dataset.id); if (!v) return;
+    const { w, close } = dlg('Sürümü adlandır',
+      `<label style="display:block"><span class="lab">Sürüm adı</span><input class="field" data-b4-sa-ad value="${esc(v.label || '')}" maxlength="60" aria-label="Sürüm adı"></label>`,
+      `<span style="flex:1"></span><button class="b sec" data-x="0">Vazgeç</button><button class="b pri" data-b4-sa-ok>Kaydet</button>`);
+    const kaydet = () => { const ad = (w.querySelector('[data-b4-sa-ad]').value || '').trim(); if (!ad) return; v.label = ad; close(); surumleriYaz(); try { if (window.DOCK && DOCK.refresh) DOCK.refresh(['surumler']); } catch (e) { } toast('Sürüm adlandırıldı'); };
+    w.querySelector('[data-b4-sa-ok]').onclick = kaydet;
+    w.querySelector('[data-b4-sa-ad]').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); kaydet(); } };
+    setTimeout(() => { const i = w.querySelector('[data-b4-sa-ad]'); if (i) { i.focus(); i.select(); } }, 30);
+  };
+  A.b4VerSil = async el => {
+    const v = surumBul(el.dataset.id); if (!v) return;
+    const ok = await confirmDlg({ title: 'Sürüm silinsin mi?', body: `"${v.label}" (${v.date}) sürümü kalıcı olarak silinir. Projen değişmez.`, ok: 'Sil', danger: true });
+    if (!ok) return;
+    S.versions = (S.versions || []).filter(x => x.id !== v.id);
+    seciliSurumler = seciliSurumler.filter(x => x !== v.id);
+    surumleriYaz();
+    try { if (window.DOCK && DOCK.refresh) DOCK.refresh(['surumler']); } catch (e) { }
+    toast('Sürüm silindi');
   };
   A.b4VerIsaretle = el => {
     const id = el.dataset.id;

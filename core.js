@@ -413,12 +413,44 @@ function objVisibleAt(o, lineNum, sid = U.scene) {
   return true;
 }
 
+/* görünür alan (ekran klavyesi açıkken innerHeight değil, görsel alan): [üst, alt] */
+function gorunurAlan(ancha) {
+  const vv = window.visualViewport;
+  let ust = 0, alt = innerHeight;
+  if (vv && document.documentElement.classList.contains('klavye-acik')) {
+    ust = vv.offsetTop; alt = vv.height + vv.offsetTop;
+    /* hızlı ekle şeridi klavyenin üstünde duruyorsa menü onun altına inmesin (şeridin kendi menüsü hariç) */
+    const q = document.querySelector('.dk-qbar');
+    if (q && !(ancha && q.contains && q.contains(ancha))) alt = Math.min(alt, q.getBoundingClientRect().top);
+  }
+  return [ust, alt];
+}
 /* yüzen katman yerleşimi */
 function placeFl(m, anchor, opt = {}) {
   const r = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : { left: opt.x ?? 8, top: opt.y ?? 8, bottom: opt.y ?? 8, right: opt.x ?? 8 };
   let x = opt.x ?? r.left, y = opt.y ?? r.bottom + 6;
-  const mw = m.offsetWidth, mh = m.offsetHeight;
-  if (x + mw > innerWidth - 8) x = innerWidth - mw - 8; if (y + mh > innerHeight - 8) y = Math.max(8, (opt.y ?? r.top) - mh - 6);
+  const mw = m.offsetWidth; let mh = m.offsetHeight;
+  const [gUst, gAlt] = gorunurAlan(anchor);
+  if (x + mw > innerWidth - 8) x = innerWidth - mw - 8;
+  if (document.documentElement.classList.contains('klavye-acik')) {
+    /* klavye açık: menü yazılan alanı örtmesin; sığan yöne aç, sığmıyorsa geniş yöne açıp yüksekliği sınırla */
+    /* P2-5 (M1-3): şeritten açılan menü odaktaki satırı örtmesin: satırın altındaki ya da üstündeki boşluğa yerleş */
+    const ae0 = (document.activeElement && !m.contains(document.activeElement)) ? (m._ae0 = document.activeElement) : m._ae0;
+    const odakSatir = anchor && anchor.closest && anchor.closest('.dk-qbar') && ae0 && ae0 !== document.body && ae0.closest ? (ae0.closest('.blk') || ae0) : null;
+    const orc = odakSatir ? odakSatir.getBoundingClientRect() : null;
+    const aBos = orc ? r.top - 6 - (orc.bottom + 6) : 0, uBos = orc ? orc.top - 6 - (gUst + 8) : 0;
+    if (orc && Math.max(aBos, uBos) >= 150) {
+      const alta = mh <= aBos || (mh > uBos && aBos >= uBos), bs = alta ? aBos : uBos;
+      if (mh > bs) { m.style.maxHeight = Math.max(48, bs) + 'px'; mh = m.offsetHeight; }
+      y = alta ? orc.bottom + 6 : Math.max(gUst + 8, orc.top - mh - 6);
+    } else {
+      const altBos = gAlt - (opt.y ?? r.bottom + 6) - 8, ustBos = (opt.y ?? r.top) - 6 - 8 - gUst;
+      const asagi = mh <= altBos || (mh > ustBos && altBos >= ustBos);
+      const bos = asagi ? altBos : ustBos;
+      if (mh > bos) { m.style.maxHeight = Math.max(48, bos) + 'px'; mh = m.offsetHeight; }
+      y = asagi ? (opt.y ?? r.bottom + 6) : Math.max(gUst + 8, (opt.y ?? r.top) - mh - 6);
+    }
+  } else if (y + mh > gAlt - 8) y = Math.max(8, (opt.y ?? r.top) - mh - 6);
   m.style.left = Math.max(8, x) + 'px'; m.style.top = y + 'px';
 }
 function popover(anchor, html, setup, opt = {}) {
@@ -441,6 +473,26 @@ function renameInline(el, cur, done) {
   inp.onblur = () => end(true); inp.onclick = e => e.stopPropagation();
 }
 
+/* P2-5: telefonda bildirim yazılan alanı / ders kartını örtmesin; üst ya da alt aday arasından az örtüleni seç */
+function toastYerles(box) {
+  const tel = window.matchMedia && matchMedia('(max-width:760px), (max-height:500px) and (orientation:landscape)').matches;
+  if (!tel) { box.style.top = ''; box.style.bottom = ''; return; }
+  const vv = window.visualViewport, vt = vv ? vv.offsetTop : 0, vb = vv ? vv.height + vv.offsetTop : innerHeight;
+  const bh = box.offsetHeight || 56, av = [], ae = document.activeElement;
+  if (ae && ae !== document.body && ae.matches && ae.matches('input,textarea,[contenteditable=""],[contenteditable="true"]')) av.push(ae.getBoundingClientRect());
+  document.querySelectorAll('.tur-card,.tur-hap,.tur-alistirma').forEach(e => { if (e.getClientRects().length) av.push(e.getBoundingClientRect()); });
+  let taban = vb - 8;
+  document.querySelectorAll('.dk-qbar,.knav,.dk-actbar,.statusbar').forEach(e => { if (e.getClientRects().length) taban = Math.min(taban, e.getBoundingClientRect().top - 8); });
+  const ustY = vt + 8, altY = taban - bh;
+  const kes = y => av.reduce((t, r) => t + Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, y + bh) - Math.max(r.top, y)), 0);
+  const klavye = document.documentElement.classList.contains('klavye-acik');
+  const varsUst = klavye, kV = kes(varsUst ? ustY : altY), kD = kes(varsUst ? altY : ustY);
+  const ustSec = kV > 0 && kD < kV ? !varsUst : varsUst;
+  if (ustSec === varsUst) { box.style.top = ''; box.style.bottom = ''; return; }
+  if (ustSec) { box.style.top = Math.round(ustY) + 'px'; box.style.bottom = 'auto'; }
+  else { box.style.top = Math.round(altY) + 'px'; box.style.bottom = 'auto'; }
+}
+
 /* bildirim */
 function toast(msg, undo) {
   let box = $('.toasts'); if (!box) { box = document.createElement('div'); box.className = 'toasts'; document.body.append(box); }
@@ -449,6 +501,7 @@ function toast(msg, undo) {
   const bs = t.querySelectorAll('button'); if (undo) bs[0].onclick = () => { undo(); t.remove(); };
   bs[bs.length - 1].onclick = () => t.remove();
   box.append(t); if (box.children.length > 2) box.firstChild.remove();
+  try { toastYerles(box); } catch (e) { }
   let left = undo ? 8000 : 5000, t0 = Date.now(), tm; const go = () => tm = setTimeout(() => t.remove(), left);
   t.onmouseenter = () => { clearTimeout(tm); left -= Date.now() - t0; }; t.onmouseleave = () => { t0 = Date.now(); go(); }; go();
 }
@@ -469,7 +522,7 @@ function confirmDlg({ title, body, ok = 'Tamam', danger }) {
 let _menuStack = [];
 function _renderMenuItems(items, hotIdx = -1) {
   return items.map((it, i) => it === '-' ? '<div class="msep"></div>' : it.head ? `<div class="mhead">${esc(it.head)}</div>` :
-    `<button class="mi ${it.danger ? 'dan' : ''} ${i === hotIdx ? 'hot' : ''} ${it.sub ? 'has-sub' : ''}" role="menuitem" ${it.sub ? 'aria-haspopup="menu"' : ''} data-i="${i}" ${it.disabled ? 'disabled style="opacity:.45"' : ''}>${it.checked ? ic('check', 14, 'var(--acc)') : it.icon ? ic(it.icon, 14) : ''}<span>${esc(it.label)}</span>${it.sub ? `<span class="k">${ic('chev', 12, 'var(--t3)')}</span>` : it.k ? `<span class="k">${esc(it.k)}</span>` : ''}</button>`).join('');
+    `<button class="mi ${it.danger ? 'dan' : ''} ${i === hotIdx ? 'hot' : ''} ${it.sub ? 'has-sub' : ''}" role="menuitem" ${it.sub ? 'aria-haspopup="menu"' : ''} data-i="${i}" ${it.disabled ? 'disabled style="opacity:.45"' : ''}>${it.checked ? ic('check', 14, 'var(--acc)') : it.icon ? ic(it.icon, 14) : ''}<span>${esc(it.label)}</span>${it.sub ? `<span class="k">${ic('chev', 12, 'var(--t3)')}</span>` : it.k ? `<span class="k${/^(Ctrl|Alt|Shift|Enter|Esc|Tab|F\d+|Del|Backspace|[⌘⌥⇧])/i.test(String(it.k)) ? ' k-kisa' : ''}">${esc(it.k)}</span>` : ''}</button>`).join('');
 }
 function _closeSubsFrom(depth) {
   while (_menuStack.length > depth) { const el = _menuStack.pop(); el && el.remove(); }
@@ -485,8 +538,9 @@ function _openSubMenu(parentBtn, items, depth) {
   const pr = parentBtn.getBoundingClientRect();
   let x = pr.right + 4, y = pr.top - 4;
   const mw = sm.offsetWidth, mh = sm.offsetHeight;
+  const gAlt = gorunurAlan(parentBtn)[1];
   if (x + mw > innerWidth - 8) x = Math.max(8, pr.left - mw - 4);
-  if (y + mh > innerHeight - 8) y = Math.max(8, innerHeight - mh - 8);
+  if (y + mh > gAlt - 8) y = Math.max(8, gAlt - mh - 8);
   sm.style.left = x + 'px'; sm.style.top = y + 'px';
   sm._items = subItems;
   _bindMenuEl(sm, subItems, depth);

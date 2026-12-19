@@ -16,6 +16,7 @@
 .tur-card.tur-yerlendi{visibility:visible}
 .tur-root.tur-menu-acik .tur-svg{display:none}
 .tur-root.tur-menu-acik .tur-card{opacity:0;pointer-events:none}
+.tur-root.tur-menu-acik.tur-menu-bant .tur-card{opacity:1;pointer-events:auto}
 .tur-alistirma.tur-menu-acik{opacity:0;pointer-events:none}
 /* T4-1: hedef menüdeyse halka görünür; karartma menünün tıklanmasını engellemez */
 .tur-root.tur-menu-hedef .tur-svg{pointer-events:none}
@@ -221,15 +222,17 @@ html.reduce-motion .tur-hayalet-halka.tur-halka-oynat{animation:none!important;o
 html.reduce-motion .tur-anahtar span{transition:none}
 
 /* --- T1-5: klavye açıkken telefonda tek satırlık kompakt kart (tur-kompakt; tur.js konumGuncelle ekler) --- */
-.tur-card.tur-kompakt{max-height:64px;padding:8px 10px;display:flex;align-items:center;gap:8px;overflow:hidden}
-.tur-card.tur-kompakt .tur-row{display:flex;align-items:center;gap:8px;padding-right:0;margin-top:0;flex:none}
-.tur-card.tur-kompakt .tur-maskot{width:24px;height:24px;flex:none}
+.tur-card.tur-kompakt{max-height:96px;padding:8px 10px;display:grid;grid-template-columns:24px minmax(0,1fr) auto;grid-template-areas:"m t i" "m g i";column-gap:8px;row-gap:2px;align-items:center;overflow:hidden}
+.tur-card.tur-kompakt .tur-row{display:contents}
+.tur-card.tur-kompakt .tur-maskot{grid-area:m;width:24px;height:24px;flex:none;align-self:start}
 .tur-card.tur-kompakt .tur-maskot svg{width:100%;height:100%}
 .tur-card.tur-kompakt .tur-maskot-yer{width:24px!important;height:24px!important}
-.tur-card.tur-kompakt .tur-speaker,.tur-card.tur-kompakt .tur-text,.tur-card.tur-kompakt .tur-ipucu,.tur-card.tur-kompakt .tur-yok,.tur-card.tur-kompakt .tur-ikonlar,.tur-card.tur-kompakt .tur-prog,.tur-card.tur-kompakt .tur-biliyorum,.tur-card.tur-kompakt [data-tur-demo],.tur-card.tur-kompakt [data-tur-geri]{display:none!important}
-.tur-card.tur-kompakt .tur-gorev{flex:1;min-width:0;margin-top:0;align-items:center}
+.tur-card.tur-kompakt .tur-row>div:not(.tur-maskot){grid-area:t;min-width:0}
+.tur-card.tur-kompakt .tur-speaker,.tur-card.tur-kompakt .tur-ipucu,.tur-card.tur-kompakt .tur-yok,.tur-card.tur-kompakt .tur-ikonlar,.tur-card.tur-kompakt .tur-prog,.tur-card.tur-kompakt .tur-biliyorum,.tur-card.tur-kompakt [data-tur-demo],.tur-card.tur-kompakt [data-tur-geri]{display:none!important}
+.tur-card.tur-kompakt .tur-text{font-size:13px;line-height:17px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.tur-card.tur-kompakt .tur-gorev{grid-area:g;min-width:0;margin-top:0;padding:0;background:none;align-items:center;font-size:12.5px;line-height:16px;font-weight:600}
 .tur-card.tur-kompakt [data-tur-gorev-text]{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tur-card.tur-kompakt .tur-foot{margin-top:0;flex:none;flex-wrap:nowrap}
+.tur-card.tur-kompakt .tur-foot{grid-area:i;margin-top:0;flex:none;flex-wrap:nowrap}
 .tur-card.tur-kompakt .tur-foot .tur-sp{display:none}
 @media (max-width:760px),(max-height:500px) and (orientation:landscape){
   .tur-card.tur-kompakt.tur-p-ust{top:calc(8px + env(safe-area-inset-top));bottom:auto}
@@ -250,17 +253,15 @@ html.reduce-motion .tur-anahtar span{transition:none}
   .tur-card.tur-p-ust{top:calc(8px + env(safe-area-inset-top));bottom:auto}
   .tur-card.tur-p-alt{bottom:calc(8px + env(safe-area-inset-bottom));top:auto}
 }
-.tur-card.tur-kompakt{flex-direction:row}
 /* bilgi adımı: görev satırı yok → metnin ilk cümlesi tek satır; İleri görünür kalır */
-.tur-card.tur-kompakt.tur-kompakt-bilgi .tur-row{flex:1;min-width:0}
-.tur-card.tur-kompakt.tur-kompakt-bilgi .tur-row>div{min-width:0;flex:1}
-.tur-card.tur-kompakt.tur-kompakt-bilgi .tur-text{display:block!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tur-card.tur-kompakt [data-tur-ileri]{flex:none}
+.tur-card.tur-kompakt.tur-kompakt-bilgi .tur-text{-webkit-line-clamp:3}
+.tur-card.tur-kompakt [data-tur-ileri]{flex:none;min-width:44px}
 /* kompakt karta dokununca açılan tam kart (tur-kompakt-ac) */
-.tur-card.tur-kompakt.tur-kompakt-ac{display:flex;flex-direction:column;max-height:min(70vh,560px);padding:16px;overflow:hidden}
+.tur-card.tur-kompakt.tur-kompakt-ac{display:flex;flex-direction:column;grid-template-areas:none;max-height:min(70vh,560px);padding:16px;overflow:hidden}
 .tur-card.tur-kompakt.tur-kompakt-ac .tur-row{display:flex;align-items:flex-start;gap:12px;padding-right:52px;margin-top:0;flex:1 1 auto;min-height:0;overflow:auto}
 .tur-card.tur-kompakt.tur-kompakt-ac .tur-maskot{width:56px;height:56px;flex:none}
-.tur-card.tur-kompakt.tur-kompakt-ac .tur-speaker,.tur-card.tur-kompakt.tur-kompakt-ac .tur-text{display:block!important;white-space:normal;overflow:auto;text-overflow:clip}
+.tur-card.tur-kompakt.tur-kompakt-ac .tur-speaker{display:block!important}
+.tur-card.tur-kompakt.tur-kompakt-ac .tur-text{display:block!important;white-space:normal;overflow:auto;text-overflow:clip;font-size:15px;line-height:inherit}
 .tur-card.tur-kompakt.tur-kompakt-ac .tur-ipucu,.tur-card.tur-kompakt.tur-kompakt-ac .tur-yok,.tur-card.tur-kompakt.tur-kompakt-ac .tur-ikonlar,.tur-card.tur-kompakt.tur-kompakt-ac .tur-prog{display:flex!important}
 .tur-card.tur-kompakt.tur-kompakt-ac .tur-biliyorum,.tur-card.tur-kompakt.tur-kompakt-ac [data-tur-demo],.tur-card.tur-kompakt.tur-kompakt-ac [data-tur-geri]{display:inline-flex!important}
 .tur-card.tur-kompakt.tur-kompakt-ac [hidden]{display:none!important}
@@ -289,3 +290,17 @@ html.reduce-motion .tur-anahtar span{transition:none}
   .game .oy-qmenu.open{display:grid;grid-template-columns:repeat(2,minmax(84px,auto));gap:2px;padding:6px;right:8px;top:8px;max-width:calc(100% - 16px)}
   .game .oy-qmenu.open .oy-qbtn{justify-content:flex-start}
 }
+
+/* telefon: yeri yokken tekrarlı Göster düğmesi / telefonMetin varken not gizli */
+.tur-card.tur-yok-acik [data-tur-demo]{display:none!important}
+.tur-card.tur-yok-tm .tur-yok>span{display:none}
+.tur-card.tur-yok-tm .tur-yok{justify-content:flex-end}
+/* telefon: alıştırma paneli klavye/menü/sayfa açıkken kompakt bant (yazılan alanı örtmez, konumu tur.js seçer) */
+.tur-alistirma.tur-kompakt{padding:8px 10px;max-height:104px;overflow:hidden}
+.tur-alistirma.tur-kompakt .tur-alistirma-maskot{width:24px;height:24px}
+.tur-alistirma.tur-kompakt .tur-alistirma-metin,.tur-alistirma.tur-kompakt .tur-alistirma-ipucu,.tur-alistirma.tur-kompakt .tur-alistirma-btnler{display:none}
+.tur-alistirma.tur-kompakt .tur-alistirma-baslik{font-size:12.5px;line-height:16px}
+.tur-alistirma.tur-kompakt .tur-alistirma-liste{margin-top:4px;gap:2px;max-height:54px;overflow:auto}
+.tur-alistirma.tur-kompakt .tur-alistirma-liste li{font-size:12.5px;line-height:17px}
+.tur-alistirma.tur-kompakt .ib{width:36px;height:36px}
+.tur-alistirma.tur-kompakt .tur-alistirma-bitir{margin-top:4px}

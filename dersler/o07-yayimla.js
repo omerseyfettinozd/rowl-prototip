@@ -1,6 +1,13 @@
 /* V4 Orta 7 (DERS-PLANI-V4.md O7): yayımla. Sorunlar listesinden bir hatayı düzelt, Dışa aktar'da Web hedefi,
    sürüm adı, derle, bağlantıyı hazırla ve kopyala. Ek pencere: Sorunlar (dışa aktarmadan önce kapanır). */
 (window.ROWL_DERSLER = window.ROWL_DERSLER || []).push((function () {
+  var Tq = function (s) { try { var e = document.querySelector(s); return !!(e && e.getClientRects().length); } catch (x) { return false; } };
+  var Ttel = function () { try { return !!(window.TUR && TUR.yardim && TUR.yardim.isTelefon && TUR.yardim.isTelefon()); } catch (x) { return false; } };
+  var Tpen = function (pid, tumu) { return function () { if (pid && Tq('#menu [data-dk-toggle="' + pid + '"]')) return 'css:#menu [data-dk-toggle="' + pid + '"]'; if (tumu && Tq('#menu [data-dk-tumu]')) return 'css:#menu [data-dk-tumu]'; if (Tq('.mi[data-tur="pencereler"]')) return 'pencereler'; return 'diger-menu-ac'; }; };
+  var Tdig = function (dt) { return function () { return Tq('.mi[data-tur="' + dt + '"]') ? 'css:.mi[data-tur="' + dt + '"]' : 'diger-menu-ac'; }; };
+  var Tgm = function (sel) { return function () { return Tq(sel) ? 'css:' + sel : 'css:.game [data-a="oyQmenu"]'; }; };
+  var Tpan = function (pid, etiket) { return function () { if (Tq('[data-a="dkMobileTab"][data-p="' + pid + '"]')) return 'css:[data-a="dkMobileTab"][data-p="' + pid + '"]'; if (etiket) { var m = document.querySelectorAll('.mi[role="menuitem"]'); for (var i = 0; i < m.length; i++) if (m[i].textContent.trim() === etiket && m[i].getClientRects().length) return 'css:.mi[role="menuitem"][data-i="' + m[i].getAttribute('data-i') + '"]'; if (Tq('[data-a="dkMobileTab"]')) return 'css:[data-a="dkMobileAddTab"]'; } return 'css:[data-a="dkMobilePanelSecici"]'; }; };
+  var Tson = function (h, pid, et) { return function () { var hh = typeof h === 'function' ? h() : h, x = null; try { if (hh) x = TUR.yardim.hedefBul(hh); } catch (e) { } return x ? hh : Tpan(pid, et)(); }; };
   var Y = function () { return (window.TUR && window.TUR.yardim) || {}; };
   var git = function (v) { try { var y = Y(); (y.goGuvenli || y.git)(v); } catch (e) { } };
   var pg = function (id) { try { return !!(window.DOCK && DOCK.panelGorunur && DOCK.panelGorunur(id)); } catch (e) { return false; } };
@@ -97,7 +104,7 @@
     adimlar: [
       { id: 'neden', bolum: 'Sorunlar', kim: 'ayaz', poz: 'selam', hedef: null, tur: 'bilgi',
         metin: function () { var r = secimBul(), ad = r && S.scenes[r.sid] ? S.scenes[r.sid].title : ''; return 'Yayımlamadan önce sorunlara bakılır. ' + (ad ? ad + ' sahnesindeki' : 'Bir') + ' seçime “' + SECENEK + '” ekledim ama nereye gideceğini boş bıraktım.'; } },
-      { id: 'sorunlar-ac', bolum: 'Sorunlar', kim: 'duman', poz: 'goster', hedef: 'sorunlar', tur: 'eylem',
+      { id: 'sorunlar-ac', telefonMetin: '⋯ menüsünden Pencereler\'i aç ve Sorunlar\'ı seç. Kırmızılar hatadır, sarılar uyarıdır.', telefonHedef: Tpen('sorunlar'), bolum: 'Sorunlar', kim: 'duman', poz: 'goster', hedef: 'sorunlar', tur: 'eylem',
         metin: 'Alttaki Sorunlar\'a bas. Kırmızılar hatadır, sarılar uyarıdır.',
         gorev: 'Sorunlar listesini aç',
         bitti: function () { return pg('sorunlar'); } },
@@ -105,13 +112,13 @@
         hedef: function () { var b = sorunSatiri(); return b ? 'css:[data-dk-panel="sorunlar"] [data-a="p2IssueGo"][data-i="' + b.dataset.i + '"]' : 'css:[data-dk-panel="sorunlar"]'; },
         metin: 'Listede “' + SECENEK + '” seçeneğinin hedefi yok hatasını bul. Yanındaki Git seni o satıra götürür.',
         gorev: 'Hataya git',
-        bitti: function () { var x = bos(); if (!x) return true; try { return !!window.__o07GitTikla && U.scene === x.sid && !!document.querySelector('[data-a="pickTarget"][data-b="' + x.b.id + '"][data-i="' + x.i + '"]'); } catch (e) { return false; } } },
-      { id: 'duzelt', bolum: 'Sorunlar', kim: 'duman', poz: 'goster', tur: 'eylem',
+        bitti: function () { var x = bos(); if (!x) return true; try { return !!window.__o07GitTikla && U.scene === x.sid && (Ttel() || !!document.querySelector('[data-a="pickTarget"][data-b="' + x.b.id + '"][data-i="' + x.i + '"]')); } catch (e) { return false; } } },
+      { id: 'duzelt', telefonHedef: Tson(function () { var x = bos(); return x ? 'css:[data-a="pickTarget"][data-b="' + x.b.id + '"][data-i="' + x.i + '"]' : 'sorunlar'; },'yaz'), bolum: 'Sorunlar', kim: 'duman', poz: 'goster', tur: 'eylem',
         hedef: function () { var x = bos(); return x ? 'css:[data-a="pickTarget"][data-b="' + x.b.id + '"][data-i="' + x.i + '"]' : 'sorunlar'; },
         metin: function () { return '“' + SECENEK + '” satırındaki Bağlanmadı düğmesine bas ve ' + (sabahId() ? 'Sabah' : 'bir sahne') + ' seç. Sorun sayısı bir azalır.'; },
         gorev: 'Seçeneğe hedef ver', gosterim: { eylem: 'sec', get metin() { var id = sabahId(); if (!id) { try { var r = secimBul(); id = Object.keys(S.scenes).filter(function (k) { return !r || k !== r.sid; })[0]; } catch (e) { } } return id && S.scenes[id] ? S.scenes[id].title : ''; } },
         bitti: function () { var x = bos(); return !x || !!(x.o.to && S.scenes[x.o.to]); } },
-      { id: 'disa-aktar', bolum: 'Derle', kim: 'ayaz', poz: 'goster', hedef: 'disa-aktar', tur: 'eylem',
+      { id: 'disa-aktar', telefonMetin: 'Sorunlar listesini topladım. Şimdi ⋯ menüsünden Dışa aktar / Derle\'ye bas.', telefonHedef: Tdig('disa-aktar'), bolum: 'Derle', kim: 'ayaz', poz: 'goster', hedef: 'disa-aktar', tur: 'eylem',
         hazirla: sorunlariTopla,
         metin: 'Sorunlar listesini aşağı topladım. Şimdi üstteki Dışa aktar\'a bas.',
         gorev: 'Dışa aktar penceresini aç',

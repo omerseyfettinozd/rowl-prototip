@@ -2,6 +2,14 @@
    bir ana kareyi büyüt, oynat, bir satıra bağla ve oyunda gör.
    Ek pencere: Karakter (Animasyon aynı yerde sekme olarak açılır); Oyna adımında kapanır. */
 (window.ROWL_DERSLER = window.ROWL_DERSLER || []).push((function () {
+  var Tq = function (s) { try { var e = document.querySelector(s); return !!(e && e.getClientRects().length); } catch (x) { return false; } };
+  var Ttel = function () { try { return !!(window.TUR && TUR.yardim && TUR.yardim.isTelefon && TUR.yardim.isTelefon()); } catch (x) { return false; } };
+  var Tpen = function (pid, tumu) { return function () { if (pid && Tq('#menu [data-dk-toggle="' + pid + '"]')) return 'css:#menu [data-dk-toggle="' + pid + '"]'; if (tumu && Tq('#menu [data-dk-tumu]')) return 'css:#menu [data-dk-tumu]'; if (Tq('.mi[data-tur="pencereler"]')) return 'pencereler'; return 'diger-menu-ac'; }; };
+  var Tdig = function (dt) { return function () { return Tq('.mi[data-tur="' + dt + '"]') ? 'css:.mi[data-tur="' + dt + '"]' : 'diger-menu-ac'; }; };
+  var Tgm = function (sel) { return function () { return Tq(sel) ? 'css:' + sel : 'css:.game [data-a="oyQmenu"]'; }; };
+  var Tpan = function (pid, etiket) { return function () { if (Tq('[data-a="dkMobileTab"][data-p="' + pid + '"]')) return 'css:[data-a="dkMobileTab"][data-p="' + pid + '"]'; if (etiket) { var m = document.querySelectorAll('.mi[role="menuitem"]'); for (var i = 0; i < m.length; i++) if (m[i].textContent.trim() === etiket && m[i].getClientRects().length) return 'css:.mi[role="menuitem"][data-i="' + m[i].getAttribute('data-i') + '"]'; if (Tq('[data-a="dkMobileTab"]')) return 'css:[data-a="dkMobileAddTab"]'; } return 'css:[data-a="dkMobilePanelSecici"]'; }; };
+  var Tson = function (h, pid, et) { return function () { var hh = typeof h === 'function' ? h() : h, x = null; try { if (hh) x = TUR.yardim.hedefBul(hh); } catch (e) { } return x ? hh : Tpan(pid, et)(); }; };
+  var Tson2 = function (dersId, adimId, pid, et) { return function () { var d = (window.ROWL_DERSLER || []).filter(function (x) { return x.id === dersId; })[0]; var st = d ? d.adimlar.filter(function (a) { return a.id === adimId; })[0] : null; return Tson(st ? st.hedef : null, pid, et)(); }; };
   var Y = function () { return (window.TUR && window.TUR.yardim) || {}; };
   var git = function (v) { try { var y = Y(); (y.goGuvenli || y.git)(v); } catch (e) { } };
   var kisa = function (x) { x = String(x || '').replace(/<[^>]*>/g, '').trim(); return x.length <= 28 ? x : x.slice(0, 28).replace(/\s+\S*$/, '').replace(/[.,;:!?]+$/, '') + '…'; };
@@ -130,13 +138,13 @@
         metin: 'Yeni animasyon\'a bas ve listeden Hareket (ana karelerle) seç.',
         gorev: 'Hareket klibi oluştur', gosterim: { eylem: 'sec', metin: 'Hareket (ana karelerle)' },
         bitti: function () { return !!klip(); } },
-      { id: 'ana-kare', bolum: 'Ana kare', kim: 'ayaz', poz: 'goster', tur: 'eylem',
+      { id: 'ana-kare', telefonMetin: 'Ortadaki elmasa dokun. Elmas ana karedir: karakterin en yukarıda olduğu an.', bolum: 'Ana kare', kim: 'ayaz', poz: 'goster', tur: 'eylem',
         hazirla: function () { animasyonPaneli(); basaSar(); },
         hedef: function () { var t = konumIz(); return t ? 'css:' + ANIM + ' .kdia[data-tr="' + t.id + '"][data-f="12"]' : 'css:' + ANIM; },
         metin: 'Ortadaki elmasa tıkla. Elmas ana karedir: karakterin en yukarıda olduğu an.',
         gorev: 'Ortadaki ana kareyi seç',
         bitti: function () { var t = konumIz(), a = ae(); return !!(t && a && a.key && a.key.tr === t.id && a.key.f === 12); } },
-      { id: 'deger', bolum: 'Ana kare', kim: 'duman', poz: 'goster', tur: 'eylem',
+      { id: 'deger', telefonMetin: 'Değer alanına -8 yaz ve alandan çık. Zıplama büyür.', bolum: 'Ana kare', kim: 'duman', poz: 'goster', tur: 'eylem',
         hazirla: animasyonPaneli,
         hedef: 'css:' + ANIM + ' input[onchange^="aeKeySet(\'v\'"]',
         metin: 'Sağdaki Değer alanına -8 yaz ve alandan çık. Zıplama büyür.',
@@ -148,7 +156,7 @@
         metin: 'Oynat düğmesine bas ve hareketi izle.',
         gorev: 'Klibi oynat',
         bitti: function () { var a = ae(); if (a && (a.playing || a.f > 0)) taban.oynadi = true; return !!taban.oynadi; } },
-      { id: 'satira-bagla', bolum: 'Satır', kim: 'duman', poz: 'goster', tur: 'eylem',
+      { id: 'satira-bagla', telefonHedef: Tson2('u01-animasyon','satira-bagla','denetci'), telefonMetin: function () { var r = satirBul(), t = r ? kisa(r.b.text) : ''; return (t ? '“' + t + '” satırını' : 'Karakterin satırını') + ' seçtim. Denetçi\'de Bu satırda oynasın listesinden Hareket\'i seç.'; }, bolum: 'Satır', kim: 'duman', poz: 'goster', tur: 'eylem',
         hazirla: satiriSec,
         hedef: 'css:[data-dk-panel="denetci"] select[onchange^="setLine(\'anim\'"]',
         metin: function () { var r = satirBul(), t = r ? kisa(r.b.text) : ''; return (t ? '“' + t + '” satırını' : 'Karakterin satırını') + ' seçtim. Sağda Bu satırda oynasın listesinden Hareket\'i seç.'; },
@@ -159,7 +167,7 @@
         metin: 'Oyna\'ya bas. Oyun baştan başlar.',
         gorev: 'Oyna\'ya bas',
         bitti: function () { return pg('oyna'); } },
-      { id: 'gor', bolum: 'Oyunda gör', kim: 'duman', poz: 'goster', hedef: 'css:.game', tur: 'eylem', bekleme: 1500,
+      { id: 'gor', telefonMetin: function () { var r = satirBul(); var t = r ? kisa(r.b.text) : ''; return 'Ekrana dokunarak ilerle' + (t ? ' ve “' + t + '” satırına gel' : '') + '. Karakter zıplar.'; }, bolum: 'Oyunda gör', kim: 'duman', poz: 'goster', hedef: 'css:.game', tur: 'eylem', bekleme: 1500,
         metin: function () { var r = satirBul(); var t = r ? kisa(r.b.text) : ''; return 'Ekrana tıklayarak ilerle' + (t ? ' ve “' + t + '” satırına gel' : '') + '. Karakter zıplar.'; },
         gorev: 'Hareketi oyunda gör',
         bitti: function () {

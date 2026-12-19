@@ -2,6 +2,13 @@
    oyunda seçimden önce kaydet, sona ulaş, kaydı yükleyip seçime dön.
    Galeri bu dersten çıkarıldı (tek amaç); Usta seviyesine kalır. Ek pencere: yalnız Oyna. */
 (window.ROWL_DERSLER = window.ROWL_DERSLER || []).push((function () {
+  var Tq = function (s) { try { var e = document.querySelector(s); return !!(e && e.getClientRects().length); } catch (x) { return false; } };
+  var Ttel = function () { try { return !!(window.TUR && TUR.yardim && TUR.yardim.isTelefon && TUR.yardim.isTelefon()); } catch (x) { return false; } };
+  var Tpen = function (pid, tumu) { return function () { if (pid && Tq('#menu [data-dk-toggle="' + pid + '"]')) return 'css:#menu [data-dk-toggle="' + pid + '"]'; if (tumu && Tq('#menu [data-dk-tumu]')) return 'css:#menu [data-dk-tumu]'; if (Tq('.mi[data-tur="pencereler"]')) return 'pencereler'; return 'diger-menu-ac'; }; };
+  var Tdig = function (dt) { return function () { return Tq('.mi[data-tur="' + dt + '"]') ? 'css:.mi[data-tur="' + dt + '"]' : 'diger-menu-ac'; }; };
+  var Tgm = function (sel) { return function () { return Tq(sel) ? 'css:' + sel : 'css:.game [data-a="oyQmenu"]'; }; };
+  var Tpan = function (pid, etiket) { return function () { if (Tq('[data-a="dkMobileTab"][data-p="' + pid + '"]')) return 'css:[data-a="dkMobileTab"][data-p="' + pid + '"]'; if (etiket) { var m = document.querySelectorAll('.mi[role="menuitem"]'); for (var i = 0; i < m.length; i++) if (m[i].textContent.trim() === etiket && m[i].getClientRects().length) return 'css:.mi[role="menuitem"][data-i="' + m[i].getAttribute('data-i') + '"]'; if (Tq('[data-a="dkMobileTab"]')) return 'css:[data-a="dkMobileAddTab"]'; } return 'css:[data-a="dkMobilePanelSecici"]'; }; };
+  var Tson = function (h, pid, et) { return function () { var hh = typeof h === 'function' ? h() : h, x = null; try { if (hh) x = TUR.yardim.hedefBul(hh); } catch (e) { } return x ? hh : Tpan(pid, et)(); }; };
   var Y = function () { return (window.TUR && window.TUR.yardim) || {}; };
   var git = function (v) { try { var y = Y(); (y.goGuvenli || y.git)(v); } catch (e) { } };
   var renderle = function () { try { if (typeof render === 'function') render(); } catch (e) { } };
@@ -110,17 +117,17 @@
     adimlar: [
       { id: 'neden', bolum: 'Son', kim: 'ayaz', poz: 'selam', hedef: null, tur: 'bilgi',
         metin: 'Bir hikâyenin birden çok sonu olabilir. Oyuncu hangilerini açtığını görür; kayıtla da kaldığı yere döner.' },
-      { id: 'sahne-sec', bolum: 'Son', kim: 'ayaz', poz: 'goster', tur: 'eylem',
+      { id: 'sahne-sec', telefonHedef: Tson(function () { return 'css:#tree [data-s="' + sonId() + '"]'; },'sahneler'), telefonMetin: function () { return 'Panel başlığından Sahneler\'i aç ve “' + sonAd() + '” sahnesine dokun.'; }, bolum: 'Son', kim: 'ayaz', poz: 'goster', tur: 'eylem',
         hedef: function () { return 'css:#tree [data-s="' + sonId() + '"]'; },
         metin: function () { return 'Sahneler listesinde “' + sonAd() + '” sahnesini seç.'; },
         gorev: 'Son sahnesini seç',
         bitti: function () { try { return U.scene === sonId(); } catch (e) { return false; } } },
-      { id: 'son-isaretle', bolum: 'Son', kim: 'duman', poz: 'goster', hedef: 'bu-bir-son', tur: 'eylem',
+      { id: 'son-isaretle', telefonMetin: 'Denetçi\'de Bu bir son kutusunu işaretle.', telefonHedef: Tson('bu-bir-son','denetci'), bolum: 'Son', kim: 'duman', poz: 'goster', hedef: 'bu-bir-son', tur: 'eylem',
         hazirla: function () { try { if (U.scene === sonId() && !(U.sel && U.sel.k === 'scene')) { U.sel = { k: 'scene', id: sonId() }; renderle(); } } catch (e) { } },
         metin: 'Sağdaki Denetçi\'de Bu bir son kutusunu işaretle.',
         gorev: 'Sahneyi son yap',
         bitti: function () { var s = sc(); return !!(s && s.son); } },
-      { id: 'son-adi', bolum: 'Son', kim: 'ayaz', poz: 'goster', hedef: 'sonun-adi', tur: 'eylem',
+      { id: 'son-adi', telefonHedef: Tson('sonun-adi','denetci'), bolum: 'Son', kim: 'ayaz', poz: 'goster', hedef: 'sonun-adi', tur: 'eylem',
         metin: 'Sonun adı alanına bir ad yaz. Oyuncu açılan sonlar listesinde bu adı görür.',
         gorev: 'Sona ad ver', gosterim: { eylem: 'yaz', metin: 'Işık yandı' },
         bitti: function () { var s = sc(); return !!(s && String(s.sonAd || '').trim()); } },
@@ -133,7 +140,7 @@
         metin: 'Alttaki Seçime atla düğmesine bas. Okumadığın satırda durur; seçim görünene kadar bas.',
         gorev: 'Seçime gel',
         bitti: function () { return secimde() || !!yeniKayit(); } },
-      { id: 'kaydet', bolum: 'Kayıt', kim: 'duman', poz: 'goster', tur: 'eylem',
+      { id: 'kaydet', telefonMetin: function () { return kayitEkrani() ? 'İkinci yuvaya bas. Oyun bu noktada saklanır.' : 'Seçmeden önce kaydedelim. Oyunun köşesindeki … düğmesine, sonra Kaydet\'e bas.'; }, telefonHedef: function () { return kayitEkrani() ? 'css:.game [data-tur="kayit-yuvasi"][data-slot="2"]' : Tgm('.game [data-a="oyOpenSub"][data-sub="save"]')(); }, bolum: 'Kayıt', kim: 'duman', poz: 'goster', tur: 'eylem',
         hedef: function () { return kayitEkrani() ? 'css:.game [data-tur="kayit-yuvasi"][data-slot="2"]' : 'css:.game [data-a="oyOpenSub"][data-sub="save"]'; },
         metin: function () { return kayitEkrani() ? 'İkinci yuvaya bas. Oyun bu noktada saklanır.' : 'Seçmeden önce kaydedelim. Oyunun üstündeki Kaydet düğmesine bas.'; },
         gorev: 'Seçimin önünde kaydet',
@@ -142,7 +149,7 @@
         metin: function () { var t = sonaGiden(); return 'Geri ile kayıt ekranından çık' + (t ? ', seçimde “' + t + '” de' : '') + ' ve sona kadar ilerle. “Son açıldı” bildirimini gör.'; },
         gorev: 'Sona ulaş',
         bitti: function () { if (taban.sonaVardi) return true; try { if (OY.st && OY.st.sid === sonId()) taban.sonaVardi = true; } catch (e) { } return !!taban.sonaVardi; } },
-      { id: 'yukle', bolum: 'Kayıt', kim: 'duman', poz: 'goster', tur: 'eylem', bekleme: 1500,
+      { id: 'yukle', telefonMetin: function () { return kayitEkrani() ? 'Kaydettiğin ikinci yuvaya bas.' : 'Şimdi geri dönelim. Oyunun köşesindeki … düğmesine, sonra Yükle\'ye bas.'; }, telefonHedef: function () { return kayitEkrani() ? 'css:.game [data-tur="kayit-yuvasi"][data-slot="2"]' : Tgm('.game [data-a="oyOpenSub"][data-sub="load"]')(); }, bolum: 'Kayıt', kim: 'duman', poz: 'goster', tur: 'eylem', bekleme: 1500,
         hedef: function () { return kayitEkrani() ? 'css:.game [data-tur="kayit-yuvasi"][data-slot="2"]' : 'css:.game [data-a="oyOpenSub"][data-sub="load"]'; },
         metin: function () { return kayitEkrani() ? 'Kaydettiğin ikinci yuvaya bas.' : 'Şimdi geri dönelim. Yükle düğmesine bas.'; },
         gorev: 'Kaydı yükle',

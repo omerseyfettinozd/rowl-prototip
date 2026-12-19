@@ -1230,21 +1230,48 @@ body.dk-dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
   html.klavye-acik .dk-mpanel-hd .panel-yardim{height:36px!important;width:36px!important;min-width:36px!important}
   html.klavye-acik #dk-msheet{max-height:calc(var(--vvh,100%) - 36px)}
   html.klavye-acik #dk-msheet .dk-msheet-bar{height:36px}
+  /* F1: klavye açıkken diyalog/palet/bildirim görsel alanda (klavyenin arkasında kalmasın) */
+  html.klavye-acik .scrim{top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%);padding-top:8px;padding-bottom:8px;align-items:flex-start}
+  html.klavye-acik .dlgw{align-self:flex-start;margin-top:auto;margin-bottom:auto}
+  html.klavye-acik .pal{margin-top:0;max-height:calc(var(--vvh,100%) - 16px);display:flex;flex-direction:column}
+  html.klavye-acik .pal .list{max-height:none;flex:1 1 auto;min-height:0}
+  html.klavye-acik .pal .ft{display:none}
+  html.klavye-acik .toasts,html.klavye-acik body:has(.knav) .toasts,html.klavye-acik body:has(.knav):has(.dk-qbar) .toasts{bottom:auto;top:calc(var(--vvt,0px) + 8px)}
+  .toasts{width:max-content}
+  /* F1: klavye açıkken hızlı ekle şeridi klavyenin hemen üstünde, alt payı yok */
+  html.klavye-acik .dk-qbar{border-radius:0;left:0;right:0}
   /* T1-4: eylem çubuğu görünürken en çok 48px */
   .dk-actbar{max-height:48px}
   .dk-actbar .dk-actbtn{min-height:40px}
+}
+
+/* F1-3: yatay telefonda klavye açıkken üst çubuk, panel seçici ve panel başlığı gizlenir; şerit küçülür; alan en az ~3 satır */
+@media (max-height:500px) and (orientation:landscape){
+  html.klavye-acik .top,html.klavye-acik .dk-mselbar,html.klavye-acik .dk-mpanel-hd{display:none!important}
+  html.klavye-acik .dk-qbar{min-height:36px;padding:2px 6px}
+  html.klavye-acik .dk-qbar .dk-qbtn,html.klavye-acik .dk-qbar .dk-qclose{min-height:36px;height:36px}
+  html.klavye-acik .toast{min-height:36px}
+  html.klavye-acik .dlgw{padding:10px 14px}
+  html.klavye-acik .dlgw p{display:none}
+  html.klavye-acik .dlgw > div:last-child{margin-top:8px!important}
+  html.klavye-acik .dlgw > div[style*="height:12px"]{height:6px!important}
 }
 
 /* V4-A2: telefonda az ve büyük düğme — yalnız telefon (≤760px ve yatay telefon);
    üst çubukta proje adı + Oyna + Diğer kalır, gerisi Diğer menüsünde (shell.js A.moreMenu). */
 @media (max-width:760px), (max-height:500px) and (orientation:landscape){
   .top{height:52px}
-  .top .top-nav,.top .b1-kip-switch,.top .dk-winbtn,.top [data-a="openExport"],.top [data-a="palette"],.top [data-a="undo"],.top [data-a="redo"],.top .show-sm{display:none!important}
+  .top .top-nav,.top .b1-kip-switch,.top .dk-winbtn,.top [data-a="openExport"],.top [data-a="palette"],.top [data-a="undo"]:not(.tel-ur),.top [data-a="redo"]:not(.tel-ur),.top .show-sm{display:none!important}
   .top [data-tur="oyna"] .hide-sm{display:inline!important}
   .top .proj{min-height:44px}
   .top [data-a="play"],.top [data-a="moreMenu"]{min-height:44px;min-width:44px}
   /* dokunma alanı: tüm tıklanabilirler en az 44×44 (görsel küçük kalsa da kutu büyür) */
-  button,button[class],a,a[class],[role="button"],input,input[class],select,select[class]{min-height:44px;min-width:44px}
+  button,button[class],a,a[class],[role="button"],select,select[class]{min-height:44px;min-width:44px}
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),input[class]:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]){min-height:44px;min-width:44px}
+  /* F2-M2-6: onay kutusu/radyo/aralık şişmez; dokunma hedefi etiket/sarmalayıcıdan gelir */
+  input[type=checkbox],input[type=radio]{min-height:0;min-width:0;width:22px;height:22px;flex:none}
+  input[type=range]{min-height:32px;min-width:0}
+  label:has(>input[type=checkbox]),label:has(>input[type=radio]),.sw-wrap,.p2-tr-row label{min-height:44px;display:inline-flex;align-items:center;gap:8px}
   .toast button,.p3-tur-card .b,[data-a="b4V1Ornek"]{min-height:44px;min-width:44px}
   .p3-tur-card [data-a="turKartKapat"]{min-height:44px;min-width:44px}
   .search,.nf{min-height:44px}

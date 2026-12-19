@@ -1979,6 +1979,15 @@
       ];
     }
     if (mode === 'akis') {
+      const nd = typeof U !== 'undefined' && U.akisSecNode && S.scenes[U.akisSecNode] ? U.akisSecNode : null;
+      if (nd && isMobile()) {
+        return [
+          { id: 'nd-open', icon: 'eye', label: 'Aç', a: 'akisNdAc' },
+          { id: 'nd-rename', icon: 'edit', label: 'Adlandır', a: 'akisNdAdla', aria: 'Yeniden adlandır' },
+          { id: 'nd-start', icon: 'flag', label: 'Başlangıç', a: 'akisNdBasla', disabled: nd === S.start, aria: 'Başlangıç yap' },
+          { id: 'nd-del', icon: 'trash', label: 'Sil', a: 'akisNdSil', danger: true, disabled: nd === S.start },
+        ];
+      }
       return [
         { id: 'new-scene', icon: 'plus', label: 'Sahne ekle', a: 'newScene' },
         { id: 'fit-view', icon: 'fit', label: 'Sığdır', a: 'fitView' },
@@ -2012,8 +2021,17 @@
     return actionBarModeFor(mode) === 'yaz' && !(typeof U !== 'undefined' && U.sel && U.sel.k === 'block');
   }
 
+  /* F2 M2-17: telefonda ana olmayan panellerde (Varlıklar, Betik, Çeviri...) Yaz'a ait eylem çubuğu gizlenir */
+  function actBarGizliMu(mode) {
+    if (!isMobile()) return false;
+    try {
+      const sel = mobileSelectedPanel(isWorkspace(mode) ? mode : curMode(), curLayout(isWorkspace(mode) ? mode : curMode()));
+      return !!sel && !MAIN_PANELS.includes(sel) && !['sahneler', 'denetci', 'onizleme', 'oyna', 'sorunlar'].includes(sel);
+    } catch (e) { return false; }
+  }
+
   function renderActionBarHtml(mode, extraCls = '') {
-    return `<nav class="dk-actbar ${extraCls} ${actBarBosMu(mode) ? 'dk-actbar-bos' : ''}" id="dk-actbar" aria-label="Hızlı eylemler">${renderActionBarInner(mode)}</nav>`;
+    return `<nav class="dk-actbar ${extraCls} ${actBarBosMu(mode) ? 'dk-actbar-bos' : ''} ${actBarGizliMu(mode) ? 'dk-actbar-gizli' : ''}" id="dk-actbar" aria-label="Hızlı eylemler">${renderActionBarInner(mode)}</nav>`;
   }
 
   function refreshActionBar() {
@@ -2021,6 +2039,7 @@
     if (bar && isWorkspace(U.view)) {
       bar.innerHTML = renderActionBarInner(curMode());
       bar.classList.toggle('dk-actbar-bos', actBarBosMu(curMode()));
+      bar.classList.toggle('dk-actbar-gizli', actBarGizliMu(curMode()));
     }
   }
 
@@ -2196,6 +2215,7 @@
     const unit = opts.unit || '';
     const label = opts.label || 'Değer';
     let stepMode = 'coarse';
+    const acilis = Date.now(); /* F1-5: pointerdown ile açılınca ardından gelen click yeni arka plana düşüp kapatmasın */
     let val = clamp(Number(opts.value) || 0, min, max);
     const curStep = () => stepMode === 'fine' ? fine : coarse;
     const roundStep = v => {
@@ -2302,6 +2322,7 @@
     activeDialClose = close;
 
     bg.onclick = e => {
+      if (Date.now() - acilis < 450) return;
       if (e.target === bg) { close(true); return; }
       const stBtn = e.target.closest('[data-dstep]');
       if (stBtn) {
@@ -2352,9 +2373,9 @@
 
   function isWriteTarget(el) {
     if (!el) return false;
-    if (el.tagName === 'TEXTAREA') return true;
+    /* F1-2: yalnız hikâye yazı alanları (Yaz satırları, seçenek metni, "Yazmaya başla" girişi); Lua/eşya/çeviri textarea'ları değil */
     if (el.id === 'nl') return true;
-    if (el.isContentEditable && el.closest('.doc')) return true;
+    if (el.isContentEditable && el.closest('.doc') && el.closest('.blk .tx[data-keep]')) return true;
     return false;
   }
 
@@ -2362,9 +2383,38 @@
     if (!qbarEl || !qbarEl.isConnected) return;
     const vv = window.visualViewport;
     const kb = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0;
-    /* C-Phone-11: klavye yokken şerit, eylem+kıp çubuklarının üstünde dursun */
-    const taban = kb > 40 ? kb : (window.matchMedia && matchMedia('(max-width:760px)').matches ? 120 : 0);
+    const klavyeAcik = document.documentElement.classList.contains('klavye-acik');
+    /* F1-1: klavye açıkken şerit klavyenin hemen üstünde (A kipi: 0; B kipi: klavye yüksekliği);
+       klavye yokken C-Phone-11: eylem+kıp çubuklarının üstünde */
+    const taban = klavyeAcik ? kb : (kb > 40 ? kb : (window.matchMedia && matchMedia('(max-width:760px)').matches ? 120 : 0));
     qbarEl.style.bottom = taban + 'px';
+    const qh = klavyeAcik ? qbarEl.offsetHeight : 0;
+    document.documentElement.style.setProperty('--qbar-h', qh + 'px');
+  }
+
+  /* F1-1: klavye açıkken odaktaki alan şeridin (yoksa görünür alanın) ve kaydırma kabının dışında kalmasın */
+  function odakGorunur() {
+    if (!document.documentElement.classList.contains('klavye-acik')) return;
+    const ae = document.activeElement;
+    if (!ae || ae === document.body) return;
+    const vv = window.visualViewport;
+    const alt = vv ? vv.height + vv.offsetTop : innerHeight;
+    const q = qbarEl && qbarEl.isConnected ? qbarEl.getBoundingClientRect() : null;
+    const sinir = (q ? Math.min(q.top, alt) : alt) - 6;
+    let ust = vv ? vv.offsetTop : 0;
+    let kap = ae.parentElement;
+    while (kap && kap !== document.body) {
+      if (kap.scrollHeight > kap.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(kap).overflowY)) break;
+      kap = kap.parentElement;
+    }
+    if (kap === document.body) kap = null;
+    if (kap) ust = Math.max(ust, kap.getBoundingClientRect().top);
+    const r = ae.getBoundingClientRect();
+    if (r.bottom <= sinir && r.top >= ust) return;
+    try { ae.scrollIntoView({ block: 'center' }); } catch (e) { }
+    const r2 = ae.getBoundingClientRect();
+    if (kap && r2.bottom > sinir) kap.scrollTop += r2.bottom - sinir;
+    else if (kap && r2.top < ust) kap.scrollTop -= ust - r2.top;
   }
 
   /* T1: klavye algılama — html.klavye-acik sınıfı + --vvh değişkeni (style.css/tur.js kullanır) */
@@ -2377,6 +2427,7 @@
     const vv = window.visualViewport;
     if (!vv) return;
     document.documentElement.style.setProperty('--vvh', vv.height + 'px');
+    document.documentElement.style.setProperty('--vvt', vv.offsetTop + 'px');
     const kb = innerHeight - vv.height - vv.offsetTop;
     const yonelim = vv.width >= vv.height ? 'landscape' : 'portrait';
     if (vv.width !== enBuyukGenislik || yonelim !== enBuyukYonelim) {
@@ -2390,10 +2441,10 @@
     const yaziAlani = !!ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || !!ae.isContentEditable);
     const acik = yaziAlani && (kb > 120 || vv.height < enBuyukYukseklik * 0.75 || vv.height < screen.height * 0.6);
     document.documentElement.classList.toggle('klavye-acik', acik);
-    if (acik && !klavyeAcikOnceki) {
-      const odak = document.activeElement;
-      if (odak) setTimeout(() => { try { odak.scrollIntoView({ block: 'center' }); } catch (e) { } }, 50);
-    }
+    if (acik) {
+      /* F1-4: klavye açıkken her odak değişiminde (yalnız ilk açılışta değil) alanı görünür tut */
+      setTimeout(() => { syncQuickBarPos(); odakGorunur(); }, 60);
+    } else document.documentElement.style.setProperty('--qbar-h', '0px');
     klavyeAcikOnceki = acik;
   }
 
@@ -2447,6 +2498,8 @@
         <button type="button" class="dk-qbtn" data-q="choice">${ic('choice', 14)}<span>Seçim</span></button>
         <button type="button" class="dk-qbtn" data-q="cmd">${ic('code', 14)}<span>Komut</span></button>
         <button type="button" class="dk-qbtn" data-q="var">${ic('var', 14)}<span>Değişken</span></button>
+        <button type="button" class="dk-qbtn dk-qfmt" data-q="bold" aria-label="Kalın"><b>K</b></button>
+        <button type="button" class="dk-qbtn dk-qfmt" data-q="italic" aria-label="İtalik"><i>İ</i></button>
       </div>
       <button type="button" class="ib dk-qclose" data-q="hide" aria-label="Klavyeyi kapat">${ic('down', 14)}</button>`;
       qbarEl.addEventListener('pointerdown', e => {
@@ -2483,6 +2536,13 @@
               else toast(`İfade seçildi: ${exprName(who, fid)}`);
             });
           }
+        } else if (q === 'bold' || q === 'italic') {
+          /* P2-1: telefonda yüzen K/İ çubuğu gizli; biçim şeritten */
+          const [blk] = U.sel.k === 'block' ? blockById(U.sel.id) : [null];
+          if (blk && (blk.t === 'line' || blk.t === 'narr') && A.zgBicim) {
+            const f = document.createElement('span'); f.setAttribute('data-b', blk.id); f.setAttribute('data-k', q === 'bold' ? 'kalin' : 'italik');
+            A.zgBicim(f);
+          } else toast('Önce bir satır seç');
         } else if (q === 'choice') {
           if (typeof addBlock === 'function') addBlock('choice', '', true);
         } else if (q === 'cmd') {
@@ -2532,10 +2592,10 @@
     qbarHideT = setTimeout(syncQuickBar, 50);
   });
   document.addEventListener('rowl:render', syncQuickBar);
-  window.visualViewport?.addEventListener?.('resize', syncQuickBarPos);
-  window.visualViewport?.addEventListener?.('scroll', syncQuickBarPos);
   window.visualViewport?.addEventListener?.('resize', klavyeDurumu);
   window.visualViewport?.addEventListener?.('scroll', klavyeDurumu);
+  window.visualViewport?.addEventListener?.('resize', syncQuickBarPos);
+  window.visualViewport?.addEventListener?.('scroll', syncQuickBarPos);
   document.addEventListener('focusin', klavyeDurumu);
   document.addEventListener('focusout', klavyeDurumu);
 
@@ -3862,14 +3922,15 @@
     const BASIT_SIRA = ['yaz', 'sahneler', 'denetci', PANEL_MAP.karakter ? 'karakter' : 'karakterler', 'onizleme', 'sorunlar', 'akis', 'sahne', 'varliklar', 'oyna'];
     const kaynakPaneller = basitMi
       ? BASIT_SIRA.filter((id, i, a) => PANEL_MAP[id] && a.indexOf(id) === i).map(id => PANEL_MAP[id])
-      : panelsForMode(mode);
+      : panelsForMode(mode).filter(p => !(window.B1BasitMi && window.B1BasitMi() && ['betik', 'konsol', 'etkinlik', 'mikser', 'derleme', 'surumler'].includes(p.id)));
+    const telefonMu = isMobile();
     const pList = kaynakPaneller.map(p => {
       const open = isPanelOpen(lay, p.id);
       const bdg = panelBadge(p, mode);
       const kisa = (!isMobile() && !isTablet()) ? panelKisayol(p) : '';
       const sabit = isPinned(lay, p.id);
       return `<button class="mi" data-dk-toggle="${p.id}">
-        <span class="dk-chk">${open ? ic('check', 13, 'var(--acc)') : ''}</span>
+        ${telefonMu ? '' : `<span class="dk-chk">${open ? ic('check', 13, 'var(--acc)') : ''}</span>`}
         ${ic(panelIcon(p, mode), 14, 'var(--t2)')}
         <span>${esc(panelName(p, mode))}</span>
         ${bdg ? `<span class="dk-tbadge num" style="margin-left:auto">${esc(bdg)}</span>` : ''}
@@ -3903,11 +3964,11 @@
       <div class="mhead">Paneller</div>
       <div class="dk-wm-list">${pList}${tumuSatiri}</div>
       <div class="msep"></div>
-      <div class="mhead">Yerleşimler</div>
+      ${telefonMu ? '' : `<div class="mhead">Yerleşimler</div>
       <div class="dk-pgrid">${presetCards}</div>
       <button class="mi" data-dk-act="savePreset">${ic('save', 14)}<span>Bu yerleşimi kaydet…</span></button>
       <button class="mi" data-dk-act="resetPreset">${ic('undo', 14)}<span>${(!isMobile() && !isTablet()) ? 'Düzeni sıfırla' : 'Varsayılana dön'}</span></button>
-      <div class="msep"></div>
+      <div class="msep"></div>`}
       <button class="mi" data-dk-act="appearance">${ic('settings', 14)}<span>Görünüm ayarları…</span></button>
     `, m => {
       m.onclick = e => {
@@ -4190,6 +4251,12 @@
   A.dkKnaveMore = el => {
     const extra = wsList().filter(w => !isDefaultWorkspace(w.id));
     menu(el, [
+      { label: 'Pencereler', icon: 'layout', run: () => A.winMenu?.(el) },
+      { label: 'Editör ayarları…', icon: 'settings', run: () => window.P3?.openSettingsDlg?.('genel') },
+      { label: 'Karakterler', icon: 'person', run: () => A.openChars?.() },
+      { label: 'Varlık kitaplığı', icon: 'grid', run: () => A.openAssets?.() },
+      '-',
+      { head: 'Çalışma alanları' },
       ...(extra.length ? extra.map(w => ({ label: w.ad, icon: 'layout', checked: w.id === curMode(), run: () => switchWorkspace(w.id) })) : [{ label: 'Ek alan yok', disabled: true }]),
       '-',
       { label: 'Yeni çalışma alanı', icon: 'plus', run: () => addWorkspace() },
@@ -4255,7 +4322,11 @@
     }
     if (act === 'line-del') { A.delBlock(); return; }
     if (act === 'line-more') {
+      const [bm] = U.sel?.k === 'block' ? blockById(U.sel.id) : [null];
+      const bicimli = bm && (bm.t === 'line' || bm.t === 'narr') && A.zgBicim;
+      const bicimIt = f => ({ label: f === 'kalin' ? 'Kalın' : 'İtalik', icon: 'edit', run: () => { const x = document.createElement('span'); x.setAttribute('data-b', bm.id); x.setAttribute('data-k', f); A.zgBicim(x); } });
       menu(el, [
+        ...(bicimli ? [bicimIt('kalin'), bicimIt('italik'), '-'] : []),
         { label: 'Denetçi’yi aç', icon: 'sliders', run: () => openOrFocusPanel('denetci') },
         { label: 'Altına satır ekle', icon: 'talk', run: () => typeof addBlock === 'function' && addBlock('line', '', true) },
         { label: 'Altına seçim ekle', icon: 'choice', run: () => typeof addBlock === 'function' && addBlock('choice', '', true) },
@@ -4298,7 +4369,11 @@
     }
     if (act === 'obj-more') {
       const o = objById(U.obj); if (!o) return;
+      const [bm] = U.sel?.k === 'block' ? blockById(U.sel.id) : [null];
+      const bicimli = bm && (bm.t === 'line' || bm.t === 'narr') && A.zgBicim;
+      const bicimIt = f => ({ label: f === 'kalin' ? 'Kalın' : 'İtalik', icon: 'edit', run: () => { const x = document.createElement('span'); x.setAttribute('data-b', bm.id); x.setAttribute('data-k', f); A.zgBicim(x); } });
       menu(el, [
+        ...(bicimli ? [bicimIt('kalin'), bicimIt('italik'), '-'] : []),
         { label: 'Denetçi’yi aç', icon: 'sliders', run: () => openOrFocusPanel('denetci') },
         { label: 'Çoğalt', icon: 'plus', run: () => typeof dupObj === 'function' && dupObj(o.id) },
         { label: o.lock ? 'Kilidi aç' : 'Kilitle', icon: 'lock', run: () => mut('Kilit', () => { o.lock = !o.lock; }) },
@@ -4413,6 +4488,8 @@
     saveScroll,
     openThumbDial,
     refreshActionBar,
+    telefonMu: () => isMobile(),
+    odakPanel: () => { try { return isMobile() ? mobileSelectedPanel(curMode(), curLayout(curMode())) : focusedMainPanel(); } catch (e) { return focusedMainPanel(); } },
     afterRender() {
       if (!isWorkspace(U.view)) return;
       enhanceShellNav();

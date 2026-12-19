@@ -20,7 +20,7 @@ function topbar(mode) {
   return `<header class="top" data-mode="${mode}">
     <div class="l"><button class="proj" data-a="projMenu" title="${esc(S.project.name)}"><span class="proj-name">${esc(S.project.name)}</span>${ic('down', 12, 'var(--t3)')}</button><span class="vr hide-sm"></span>
       <button class="ib hide-sm" data-a="undo" data-tip="Geri al|Ctrl Z" ${H.past.length ? '' : 'disabled'}>${ic('undo', 15)}</button>
-      <button class="ib hide-sm" data-a="redo" data-tip="Yinele|Ctrl Shift Z" ${H.fut.length ? '' : 'disabled'} style="transform:scaleX(-1)">${ic('undo', 15)}</button></div>
+      <button class="ib hide-sm" data-a="redo" data-tip="Yinele|Ctrl Shift Z" ${H.fut.length ? '' : 'disabled'} style="transform:scaleX(-1)">${ic('undo', 15)}</button><button class="ib tel-ur" data-a="undo" aria-label="Geri al" ${H.past.length ? '' : 'disabled'}>${ic('undo', 17)}</button><button class="ib tel-ur" data-a="redo" aria-label="Yinele" ${H.fut.length ? '' : 'disabled'}><span style="display:inline-flex;transform:scaleX(-1)">${ic('undo', 17)}</span></button></div>
     ${topNavHtml(mode)}
     <div class="r"><span class="saved" id="saved">${U.dirty ? 'Kaydediliyor' : 'Kaydedildi'}</span>
       <button class="ib hide-sm" data-a="palette" data-tur="palet-ac" data-tip="Her şeyi bul|Ctrl K" aria-label="Ara">${ic('search', 15)}</button>
@@ -37,7 +37,7 @@ A.openPlayerUi = () => { sayfaAc('oyuncu-arayuzu'); };
 A.openExport = () => window.P3?.openExportDlg?.();
 A.openSettings = el => window.P3?.openSettingsDlg?.(el?.dataset?.tab || 'genel');
 A.openNewProj = el => window.P3?.openNewProjectDlg?.(el?.dataset?.tpl || 'gorsel');
-A.play = () => { U.stagePlay = false; OY.inline = false; OY.reset(U.scene); log('Oyun başlatıldı: ' + (S.scenes[U.scene]?.title || U.scene), 'info'); sayfaAc('oyna', { tamEkran: true }); };
+A.play = () => { OY.tam = OY.telTamMi?.() || false; U.stagePlay = false; OY.inline = false; OY.reset(U.scene); log('Oyun başlatıldı: ' + (S.scenes[U.scene]?.title || U.scene), 'info'); sayfaAc('oyna', { tamEkran: true }); };
 A.palette = () => openPalette();
 A.turBaslat = el => { const id = el?.dataset?.ders; if (id) window.TUR?.baslat?.(id); else window.TUR?.baslat?.(); };
 A.turMerkez = () => { window.TUR?.merkez?.(); };
@@ -100,7 +100,7 @@ function showKeys() { confirmDlg({ title: 'Kısayollar', body: '1, 2, 3: kipler.
 function filterTree(q) { U.treeQ = String(q || ''); const t = $('#tree'); if (t) t.innerHTML = treeHtml(U.treeQ); }
 A.leftTab = el => { U.left = el.dataset.t; render(); };
 A.toggleCh = el => { U.open[el.dataset.c] = !U.open[el.dataset.c]; render(); };
-A.pickScene = el => { U.scene = el.dataset.s; U.pvStep = null; const l = lastLine(U.scene); U.sel = l ? { k: 'block', id: l.id } : { k: 'scene', id: U.scene }; if (panelGorunur('sahne') && U.stagePlay) OY.st = null; log('Sahne seçildi: ' + (S.scenes[U.scene]?.title || U.scene), 'info'); render(); };
+A.pickScene = el => { const telSahneler = !!(window.DOCK?.telefonMu?.() && DOCK.odakPanel?.() === 'sahneler'); U.scene = el.dataset.s; U.pvStep = null; const l = lastLine(U.scene); U.sel = l ? { k: 'block', id: l.id } : { k: 'scene', id: U.scene }; if (panelGorunur('sahne') && U.stagePlay) OY.st = null; log('Sahne seçildi: ' + (S.scenes[U.scene]?.title || U.scene), 'info'); if (telSahneler) { U.sel = { k: 'scene', id: U.scene }; DOCK.openPanel?.('yaz'); } else render(); };
 A.openChar = el => { U.char = el.dataset.c; sayfaAc('karakter'); };
 A.openSorunlar = () => { if (window.DOCK && DOCK.openPanel) DOCK.openPanel('sorunlar'); };
 function yeniSahneAdi() {
@@ -164,6 +164,10 @@ async function bolumSil(cid) {
   });
   toast(sahneler.length ? `“${c.name}” silindi, sahneleri “${hedef.name}” bölümüne taşındı.` : `“${c.name}” silindi.`);
 }
+function sahneTasi(sid, yon) {
+  const c = bolumDe(sid); if (!c) return; const L = c.scenes || [], i = L.indexOf(sid), j = i + yon; if (i < 0 || j < 0 || j >= L.length) return;
+  mut(yon < 0 ? 'Sahneyi yukarı taşı' : 'Sahneyi aşağı taşı', () => { L.splice(i, 1); L.splice(j, 0, sid); });
+}
 function bolumTasi(cid, yon) {
   const i = S.chapters.findIndex(x => x.id === cid), j = i + yon; if (i < 0 || j < 0 || j >= S.chapters.length) return;
   mut(yon < 0 ? 'Bölümü yukarı taşı' : 'Bölümü aşağı taşı', () => { const [c] = S.chapters.splice(i, 1); S.chapters.splice(j, 0, c); });
@@ -204,6 +208,8 @@ function sahneMenuAc(sid, pos, anchor) {
     { head: sc.title },
     { label: 'Yeniden adlandır', icon: 'edit', k: 'F2', run: () => sahneAdiDegistir(sid) },
     { label: 'Çoğalt', icon: 'plus', run: () => dupScene(sid) },
+    { label: 'Yukarı taşı', icon: 'up', disabled: !cur || (cur.scenes || []).indexOf(sid) <= 0, run: () => sahneTasi(sid, -1) },
+    { label: 'Aşağı taşı', icon: 'down', disabled: !cur || (cur.scenes || []).indexOf(sid) >= (cur.scenes || []).length - 1, run: () => sahneTasi(sid, 1) },
     { label: 'Bölüme taşı', icon: 'folder', sub: () => S.chapters.map(c => ({ label: c.name, checked: c === cur, disabled: c === cur, run: () => sahneyiBolumeTasi(sid, c.id) })) },
     { label: 'Başlangıç sahnesi yap', icon: 'flag', disabled: sid === S.start, run: () => mut('Başlangıç', () => { S.start = sid; }) },
     '-',

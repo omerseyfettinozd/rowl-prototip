@@ -1,6 +1,11 @@
 /* V4 Temel 4 (DERS-PLANI-V4.md T4): oyuncuya seçim sun. Ek pencere yok.
    Seçim, ilk sahnenin geçiş hedefinde (T3'teki ikinci sahne) kurulur; ilk sahnedeki geçiş bozulmaz. */
 (window.ROWL_DERSLER = window.ROWL_DERSLER || []).push((function () {
+  var Tq = function (s) { try { var e = document.querySelector(s); return !!(e && e.getClientRects().length); } catch (x) { return false; } };
+  var Ttel = function () { try { return !!(window.TUR && TUR.yardim && TUR.yardim.isTelefon && TUR.yardim.isTelefon()); } catch (x) { return false; } };
+  var Tpen = function (pid, tumu) { return function () { if (pid && Tq('#menu [data-dk-toggle="' + pid + '"]')) return 'css:#menu [data-dk-toggle="' + pid + '"]'; if (tumu && Tq('#menu [data-dk-tumu]')) return 'css:#menu [data-dk-tumu]'; if (Tq('.mi[data-tur="pencereler"]')) return 'pencereler'; return 'diger-menu-ac'; }; };
+  var Tdig = function (dt) { return function () { return Tq('.mi[data-tur="' + dt + '"]') ? 'css:.mi[data-tur="' + dt + '"]' : 'diger-menu-ac'; }; };
+  var Tpan = function (pid, etiket) { return function () { if (Tq('[data-a="dkMobileTab"][data-p="' + pid + '"]')) return 'css:[data-a="dkMobileTab"][data-p="' + pid + '"]'; if (etiket) { var m = document.querySelectorAll('.mi[role="menuitem"]'); for (var i = 0; i < m.length; i++) if (m[i].textContent.trim() === etiket && m[i].getClientRects().length) return 'css:.mi[role="menuitem"][data-i="' + m[i].getAttribute('data-i') + '"]'; if (Tq('[data-a="dkMobileTab"]')) return 'css:[data-a="dkMobileAddTab"]'; } return 'css:[data-a="dkMobilePanelSecici"]'; }; };
   var Y = function () { return (window.TUR && window.TUR.yardim) || {}; };
   var git = function (v) { try { var y = Y(); (y.goGuvenli || y.git)(v); } catch (e) { } };
   var gorunum = function () { try { return U.view; } catch (e) { return ''; } };
@@ -48,15 +53,15 @@
     adimlar: [
       { id: 'neden', bolum: 'Seçim', kim: 'ayaz', poz: 'selam', hedef: null, tur: 'bilgi',
         metin: 'Oyuncu seçim yaptığında hikâye dallanır. Seçimi ikinci sahnenin sonuna koyacağız.' },
-      { id: 'sahneye-gec', bolum: 'Seçim', kim: 'ayaz', poz: 'goster', tur: 'eylem',
+      { id: 'sahneye-gec', telefonMetin: 'Üstteki panel başlığına (Yaz ▾) dokun, Sahneler\'i seç ve ikinci sahnene dokun.', telefonHedef: function () { try { var s = '#tree [data-s="' + calisma() + '"]'; return Tq(s) ? 'css:' + s : Tpan('sahneler')(); } catch (e) { return Tpan('sahneler')(); } }, bolum: 'Seçim', kim: 'ayaz', poz: 'goster', tur: 'eylem',
         hazirla: function () { git('yaz'); },
         hedef: function () { return 'css:#tree [data-s="' + calisma() + '"]'; },
         metin: 'Soldan ikinci sahnene tıkla.',
         gorev: 'İkinci sahneni aç',
         bitti: function () { try { return U.scene === calisma(); } catch (e) { return false; } } },
-      { id: 'secim-ekle', bolum: 'Seçim', kim: 'ayaz', poz: 'anlat', hedef: 'yeni-blok', tur: 'eylem',
+      { id: 'secim-ekle', telefonMetin: 'Sahnenin sonuna bir seçim ekle: alttaki Seçim ekle düğmesine bas.', telefonHedef: 'secim-ekle', bolum: 'Seçim', kim: 'ayaz', poz: 'anlat', hedef: 'yeni-blok', tur: 'eylem',
         metin: 'Sahnenin sonuna bir seçim ekle: satıra / yaz ve Seçim\'i seç.',
-        gorev: 'Seçim ekle', ipucu: { kim: 'duman', metin: '/ tuşuna bas, listeden Seçim\'i seç.' },
+        gorev: 'Seçim ekle', ipucu: function () { return { kim: 'duman', metin: Ttel() ? 'Düğme yerine / yazıp listeden Seçim\'i de seçebilirsin.' : '/ tuşuna bas, listeden Seçim\'i seç.' }; },
         bitti: function () { return !!secim(); } },
       { id: 'secenek-yaz', bolum: 'Seçim', kim: 'duman', poz: 'goster', tur: 'eylem',
         hedef: function () {
@@ -77,13 +82,13 @@
         metin: 'İkinci seçenek için de aynısını yap.',
         gorev: 'İkinci seçeneği yeni bir sahneye bağla',
         bitti: secenekHedefi.bind(null, 1) },
-      { id: 'akis', bolum: 'Gör', kim: 'duman', poz: 'goster', hedef: 'kip-akis', tur: 'eylem',
+      { id: 'akis', telefonMetin: 'Alttaki Akış\'a dokun ve yolların nasıl ayrıldığına bak.', bolum: 'Gör', kim: 'duman', poz: 'goster', hedef: 'kip-akis', tur: 'eylem',
         metin: 'Akış\'a geç ve yolların nasıl ayrıldığına bak.',
         gorev: 'Akış\'a geç',
         bitti: function () { return gorunum() === 'akis'; } },
       { id: 'akis-oku', bolum: 'Gör', kim: 'ayaz', poz: 'goster', hedef: 'akis-tuval', tur: 'bilgi',
         metin: 'İkinci sahnenden iki ok çıkıyor: oyuncu hangisini seçerse oraya gider.' },
-      { id: 'yaza-don', bolum: 'Gör', kim: 'ayaz', poz: 'goster', hedef: 'kip-yaz', tur: 'eylem',
+      { id: 'yaza-don', telefonMetin: 'Alttaki Yaz\'a dokun.', bolum: 'Gör', kim: 'ayaz', poz: 'goster', hedef: 'kip-yaz', tur: 'eylem',
         metin: 'Yaz\'a dön.',
         gorev: 'Yaz\'a dön',
         bitti: function () { return gorunum() === 'yaz'; } },

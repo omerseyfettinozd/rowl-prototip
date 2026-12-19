@@ -1,0 +1,67 @@
+/* F2 telefon düzeltmeleri (yalnız telefon; masaüstünü etkilemez) */
+.tel-ur{display:none}
+@media (max-width:760px), (max-height:500px) and (orientation:landscape){
+  .top .l .tel-ur{display:inline-flex;align-items:center;justify-content:center;flex:none;width:40px;min-width:40px;height:44px;min-height:40px;border-radius:8px}
+  .top .l .tel-ur:disabled{opacity:.35}
+  /* M2-11: çeviri masası kart düzeni */
+  .p2-tr-head{display:none}
+  .p2-tr-row{grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"chk key st" "src src src" "vin vin vin";row-gap:4px;padding:8px 6px;margin-top:6px}
+  .p2-tr-row .p2-tr-chk{grid-area:chk;display:flex;align-items:center;justify-content:center;min-height:44px;min-width:44px}
+  .p2-tr-row .p2-tr-key{grid-area:key}
+  .p2-tr-row .p2-vtype{grid-area:st;min-width:0;font-size:12px;padding:0 8px}
+  .p2-tr-row .p2-tr-src{grid-area:src;white-space:normal;overflow:visible;text-overflow:clip;font-size:13.5px;color:var(--t1);line-height:19px;padding:0 4px}
+  .p2-tr-row .p2-vin{grid-area:vin;width:100%;min-width:0}
+}
+@media (max-width:760px), (max-height:500px) and (orientation:landscape){
+  /* M2-14: bağlantı noktası dokunma alanı en az ~32px (yakınlaştırmadan bağımsız) */
+  .node .b1-port::after{inset:calc(-1 * max(7px, 16px / var(--akz, 1) - 7px))}
+  /* M2-10: sürüm satırı telefonda sarılır, düğmeler dokunulabilir */
+  .b4-surum-row{flex-wrap:wrap}
+  .b4-surum-row>div{flex:1 1 calc(100% - 30px)!important}
+  .b4-surum-row .b{flex:1 1 40%;height:40px!important;min-height:40px;padding:0 10px!important;font-size:13px!important}
+}
+
+/* M1-10: Oyna telefonda tam ekran */
+.oy-tel-tam,.oy-tam-ctl{display:none}
+@media (max-width:760px), (max-height:500px) and (orientation:landscape){
+  .oy-tel-tam{display:inline-flex}
+  .pg-oyna.oy-tam{position:fixed;inset:0;z-index:25;background:#000;display:flex;flex-direction:column}
+  .pg-oyna.oy-tam .pg-oyna-bar,.pg-oyna.oy-tam .pg-sag,.pg-oyna.oy-tam .right{display:none!important}
+  .pg-oyna.oy-tam .pg-oyna-ana{flex:1;min-height:0}
+  .pg-oyna.oy-tam .play{flex:1;min-height:0;display:flex;flex-direction:column;background:#000}
+  .pg-oyna.oy-tam .play-stage{flex:1;min-height:0;padding:0}
+  .pg-oyna.oy-tam .transport{flex:none;min-height:0;padding:6px 8px;background:rgba(0,0,0,.6);flex-wrap:nowrap;overflow-x:auto}
+  .pg-oyna.oy-tam .transport .cap,.pg-oyna.oy-tam .transport .oy-safe-btn,.pg-oyna.oy-tam .transport .oy-tel-rot{display:none!important}
+  .pg-oyna.oy-tam .oy-tam-ctl{display:flex;position:absolute;left:8px;top:calc(8px + env(safe-area-inset-top,0px));z-index:30}
+  .pg-oyna.oy-tam .oy-tam-ctl .b{height:40px;min-height:40px;opacity:.85}
+}
+@media (max-width:760px), (max-height:500px) and (orientation:landscape){
+  /* M2-6: anahtar düğmesi şişmez; dokunma alanı görünmez ::before ile 44px */
+  button.sw{min-width:30px;min-height:18px;width:30px;height:18px;padding:0}
+  button.sw::before{content:"";position:absolute;inset:-13px -8px}
+}
+
+.dk-actbar.dk-actbar-gizli{display:none!important}
+@media (max-width:760px), (max-height:500px) and (orientation:landscape){
+  /* M2-12: değişken satırı iki satırlı kart: ad + eylemler üstte, tür + değer altta */
+  .p2-vhead{display:none}
+  .p2-vrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;grid-template-areas:"n n a" "t v v";row-gap:6px;padding:6px}
+  .p2-vrow>:nth-child(1){grid-area:n;min-width:0}
+  .p2-vrow>:nth-child(2){grid-area:t;min-width:0}
+  .p2-vrow>:nth-child(3){grid-area:v;min-width:0}
+  .p2-vrow>:nth-child(4){grid-area:a;display:inline-flex}
+  .p2-vrow>:nth-child(4) .ib{width:44px!important;height:44px!important}
+}
+
+/* P2 telefon cilaları (yalnız telefon; masaüstünde K/İ çubuğu ve kısayol rozetleri görünmeye devam eder) */
+@media (max-width:760px), (max-height:500px) and (orientation:landscape){
+  /* P2-1: satırın üstünde yüzen K / İ / ⋯ çubuğu satır yazısını örtüyor; biçim hızlı ekle şeridinde ve "Daha" menüsünde */
+  .blk-tools{display:none!important}
+  .dk-qfmt{min-width:44px;justify-content:center;padding:0 12px}
+  /* P2-2: kısayol rozetleri (Enter, F2, Ctrl K, Esc…) telefonda anlamsız */
+  .mi .k.k-kisa,.search .kbd,.pal .in .kbd,.pal .ft,.tip .kbd{display:none!important}
+  /* P2-6: bildirim ekranla sınırlı, metin kırılır (max-content dar ekranda 180px'e düşüyordu) */
+  .toasts{left:8px;right:8px;transform:none;width:auto;max-width:none;align-items:center;pointer-events:none}
+  .toast{max-width:100%;box-sizing:border-box;pointer-events:auto}
+  .toast>span{min-width:0;flex:0 1 auto;overflow-wrap:anywhere;white-space:normal}
+}

@@ -1,6 +1,13 @@
 /* V4 Orta 4 (DERS-PLANI-V4.md O4): "güven" değişkeni, seçimde +1, koşulla iyi son, oyna.
    Ek pencere: Değişkenler (koşul adımında kapanır), sonra Oyna. Aynı anda en çok bir ek pencere. */
 (window.ROWL_DERSLER = window.ROWL_DERSLER || []).push((function () {
+  var Tq = function (s) { try { var e = document.querySelector(s); return !!(e && e.getClientRects().length); } catch (x) { return false; } };
+  var Ttel = function () { try { return !!(window.TUR && TUR.yardim && TUR.yardim.isTelefon && TUR.yardim.isTelefon()); } catch (x) { return false; } };
+  var Tpen = function (pid, tumu) { return function () { if (pid && Tq('#menu [data-dk-toggle="' + pid + '"]')) return 'css:#menu [data-dk-toggle="' + pid + '"]'; if (tumu && Tq('#menu [data-dk-tumu]')) return 'css:#menu [data-dk-tumu]'; if (Tq('.mi[data-tur="pencereler"]')) return 'pencereler'; return 'diger-menu-ac'; }; };
+  var Tdig = function (dt) { return function () { return Tq('.mi[data-tur="' + dt + '"]') ? 'css:.mi[data-tur="' + dt + '"]' : 'diger-menu-ac'; }; };
+  var Tgm = function (sel) { return function () { return Tq(sel) ? 'css:' + sel : 'css:.game [data-a="oyQmenu"]'; }; };
+  var Tpan = function (pid, etiket) { return function () { if (Tq('[data-a="dkMobileTab"][data-p="' + pid + '"]')) return 'css:[data-a="dkMobileTab"][data-p="' + pid + '"]'; if (etiket) { var m = document.querySelectorAll('.mi[role="menuitem"]'); for (var i = 0; i < m.length; i++) if (m[i].textContent.trim() === etiket && m[i].getClientRects().length) return 'css:.mi[role="menuitem"][data-i="' + m[i].getAttribute('data-i') + '"]'; if (Tq('[data-a="dkMobileTab"]')) return 'css:[data-a="dkMobileAddTab"]'; } return 'css:[data-a="dkMobilePanelSecici"]'; }; };
+  var Tson = function (h, pid, et) { return function () { var hh = typeof h === 'function' ? h() : h, x = null; try { if (hh) x = TUR.yardim.hedefBul(hh); } catch (e) { } return x ? hh : Tpan(pid, et)(); }; };
   var Y = function () { return (window.TUR && window.TUR.yardim) || {}; };
   var git = function (v) { try { var y = Y(); (y.goGuvenli || y.git)(v); } catch (e) { } };
   var renderle = function () { try { if (typeof render === 'function') render(); } catch (e) { } };
@@ -125,7 +132,7 @@
     adimlar: [
       { id: 'neden', bolum: 'Değişken', kim: 'ayaz', poz: 'selam', hedef: null, tur: 'bilgi',
         metin: 'Değişken oyunun hafızasıdır. Oyuncunun ne seçtiğini aklında tutar.' },
-      { id: 'degisken-ac', bolum: 'Değişken', kim: 'ayaz', poz: 'goster', tur: 'eylem',
+      { id: 'degisken-ac', telefonMetin: function () { var r = secimBul(), ad = r && S.scenes[r.sid] ? S.scenes[r.sid].title : ''; return (ad ? ad + ' sahnesindeki' : 'İlk') + ' seçimi seçtim. Denetçi\'de Değişkenler panelini aç\'a bas.'; }, telefonHedef: Tson('a:optOpenVars','denetci'), bolum: 'Değişken', kim: 'ayaz', poz: 'goster', tur: 'eylem',
         hazirla: secimiSec,
         hedef: function () { return document.querySelector('[data-a="optOpenVars"]') ? 'a:optOpenVars' : 'pencereler'; },
         metin: function () { var r = secimBul(), ad = r && S.scenes[r.sid] ? S.scenes[r.sid].title : ''; return (ad ? ad + ' sahnesindeki' : 'İlk') + ' seçimi seçtim. Sağda Değişkenler panelini aç\'a bas.'; },
@@ -137,19 +144,19 @@
         gorev: 'güven adında bir değişken aç', gosterim: { eylem: 'yaz', metin: 'güven' },
         ipucu: { kim: 'duman', metin: 'Yeni değişken 0 ile başlar.' },
         bitti: function () { var v = guven(); return !!(v && String(v.name || '').trim().toLocaleLowerCase('tr') === 'güven'); } },
-      { id: 'etki', bolum: 'Seçimde etki', kim: 'ayaz', poz: 'goster', tur: 'eylem',
+      { id: 'etki', telefonMetin: function () { var r = secimBul(); var t = r && r.b.options[0] ? r.b.options[0].text : 'ilk'; return 'Denetçi\'de “' + t + '” seçeneğinin altındaki Etki ekle\'ye bas. Seçilince güven 1 artar.'; }, telefonHedef: Tson(function () { var r = secimBul(); return r ? 'css:[data-dk-panel="denetci"] [data-a="optOpAdd"][data-b="' + r.b.id + '"][data-i="0"]' : 'a:optOpAdd'; },'denetci'), bolum: 'Seçimde etki', kim: 'ayaz', poz: 'goster', tur: 'eylem',
         hazirla: secimiSec,
         hedef: function () { var r = secimBul(); return r ? 'css:[data-dk-panel="denetci"] [data-a="optOpAdd"][data-b="' + r.b.id + '"][data-i="0"]' : 'a:optOpAdd'; },
         metin: function () { var r = secimBul(); var t = r && r.b.options[0] ? r.b.options[0].text : 'ilk'; return 'Sağda “' + t + '” seçeneğinin altındaki Etki ekle\'ye bas. Seçilince güven 1 artar.'; },
         gorev: 'İlk seçeneğe etki ekle',
         bitti: function () { return opsVar(); } },
-      { id: 'kosul-ekle', bolum: 'Koşul', kim: 'ayaz', poz: 'goster', hedef: 'css:#nl', tur: 'eylem',
+      { id: 'kosul-ekle', telefonMetin: 'Sabah sahnesini açtım. Yazma satırına dokun, / yaz ve listeden Koşul\'u seç.', telefonHedef: Tson('yeni-blok','yaz'), bolum: 'Koşul', kim: 'ayaz', poz: 'goster', hedef: 'css:#nl', tur: 'eylem',
         hazirla: function () { try { if (pg('degiskenler')) { DOCK.closePanel('degiskenler'); DOCK.openPanel('sahneler'); } } catch (e) { } sabahta(); },
         metin: 'Sabah sahnesini açtım. Yazma satırına / yaz ve listeden Koşul\'u seç.',
         gorev: 'Sabah sahnesine Koşul ekle', gosterim: { eylem: 'yaz', metin: '/' },
         ipucu: { kim: 'duman', metin: 'Değişkenler penceresini kapattım; işimiz bitti.' },
         bitti: function () { return !!kosul(); } },
-      { id: 'kosul-ayar', bolum: 'Koşul', kim: 'duman', poz: 'goster', tur: 'eylem',
+      { id: 'kosul-ayar', telefonMetin: function () { var k = kosul(), v = guven(); if (k && v && k.var !== v.id) return 'Koşul şimdi başka bir değişkene bakıyor. Denetçi\'de Değişken\'i güven yap.'; return 'Denetçi\'de Karşılaştırma\'yı ≥ yap, Değer\'e 1 yaz.'; }, telefonHedef: Tson(function () { var k = kosul(), v = guven(); if (k && v && k.var !== v.id) return 'kosul-degisken'; return k && (k.op === '>=' || k.op === '≥') ? 'kosul-deger' : 'kosul-karsilastirma'; },'denetci'), bolum: 'Koşul', kim: 'duman', poz: 'goster', tur: 'eylem',
         hazirla: kosulSecili,
         hedef: function () {
           var k = kosul(), v = guven();
@@ -163,7 +170,7 @@
         },
         gorev: 'Koşulu “güven ≥ 1” yap',
         bitti: function () { var k = kosul(), v = guven(); return !!(k && v && k.var === v.id && (k.op === '>=' || k.op === '≥') && Number(k.value) >= 1); } },
-      { id: 'kosul-hedef', bolum: 'Koşul', kim: 'ayaz', poz: 'goster', hedef: 'kosul-dogruysa', tur: 'eylem',
+      { id: 'kosul-hedef', telefonHedef: Tson('kosul-dogruysa','denetci'), bolum: 'Koşul', kim: 'ayaz', poz: 'goster', hedef: 'kosul-dogruysa', tur: 'eylem',
         hazirla: kosulSecili,
         metin: 'Doğruysa git\'e bas ve İyi son\'u seç. Değilse hikâye Sabah\'ta biter.',
         gorev: 'Doğruysa İyi son\'a gitsin', gosterim: { eylem: 'sec', metin: 'İyi son' },
@@ -174,7 +181,7 @@
         metin: 'Şimdi deneyelim. Oyna\'ya bas; oyun baştan başlar.',
         gorev: 'Oyunu oyna',
         bitti: function () { return pg('oyna'); } },
-      { id: 'iyi-yol', bolum: 'Oyna', kim: 'ayaz', poz: 'goster', tur: 'eylem', bekleme: 2000,
+      { id: 'iyi-yol', telefonMetin: function () { var r = secimBul(); var t = r && r.b.options[0] ? r.b.options[0].text : 'ilk seçeneği'; return 'Ekrana dokunarak ilerle, seçimde “' + t + '” de. Sona kadar git.'; }, bolum: 'Oyna', kim: 'ayaz', poz: 'goster', tur: 'eylem', bekleme: 2000,
         hedef: function () { try { if (document.querySelector('.game .opt[data-a="oyPick"]:not([disabled])')) return 'css:.game .opt[data-a="oyPick"]:not([disabled])'; } catch (e) { } return 'css:.game'; },
         metin: function () { var r = secimBul(); var t = r && r.b.options[0] ? r.b.options[0].text : 'ilk seçeneği'; return 'Ekrana tıklayarak ilerle, seçimde “' + t + '” de. Sona kadar git.'; },
         gorev: 'İyi sona ulaş',

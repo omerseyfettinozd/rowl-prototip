@@ -516,8 +516,17 @@
   };
   /* Dinamik alanlar: hedef/gorev/ipucu/metin bir işlev de olabilir; her okumada çözülür. */
   var alanDeger = function (v) { try { return typeof v === 'function' ? v() : v; } catch (e) { return null; } };
-  var hedefAdi = function (s) { var v = alanDeger(s ? s.hedef : null); return v ? String(v) : null; };
-  var gorevMetni = function (s) { var v = alanDeger(s ? s.gorev : ''); return v == null ? '' : String(v); };
+  /* telefonHedef / telefonGorev: telefonda hedef / gorev yerine kullanılır (tanımlıysa; telefonHedef:false = telefonda hedef yok). */
+  var hedefAdi = function (s) {
+    var h = s ? s.hedef : null;
+    if (s && isTelefon() && s.telefonHedef !== undefined) h = s.telefonHedef;
+    var v = alanDeger(h); return v ? String(v) : null;
+  };
+  var gorevMetni = function (s) {
+    var g = s ? s.gorev : '';
+    if (s && isTelefon() && s.telefonGorev !== undefined && alanDeger(s.telefonGorev)) g = s.telefonGorev;
+    var v = alanDeger(g); return v == null ? '' : String(v);
+  };
   var ipucuBilgi = function (s) {
     var v = alanDeger(s ? s.ipucu : null);
     if (!v) return null;
@@ -865,7 +874,9 @@
     menuHedef = acik && icinde;
     root.classList.toggle('tur-menu-acik', acik && !menuHedef);
     root.classList.toggle('tur-menu-hedef', menuHedef);
-    try { if (alistirmaEl) alistirmaEl.classList.toggle('tur-menu-acik', acik); } catch (e) { }
+    /* telefonda menü açıkken kart gizlenmez: menünün örtmediği yerde kompakt bant olur (konumGuncelle) */
+    root.classList.toggle('tur-menu-bant', isTelefon());
+    try { if (alistirmaEl) alistirmaEl.classList.toggle('tur-menu-acik', acik && !isTelefon()); } catch (e) { }
   }
   function telefonSayfasiniKapatGerekirse() {
     if (!isTelefon()) return;
@@ -1615,6 +1626,103 @@
     card.style.top = Math.round(enIyi.y) + 'px';
     return enIyi.ad === 'sag-ekran' ? 'sag' : String(enIyi.ad).replace('grup-', '');
   }
+
+  /* --- telefon: klavye / menü / sayfa açıkken kompakt bant yerleşimi --- */
+  var bantSon = '';
+  var kartKesAnahtar = '', kartKesKompakt = false;
+  function gorunurAltSinir() {
+    var vv = window.visualViewport, H = window.innerHeight;
+    if (!vv) return H;
+    return Math.min(H, Math.round(vv.height + vv.offsetTop));
+  }
+  function yazanAlanKutusu() {
+    var ae = document.activeElement;
+    if (!ae || !(ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return null;
+    try { if (ae.closest && ae.closest('.tur-root,.tur-alistirma,.tur-hap')) return null; } catch (e) { }
+    var r = ae.getBoundingClientRect();
+    if (!(r.width > 0 && r.height > 0)) return null;
+    return { x: r.left - 4, y: r.top - 4, w: r.width + 8, h: r.height + 8 };
+  }
+  function acikKatmanKutulari() {
+    var out = [], i, c, r;
+    try {
+      var ch = document.body ? document.body.children : [];
+      for (i = 0; i < ch.length; i++) {
+        c = ch[i];
+        if (c.id === 'menu' || (c.classList && c.classList.contains('submenu'))) {
+          r = c.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) out.push({ x: r.left, y: r.top, w: r.width, h: r.height });
+        }
+      }
+      var shl = document.querySelectorAll('#dk-msheet,.dk-msel-sheet');
+      for (i = 0; i < shl.length; i++) { r = shl[i].getBoundingClientRect(); if (r.width > 0 && r.height > 0) out.push({ x: r.left, y: r.top, w: r.width, h: r.height }); }
+    } catch (e) { }
+    return out;
+  }
+  /* h yüksekliğinde bir bant için dikey konum seç: örtülen alan (yazılan alan > katman > hedef) en az olan aday. */
+  function bantYeriSec(h, kacin, katman, son) {
+    var W = window.innerWidth, vb = gorunurAltSinir(), vv = window.visualViewport;
+    var u0 = vv ? vv.offsetTop : 0, adaylar = [], i, best = null;
+    adaylar.push({ e: 'ust', y: u0 + 8, p: 0 });
+    adaylar.push({ e: 'alt', y: vb - 8 - h, p: 1 });
+    for (i = 0; i < katman.length; i++) {
+      adaylar.push({ e: 'kust', y: katman[i].y - 6 - h, p: 0.5 });
+      adaylar.push({ e: 'kalt', y: katman[i].y + katman[i].h + 6, p: 1.5 });
+    }
+    for (i = 0; i < adaylar.length; i++) {
+      var c = adaylar[i];
+      if (c.y < u0 || c.y + h > vb) continue;
+      var kutu = { x: KENAR, y: c.y, w: W - KENAR * 2, h: h }, sc = c.p, j;
+      for (j = 0; j < kacin.length; j++) sc += kesisimAlani(kutu, kacin[j].k) * kacin[j].w;
+      if (c.e === son) sc -= 0.6;
+      if (!best || sc < best.sc) best = { sc: sc, y: c.y, e: c.e };
+    }
+    if (!best) best = { sc: 0, y: u0 + 8, e: 'ust' };
+    return best;
+  }
+  function bantKacinilacaklar(tr, alan, katman) {
+    var k = [], i;
+    if (alan) k.push({ k: alan, w: 100 });
+    for (i = 0; i < katman.length; i++) k.push({ k: katman[i], w: 10 });
+    if (tr) k.push({ k: { x: tr.left - DOLGU, y: tr.top - DOLGU, w: tr.width + DOLGU * 2, h: tr.height + DOLGU * 2 }, w: 3 });
+    return k;
+  }
+  function kartBantYerles(tr, alan, katman) {
+    var vb = gorunurAltSinir();
+    card.style.left = KENAR + 'px'; card.style.right = KENAR + 'px'; card.style.width = 'auto';
+    card.style.maxHeight = card.classList.contains('tur-kompakt-ac') ? Math.max(120, vb - 16) + 'px' : '';
+    var h = card.offsetHeight || 64;
+    var sec = bantYeriSec(h, bantKacinilacaklar(tr, alan, katman), katman, bantSon);
+    bantSon = sec.e;
+    card.style.top = Math.round(sec.y) + 'px'; card.style.bottom = 'auto';
+    var ustte = sec.y + h / 2 < vb / 2;
+    card.classList.toggle('tur-p-ust', ustte); card.classList.toggle('tur-p-alt', !ustte);
+    return ustte ? 'ust' : 'alt';
+  }
+  function kartBantTemizle() {
+    if (card.style.right || card.style.width || card.style.maxHeight) { card.style.right = ''; card.style.width = ''; card.style.maxHeight = ''; }
+    bantSon = '';
+  }
+  function alistirmaBantGuncelle() {
+    if (!alistirmaEl || alistirmaEl.hidden) return;
+    var tel = isTelefon();
+    var klavye = tel && document.documentElement.classList.contains('klavye-acik');
+    var katman = tel ? acikKatmanKutulari() : [];
+    var kompakt = klavye || katman.length > 0;
+    alistirmaEl.classList.toggle('tur-kompakt', kompakt);
+    if (!kompakt) { alistirmaEl.style.top = ''; alistirmaEl.style.bottom = ''; return; }
+    var h = alistirmaEl.offsetHeight || 80;
+    var sec = bantYeriSec(h, bantKacinilacaklar(null, yazanAlanKutusu(), katman), katman, alistirmaEl._bantSon || '');
+    alistirmaEl._bantSon = sec.e;
+    alistirmaEl.style.top = Math.round(sec.y) + 'px'; alistirmaEl.style.bottom = 'auto';
+  }
+  function bantTik() {
+    try {
+      if (isTelefon() && hap && !hap.hidden && state.kucuk) hapKonumu();
+      if (alistirmaAktif) alistirmaBantGuncelle();
+    } catch (e) { }
+  }
+
   function kartKonumuTelefon(tr, ozelKorner) {
     var W = window.innerWidth, H = window.innerHeight;
     card.style.left = ''; card.style.top = '';
@@ -1728,6 +1836,9 @@
     /* C-Ders-03: hedefsiz adımda (hAd yok) "yeri görünmüyor" uyarısı çıkmaz; uyarı yalnız hedefi olup bulunamayan adım içindir */
     var yok = !!hAd && !ozelKorner && !bulundu;
     if (yok !== yokGoster) { yokGoster = yok; el.yok.hidden = !yok; }
+    /* telefonda tekrarlı "Göster": yeri yokken alttaki demo düğmesi gizlenir; adımda telefonMetin varsa "yeri görünmüyor" notu da (metin yolu zaten söylüyor) */
+    card.classList.toggle('tur-yok-acik', !!(yok && isTelefon()));
+    card.classList.toggle('tur-yok-tm', !!(yok && isTelefon() && alanDeger(s.telefonMetin)));
     if (!bulundu && !ozelKorner) dispRect = null;
 
     var yan = '';
@@ -1735,19 +1846,28 @@
     var kisaEkran = isTelefon() && window.innerHeight < 560;
     if (isTelefon()) yan = kartKonumuTelefon(tr, ozelKorner);
     else yan = kartKonumuMasaustu(tr, ozelKorner, alanDeger(s.yer), bulundu ? hedefEl : null);
-    /* T1-5 + T4-1/2: klavye, kısa ekran (<560) ya da hedef menüdeyken tek satırlık kompakt kart */
-    var kompakt = klavyeAcik || kisaEkran || menuHedef;
+    /* T1-5 + T4-1/2: klavye, kısa ekran (<560), açık menü/sayfa ya da hedef menüdeyken kompakt kart (2-3 satır bant) */
+    var tel = isTelefon();
+    var katman = tel ? acikKatmanKutulari() : [];
+    /* P2-4 (M3-9): klavye yokken kart iki yanda da hedefle kesişiyorsa (ör. tüm ekranı kaplayan Lua alanı) adım boyunca kompakt banda geç; kullanıcı dokunup açabilir */
+    var kesAnahtar = state.adim + '|' + (hAd || '');
+    if (kesAnahtar !== kartKesAnahtar) { kartKesAnahtar = kesAnahtar; kartKesKompakt = false; }
+    if (tel && bulundu && tr && !kartKesKompakt && !klavyeAcik && !kisaEkran && !menuHedef && katman.length === 0 && !card.classList.contains('tur-kompakt')) {
+      var kcr = card.getBoundingClientRect();
+      if (kesisimAlani({ x: kcr.left, y: kcr.top, w: kcr.width, h: kcr.height }, { x: tr.left, y: tr.top, w: tr.width, h: tr.height }) > 0) kartKesKompakt = true;
+    }
+    var bantKip = tel && !menuHedef && (klavyeAcik || katman.length > 0 || kartKesKompakt);
+    var kompakt = klavyeAcik || kisaEkran || menuHedef || bantKip;
     card.classList.toggle('tur-kompakt-bilgi', !!(kompakt && s.tur === 'bilgi'));
     if (kompakt) {
       if (!kompaktOnceki) card.classList.remove('tur-kompakt-ac');
       card.classList.add('tur-kompakt');
-      if (klavyeAcik && !menuHedef) {
-        card.classList.remove('tur-p-alt'); card.classList.add('tur-p-ust');
-        card.style.bottom = ''; card.style.top = ''; card.style.left = ''; card.style.right = '';
-        yan = 'ust';
-      }
+      if (bantKip) {
+        yan = kartBantYerles(bulundu ? tr : null, klavyeAcik ? yazanAlanKutusu() : null, katman);
+      } else kartBantTemizle();
     } else {
       card.classList.remove('tur-kompakt', 'tur-kompakt-ac');
+      kartBantTemizle();
     }
     kompaktOnceki = kompakt;
     /* T4-1: menü hedefinde kart, hedefin karşı kenarına (üst/alt) kompakt yerleşir */
@@ -1763,6 +1883,12 @@
 
     if (bulundu && tr) {
       var genis = { x: tr.left - DOLGU, y: tr.top - DOLGU, w: tr.width + DOLGU * 2, h: tr.height + DOLGU * 2 };
+      /* P2-3: telefonda halka ekranın dışına taşmasın (tam genişlikli alanlarda sağ kenar kesilmesin) */
+      if (tel) {
+        var sx = Math.max(3, genis.x), sy = Math.max(3, genis.y);
+        var sx2 = Math.min(window.innerWidth - 3, genis.x + genis.w), sy2 = Math.min(gorunurAltSinir() - 3, genis.y + genis.h);
+        if (sx2 > sx && sy2 > sy) genis = { x: sx, y: sy, w: sx2 - sx, h: sy2 - sy };
+      }
       delikCiz(genis);
     } else { delikCiz(null); }
 
@@ -1934,12 +2060,34 @@
     kaydet();
   }
   function hapKonumu() {
-    var H = window.innerHeight;
+    var H = window.innerHeight, W = window.innerWidth;
     var ust = altBarUstu();
     var alt = ust !== null ? (H - ust) + KENAR : (isTelefon() ? 0 : 36);
-    if (isTelefon() && ust === null) alt = 72;
-    hap.style.bottom = Math.round(alt) + 'px';
-    hap.style.top = '';
+    if (!isTelefon()) { hap.style.bottom = Math.round(alt) + 'px'; hap.style.top = ''; hap.style.left = ''; hap.style.right = ''; return; }
+    var klavye = document.documentElement.classList.contains('klavye-acik');
+    if (ust === null) alt = klavye ? KENAR : 72;
+    var vb = gorunurAltSinir(), vv = window.visualViewport;
+    var w = hap.offsetWidth || 220, h = hap.offsetHeight || 44;
+    var altY = Math.min(H - alt, vb - KENAR) - h, ustY = (vv ? vv.offsetTop : 0) + KENAR;
+    /* hedefi / yazılan alanı / açık menüyü örten köşe yerine karşı köşe */
+    var kacin = [], hr = null;
+    try {
+      var hAd = hedefAdi(adim()), hEl = hAd ? hedefBul(hAd) : null;
+      if (hEl) { var r = hEl.getBoundingClientRect(); if (r.width > 0 && r.height > 0) hr = { x: r.left, y: r.top, w: r.width, h: r.height }; }
+    } catch (e) { }
+    var alan = yazanAlanKutusu(), katman = acikKatmanKutulari(), i;
+    if (hr) kacin.push({ k: hr, w: 5 });
+    if (alan) kacin.push({ k: alan, w: 100 });
+    for (i = 0; i < katman.length; i++) kacin.push({ k: katman[i], w: 3 });
+    var adaylar = [{ x: KENAR, y: altY, p: 0 }, { x: W - KENAR - w, y: altY, p: 1 }, { x: KENAR, y: ustY, p: 2 }, { x: W - KENAR - w, y: ustY, p: 3 }];
+    var best = null;
+    for (i = 0; i < adaylar.length; i++) {
+      var c = adaylar[i], kutu = { x: c.x, y: c.y, w: w, h: h }, sc = c.p * 0.1, j;
+      for (j = 0; j < kacin.length; j++) sc += kesisimAlani(kutu, kacin[j].k) * kacin[j].w;
+      if (!best || sc < best.sc) best = { sc: sc, x: c.x, y: c.y };
+    }
+    hap.style.left = Math.round(best.x) + 'px'; hap.style.right = 'auto';
+    hap.style.top = Math.round(best.y) + 'px'; hap.style.bottom = 'auto';
   }
   function devamEt() {
     if (!state.aktif || state.bitti || alistirmaAktif) return;
@@ -2742,6 +2890,7 @@
       }
     }, true);
     pollTimer = window.setInterval(function () { bittiKontrol(); }, 400);
+    window.setInterval(bantTik, 250);
     try {
       if (typeof MutationObserver === 'function' && document.body) {
         menuObserver = new MutationObserver(function () { menuDurumuGuncelle(); });

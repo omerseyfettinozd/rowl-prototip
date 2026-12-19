@@ -1,6 +1,14 @@
 /* V4 Oyun türleri 5 (DERS-PLANI-V4.md Y5, eski d30): süreli seçim ve hızlı tepki. Seçime süre ve varsayılan ver,
    hızlı tepki bloğu ekle, Oyna'da ikisini dene. Mini oyunlar yalnız bitiş ipucunda. Ek pencere: Oyna. */
 (window.ROWL_DERSLER = window.ROWL_DERSLER || []).push((function () {
+  var Tq = function (s) { try { var e = document.querySelector(s); return !!(e && e.getClientRects().length); } catch (x) { return false; } };
+  var Ttel = function () { try { return !!(window.TUR && TUR.yardim && TUR.yardim.isTelefon && TUR.yardim.isTelefon()); } catch (x) { return false; } };
+  var Tpen = function (pid, tumu) { return function () { if (pid && Tq('#menu [data-dk-toggle="' + pid + '"]')) return 'css:#menu [data-dk-toggle="' + pid + '"]'; if (tumu && Tq('#menu [data-dk-tumu]')) return 'css:#menu [data-dk-tumu]'; if (Tq('.mi[data-tur="pencereler"]')) return 'pencereler'; return 'diger-menu-ac'; }; };
+  var Tdig = function (dt) { return function () { return Tq('.mi[data-tur="' + dt + '"]') ? 'css:.mi[data-tur="' + dt + '"]' : 'diger-menu-ac'; }; };
+  var Tgm = function (sel) { return function () { return Tq(sel) ? 'css:' + sel : 'css:.game [data-a="oyQmenu"]'; }; };
+  var Tpan = function (pid, etiket) { return function () { if (Tq('[data-a="dkMobileTab"][data-p="' + pid + '"]')) return 'css:[data-a="dkMobileTab"][data-p="' + pid + '"]'; if (etiket) { var m = document.querySelectorAll('.mi[role="menuitem"]'); for (var i = 0; i < m.length; i++) if (m[i].textContent.trim() === etiket && m[i].getClientRects().length) return 'css:.mi[role="menuitem"][data-i="' + m[i].getAttribute('data-i') + '"]'; if (Tq('[data-a="dkMobileTab"]')) return 'css:[data-a="dkMobileAddTab"]'; } return 'css:[data-a="dkMobilePanelSecici"]'; }; };
+  var Tson = function (h, pid, et) { return function () { var hh = typeof h === 'function' ? h() : h, x = null; try { if (hh) x = TUR.yardim.hedefBul(hh); } catch (e) { } return x ? hh : Tpan(pid, et)(); }; };
+  var Tson2 = function (dersId, adimId, pid, et) { return function () { var d = (window.ROWL_DERSLER || []).filter(function (x) { return x.id === dersId; })[0]; var st = d ? d.adimlar.filter(function (a) { return a.id === adimId; })[0] : null; return Tson(st ? st.hedef : null, pid, et)(); }; };
   var Y = function () { return (window.TUR && window.TUR.yardim) || {}; };
   var renderle = function () { try { if (typeof render === 'function') render(); } catch (e) { } };
   var git = function (v) { try { var y = Y(); (y.goGuvenli || y.git)(v); } catch (e) { } };
@@ -117,19 +125,19 @@
       { id: 'neden', bolum: 'Süre', kim: 'ayaz', poz: 'anlat', hedef: null, tur: 'bilgi',
         metin: 'Süre koymak oyuncuyu aceleye getirir; karar vermezse oyun onun yerine seçer. Önce seçime süre vereceğiz.',
         hazirla: yazaGit },
-      { id: 'secim-sec', bolum: 'Süreli seçim', kim: 'duman', poz: 'goster', hedef: 'secim-blok', tur: 'eylem',
+      { id: 'secim-sec', telefonMetin: 'Sahnendeki seçim bloğuna dokun. Ayarları Denetçi\'de açılır.', bolum: 'Süreli seçim', kim: 'duman', poz: 'goster', hedef: 'secim-blok', tur: 'eylem',
         metin: 'Sahnendeki seçim bloğuna tıkla. Ayarları sağda Denetçi\'de açılır.',
         gorev: 'Seçim bloğunu seç',
         hazirla: yazaGit,
         bitti: function () { try { var b = ilkSecim(); return !!(b && U.sel && U.sel.k === 'block' && U.sel.id === b.id); } catch (e) { return false; } } },
-      { id: 'zamanli-sure', bolum: 'Süreli seçim', kim: 'ayaz', poz: 'goster', hedef: 'zamanli-sure', tur: 'eylem',
+      { id: 'zamanli-sure', telefonHedef: Tson2('y05-zamanli-mini','zamanli-sure','denetci'), bolum: 'Süreli seçim', kim: 'ayaz', poz: 'goster', hedef: 'zamanli-sure', tur: 'eylem',
         metin: 'Süre alanına 5 yaz. Oyuncunun seçmek için 5 saniyesi olur.',
         gorev: 'Süreyi 5 saniye yap',
         ipucu: { kim: 'duman', metin: 'Süre 0 olursa seçim süresiz bekler.' },
         gosterim: { eylem: 'yaz', metin: '5' },
         hazirla: function () { blokSec(ilkSecim()); },
         bitti: function () { var b = ilkSecim(); return !!(b && Number(b.sure) === 5); } },
-      { id: 'zamanli-varsayilan', bolum: 'Süreli seçim', kim: 'duman', poz: 'goster', hedef: 'zamanli-varsayilan', tur: 'eylem',
+      { id: 'zamanli-varsayilan', telefonHedef: Tson2('y05-zamanli-mini','zamanli-varsayilan','denetci'), bolum: 'Süreli seçim', kim: 'duman', poz: 'goster', hedef: 'zamanli-varsayilan', tur: 'eylem',
         metin: function () { return 'Süre dolunca seçilecek yolu belirle: ikinci seçeneği, ' + secenekAdi(1) + ', seç.'; },
         gorev: function () { return secenekAdi(1) + ' seçeneğini varsayılan yap'; },
         gosterim: { eylem: 'sec', metin: function () { return secenekAdi(1); } },
@@ -147,7 +155,7 @@
         gorev: 'Oyna\'ya bas',
         hazirla: yazaGit,
         bitti: function () { return pg('oyna'); } },
-      { id: 'bas', bolum: 'Oyna', kim: 'ayaz', poz: 'goster', tur: 'eylem', bekleme: 600,
+      { id: 'bas', telefonMetin: 'Ekrana dokunarak ilerle. Hızlı tepki çıkınca süre dolmadan Bas! düğmesine bas.', bolum: 'Oyna', kim: 'ayaz', poz: 'goster', tur: 'eylem', bekleme: 600,
         hedef: function () {
           try { if (document.querySelector('[data-tur="qte-dugme"]')) return 'qte-dugme'; } catch (e) { }
           return 'css:.game';

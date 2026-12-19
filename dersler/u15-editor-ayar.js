@@ -2,6 +2,14 @@
    Tema, ölçek ve dil dene-ve-geri-al (ders bitince editör ilk hâlinde); sonunda kendi pencere düzenin kayıtlı kalır.
    Ek pencere yok: ayarlar ve yerleşim kaydı birer iletişim kutusudur. */
 (window.ROWL_DERSLER = window.ROWL_DERSLER || []).push((function () {
+  var Tq = function (s) { try { var e = document.querySelector(s); return !!(e && e.getClientRects().length); } catch (x) { return false; } };
+  var Ttel = function () { try { return !!(window.TUR && TUR.yardim && TUR.yardim.isTelefon && TUR.yardim.isTelefon()); } catch (x) { return false; } };
+  var Tpen = function (pid, tumu) { return function () { if (pid && Tq('#menu [data-dk-toggle="' + pid + '"]')) return 'css:#menu [data-dk-toggle="' + pid + '"]'; if (tumu && Tq('#menu [data-dk-tumu]')) return 'css:#menu [data-dk-tumu]'; if (Tq('.mi[data-tur="pencereler"]')) return 'pencereler'; return 'diger-menu-ac'; }; };
+  var Tdig = function (dt) { return function () { return Tq('.mi[data-tur="' + dt + '"]') ? 'css:.mi[data-tur="' + dt + '"]' : 'diger-menu-ac'; }; };
+  var Tgm = function (sel) { return function () { return Tq(sel) ? 'css:' + sel : 'css:.game [data-a="oyQmenu"]'; }; };
+  var Tpan = function (pid, etiket) { return function () { if (Tq('[data-a="dkMobileTab"][data-p="' + pid + '"]')) return 'css:[data-a="dkMobileTab"][data-p="' + pid + '"]'; if (etiket) { var m = document.querySelectorAll('.mi[role="menuitem"]'); for (var i = 0; i < m.length; i++) if (m[i].textContent.trim() === etiket && m[i].getClientRects().length) return 'css:.mi[role="menuitem"][data-i="' + m[i].getAttribute('data-i') + '"]'; if (Tq('[data-a="dkMobileTab"]')) return 'css:[data-a="dkMobileAddTab"]'; } return 'css:[data-a="dkMobilePanelSecici"]'; }; };
+  var Tson = function (h, pid, et) { return function () { var hh = typeof h === 'function' ? h() : h, x = null; try { if (hh) x = TUR.yardim.hedefBul(hh); } catch (e) { } return x ? hh : Tpan(pid, et)(); }; };
+  var Tson2 = function (dersId, adimId, pid, et) { return function () { var d = (window.ROWL_DERSLER || []).filter(function (x) { return x.id === dersId; })[0]; var st = d ? d.adimlar.filter(function (a) { return a.id === adimId; })[0] : null; return Tson(st ? st.hedef : null, pid, et)(); }; };
   'use strict';
 
   var Y = function () { return (window.TUR && window.TUR.yardim) || {}; };
@@ -172,19 +180,19 @@
         metin: 'Tamam\'a basıp ayarları kapat. Seçimlerin bu tarayıcıda saklanır.',
         gorev: 'Tamam\'a bas',
         bitti: function () { return !ayarAcik(); } },
-      { id: 'yerlesim-menu', bolum: 'Düzen', kim: 'ayaz', poz: 'goster', tur: 'eylem',
+      { id: 'yerlesim-menu', telefondaAtla: true, bolum: 'Düzen', kim: 'ayaz', poz: 'goster', tur: 'eylem',
         hedef: function () { return gorunurMu('css:[data-dk-act="savePreset"]') ? 'css:[data-dk-act="savePreset"]' : 'pencereler'; },
         metin: 'Pencereler menüsünde Bu yerleşimi kaydet\'e bas. Yerleşim, pencerelerin o anki dizilişidir.',
         gorev: 'Bu yerleşimi kaydet\'e bas',
         hazirla: function () { bas.kayitOnce = kayitliDuzenler().length; },
         bitti: function () { return !!document.querySelector('#dk-pname-in') || kayitliDuzenler().length > (bas.kayitOnce || 0); } },
-      { id: 'yerlesim-kaydet', bolum: 'Düzen', kim: 'duman', poz: 'goster', tur: 'eylem',
+      { id: 'yerlesim-kaydet', telefondaAtla: true, bolum: 'Düzen', kim: 'duman', poz: 'goster', tur: 'eylem',
         hedef: function () { var i = document.querySelector('#dk-pname-in'); return i && !i.value.trim() ? 'css:#dk-pname-in' : 'css:.dlgw [data-x="1"]'; },
         metin: 'Düzenine bir ad ver ve Kaydet\'e bas. Ad sende kalır, istediğini yazabilirsin.',
         gorev: 'Adı yaz, Kaydet\'e bas',
         gosterim: { eylem: 'yaz', metin: 'Yazım masam' },
         bitti: function () { return kayitliDuzenler().length > (bas.kayitOnce || 0); } },
-      { id: 'kapanis', bolum: 'Düzen', kim: 'ayaz', poz: 'anlat', hedef: null, tur: 'bilgi',
+      { id: 'kapanis', telefonMetin: 'Ayarlar artık sende: tema, ölçek ve dil. Pencere düzenini kaydetmek bilgisayar sürümünde yapılır.', bolum: 'Düzen', kim: 'ayaz', poz: 'anlat', hedef: null, tur: 'bilgi',
         metin: 'Kaydettiğin düzen Pencereler menüsündeki Yerleşimler altında kartıyla durur. Panelleri karıştırdığında tek tıkla dönersin.' }
     ]
   };

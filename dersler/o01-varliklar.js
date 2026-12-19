@@ -1,5 +1,11 @@
 /* V4 Orta 1 (DERS-PLANI-V4.md O1): arka plan ve varlıklar. Ek pencere: Varlıklar. */
 (window.ROWL_DERSLER = window.ROWL_DERSLER || []).push((function () {
+  var Tq = function (s) { try { var e = document.querySelector(s); return !!(e && e.getClientRects().length); } catch (x) { return false; } };
+  var Ttel = function () { try { return !!(window.TUR && TUR.yardim && TUR.yardim.isTelefon && TUR.yardim.isTelefon()); } catch (x) { return false; } };
+  var Tpen = function (pid, tumu) { return function () { if (pid && Tq('#menu [data-dk-toggle="' + pid + '"]')) return 'css:#menu [data-dk-toggle="' + pid + '"]'; if (tumu && Tq('#menu [data-dk-tumu]')) return 'css:#menu [data-dk-tumu]'; if (Tq('.mi[data-tur="pencereler"]')) return 'pencereler'; return 'diger-menu-ac'; }; };
+  var Tdig = function (dt) { return function () { return Tq('.mi[data-tur="' + dt + '"]') ? 'css:.mi[data-tur="' + dt + '"]' : 'diger-menu-ac'; }; };
+  var Tpan = function (pid, etiket) { return function () { if (Tq('[data-a="dkMobileTab"][data-p="' + pid + '"]')) return 'css:[data-a="dkMobileTab"][data-p="' + pid + '"]'; if (etiket) { var m = document.querySelectorAll('.mi[role="menuitem"]'); for (var i = 0; i < m.length; i++) if (m[i].textContent.trim() === etiket && m[i].getClientRects().length) return 'css:.mi[role="menuitem"][data-i="' + m[i].getAttribute('data-i') + '"]'; if (Tq('[data-a="dkMobileTab"]')) return 'css:[data-a="dkMobileAddTab"]'; } return 'css:[data-a="dkMobilePanelSecici"]'; }; };
+  var Tson = function (h, pid, et) { return function () { var hh = typeof h === 'function' ? h() : h, x = null; try { if (hh) x = TUR.yardim.hedefBul(hh); } catch (e) { } return x ? hh : Tpan(pid, et)(); }; };
   var Y = function () { return (window.TUR && window.TUR.yardim) || {}; };
   var git = function (v) { try { var y = Y(); (y.goGuvenli || y.git)(v); } catch (e) { } };
   var pg = function (id) { try { return !!(window.DOCK && DOCK.panelGorunur && DOCK.panelGorunur(id)); } catch (e) { return false; } };
@@ -68,13 +74,13 @@
     adimlar: [
       { id: 'neden', bolum: 'Varlık', kim: 'ayaz', poz: 'selam', hedef: null, tur: 'bilgi',
         metin: 'Varlık, oyunda kullandığın resim, müzik ve sestir. Hepsi Varlıklar penceresinde durur.' },
-      { id: 'sahne-sec', bolum: 'Varlık', kim: 'ayaz', poz: 'goster', tur: 'eylem',
+      { id: 'sahne-sec', telefonMetin: 'Arka planı ikinci sahnene koyacağız. Sahneler listesinden o sahneye dokun.', bolum: 'Varlık', kim: 'ayaz', poz: 'goster', tur: 'eylem',
         hazirla: function () { git('yaz'); try { Y().panelAc && Y().panelAc('sahneler'); } catch (e) { } },
         hedef: function () { return 'css:#tree [data-s="' + calisma() + '"]'; },
         metin: 'Arka planı ikinci sahnene koyacağız. Soldan o sahneye tıkla.',
         gorev: 'İkinci sahneni aç',
         bitti: function () { try { return U.scene === calisma(); } catch (e) { return false; } } },
-      { id: 'varliklar-ac', bolum: 'Varlık', kim: 'ayaz', poz: 'goster', hedef: 'a:openAssets', tur: 'eylem',
+      { id: 'varliklar-ac', telefonMetin: '⋯ menüsünden Pencereler\'i aç ve Varlıklar\'ı seç.', telefonHedef: Tpen('varliklar'), bolum: 'Varlık', kim: 'ayaz', poz: 'goster', hedef: 'a:openAssets', tur: 'eylem',
         metin: 'Üstteki Varlıklar düğmesine bas. Pencere Yaz\'ın altında açılır.',
         gorev: 'Varlıklar penceresini aç',
         bitti: function () { return pg('varliklar'); } },
@@ -82,15 +88,15 @@
         metin: 'Arama kutusuna kasaba yaz. Ad ya da etiketi eşleşen varlıklar kalır.',
         gorev: 'kasaba diye ara', gosterim: { eylem: 'yaz', metin: 'kasaba' },
         bitti: function () { try { return typeof U.aq === 'string' && U.aq.toLocaleLowerCase('tr').indexOf('kasaba') >= 0; } catch (e) { return false; } } },
-      { id: 'sec', bolum: 'Bul', kim: 'duman', poz: 'anlat', tur: 'bilgi',
+      { id: 'sec', telefonMetin: 'Arama tek görsel bıraktı ve onu seçti. Aşağıda boyutu, klasörü ve etiketleri görünür.', bolum: 'Bul', kim: 'duman', poz: 'anlat', tur: 'bilgi',
         hedef: 'css:[data-dk-panel="varliklar"] .pg-sag',
         hazirla: function () { var a = varlik(); try { if (a && U.asset !== a.id) { U.asset = a.id; renderle(); } } catch (e) { } },
         metin: 'Arama tek görsel bıraktı ve onu seçti. Sağda boyutu, klasörü ve etiketleri görünür.' },
-      { id: 'kullan', bolum: 'Kullan', kim: 'ayaz', poz: 'goster', hedef: 'a:useBg', tur: 'eylem',
+      { id: 'kullan', telefonMetin: function () { var sc = S.scenes[calisma()]; return 'Aşağıdaki ' + (sc ? sc.title + ' sahnesinde kullan' : 'sahnesinde kullan') + ' düğmesine bas. Görsel o sahnenin arka planı olur.'; }, bolum: 'Kullan', kim: 'ayaz', poz: 'goster', hedef: 'a:useBg', tur: 'eylem',
         metin: function () { var sc = S.scenes[calisma()]; return 'Sağda ' + (sc ? sc.title + ' sahnesinde kullan' : 'sahnesinde kullan') + ' düğmesine bas. Görsel o sahnenin arka planı olur.'; },
         gorev: 'Görseli sahnede kullan',
         bitti: function () { return bgRef(calisma()) !== taban.bg; } },
-      { id: 'gor', bolum: 'Kullan', kim: 'duman', poz: 'sevin', hedef: 'onizleme', tur: 'bilgi',
+      { id: 'gor', telefonMetin: 'Panel başlığından Önizleme\'yi açıp bak: sahnen artık kasabada geçiyor.', telefonHedef: 'css:[data-a="dkMobilePanelSecici"]', bolum: 'Kullan', kim: 'duman', poz: 'sevin', hedef: 'onizleme', tur: 'bilgi',
         metin: 'Önizleme\'ye bak: sahnen artık kasabada geçiyor.' },
       { id: 'kapanis', bolum: 'Kullan', kim: 'ayaz', poz: 'sevin', hedef: null, tur: 'bilgi',
         metin: 'Arka planın hazır. Varlıklar penceresini ders bitince kapatacağım.' }
